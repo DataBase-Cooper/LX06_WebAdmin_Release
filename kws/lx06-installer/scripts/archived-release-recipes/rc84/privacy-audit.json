@@ -1,0 +1,50 @@
+{
+  "chatgpt_account.sh": {
+    "payloads_checked": [],
+    "bytes": 52909
+  },
+  "deepseek_account.sh": {
+    "payloads_checked": [
+      "auth-seal.gz",
+      "streamer.gz"
+    ],
+    "bytes": 128677
+  },
+  "doubao_watch.sh": {
+    "payloads_checked": [
+      "client.gz"
+    ],
+    "bytes": 156548
+  },
+  "grok_account.sh": {
+    "payloads_checked": [],
+    "bytes": 44297
+  },
+  "mcp_task_watch.sh": {
+    "payloads_checked": [],
+    "bytes": 7339
+  },
+  "mijia_mcp.sh": {
+    "payloads_checked": [],
+    "bytes": 64624
+  },
+  "online_music_mcp.sh": {
+    "payloads_checked": [
+      "bilibili-catalog",
+      "login.sh",
+      "music-pcm",
+      "qr-png"
+    ],
+    "bytes": 468522
+  },
+  "open-door.sh": {
+    "payloads_checked": [],
+    "bytes": 10178
+  },
+  "xz_watch.sh": {
+    "payloads_checked": [
+      "xz_client.gz"
+    ],
+    "bytes": 530808
+  }
+}

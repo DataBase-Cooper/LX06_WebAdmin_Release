@@ -779,11 +779,18 @@ static int score_file(const char *wav, const char *modelarg) {
 #if WW_MFCC == 3
 /* Feature/model bytes stay v8. Calibration identity also includes the live
  * window policy because a different search changes the score distribution. */
+#include "wake-speech-evidence.h"
+_Static_assert(BLOCK_SAMPLES==WW_SPEECH_BLOCK &&
+    MAX_UTT_SAMPLES/BLOCK_SAMPLES==WW_SPEECH_MAX_BLOCKS,"speech evidence frame dimensions");
 #define WW_DURATION_QUANTILES 4
 #define WW_MAX_WINDOWS (WW_DURATION_QUANTILES + 1)
 #define WW_QUIET_RMS 150.0f
 #define WW_NORMAL_RMS 300.0f
 #define WW_STRONG_RATIO .70f
+/* Weaker but structured speech may enter the paired detector. A hearing
+ * threshold is not a template threshold; the latter stays unchanged. */
+#define WW_FAR_RMS 90.0f
+#define WW_FAR_RATIO .92f
 #define WW_SCORE_HOP_BLOCKS 4
 #define WW_DECISION_WAIT_BLOCKS 32
 
@@ -874,7 +881,7 @@ static float live_window_score(Model *model,const int16_t *samples,int window) {
  * r <= 1+B are competitors even when they missed their gate. Accept only when
  * there is no competitor or the normalized gap is at least M. */
 static int wake_candidate_select(const float *scores,const float *gates,int count) {
-    const float band=0.15f, need=0.10f;
+    const float band=WAKE_NORM_BAND, need=WAKE_NORM_MARGIN;
     int best=-1; float first=99.f, second=99.f;
     for(int i=0;i<count;i++) {
         float gate=gates[i];
@@ -1094,7 +1101,7 @@ static int wake_early_decide(struct wake_early *early, Model *models, int count,
     if (gates[winner] > WAKE_AUTO_GATE_CEILING) return 0;
     struct pair_ticket ticket;
     if (!pair_prepare(&ticket,source,observed,ends[winner])) return 0;
-    p05_decide_with_pair(models,count,score,rms,lengths,snapshots,ends,NULL,gates,
+    p05_decide_with_pair(models,count,score,rms,lengths,snapshots,ends,gates,
                          used,blocks,cooldown,used_io,&ticket);
     if (*cooldown) {
         fprintf(stderr,"EARLY_WAKE %s observed_ms=%d projected_tail_ms=%d\n",
@@ -1121,7 +1128,6 @@ static int detect_continuous(Model *models, int count, float fallback) {
     enum { ENERGY_HISTORY=MAX_UTT_SAMPLES/BLOCK_SAMPLES+1 };
     uint64_t energy[ENERGY_HISTORY]={0};
     int used=0, blocks=0, cooldown=0, step=0, decision=0, first_pass=0, near_due=0;
-    int wide_due=0,wide_mute_until=0;
     struct wake_early early = {0};
     struct wake_phrase phrase = {0};
     mel_cache_enabled=0;
@@ -1130,9 +1136,9 @@ static int detect_continuous(Model *models, int count, float fallback) {
     mel_cache_enabled=1;
 #endif
     float pending[MAX_MODELS], best_seen[MAX_MODELS], best_rms[MAX_MODELS], win_rms[MAX_MODELS][WW_MAX_WINDOWS];
-    int best_win[MAX_MODELS], weak_hit[MAX_MODELS], best_end_ms[MAX_MODELS] = {0};
+    int best_win[MAX_MODELS], best_end_ms[MAX_MODELS] = {0};
     float best_trail[MAX_MODELS][3] = {{0}};
-    for(int i=0;i<count;i++){pending[i]=best_seen[i]=99;best_rms[i]=0;best_win[i]=weak_hit[i]=0;}
+    for(int i=0;i<count;i++){pending[i]=best_seen[i]=99;best_rms[i]=0;best_win[i]=0;}
     for(;;) {
         int r = paired ? read_paired_block(block) : wake_epoch_input ? read_epoch_block(block) : read_block(block);
         if(r<=0) {
@@ -1147,17 +1153,19 @@ static int detect_continuous(Model *models, int count, float fallback) {
         energy[blocks%ENERGY_HISTORY]=total;
         p05_ring_push(block);
         if (p05_ev.live && p05_post_left <= 0 && !p05_receipt_pending()) p05_flush_event();
+        int waiting_for_cloud=p05_wait_cloud_tail(models,count,blocks,&cooldown,&used);
         if(used+BLOCK_SAMPLES>max_window) {
             memmove(pcm,pcm+BLOCK_SAMPLES,(size_t)(used-BLOCK_SAMPLES)*sizeof(int16_t));
             used-=BLOCK_SAMPLES;
         }
         memcpy(pcm+used,block,sizeof(block));used+=BLOCK_SAMPLES;
+        if (waiting_for_cloud) continue;
         if (phrase_fast_decide(&phrase,models,count,pcm,used,blocks,fallback,&cooldown,&used)) {
-            decision=first_pass=near_due=wide_due=0;
+            decision=first_pass=near_due=0;
             early.hops=0;
             for (int i=0;i<count;++i) {
                 pending[i]=best_seen[i]=99;
-                weak_hit[i]=best_win[i]=best_end_ms[i]=0;
+                best_win[i]=best_end_ms[i]=0;
                 best_rms[i]=0;
                 memset(best_trail[i],0,sizeof(best_trail[i]));
                 for (int w=0;w<windows[i];++w)
@@ -1179,7 +1187,23 @@ static int detect_continuous(Model *models, int count, float fallback) {
             if(used<length||cooldown)continue;
             const int16_t *samples=pcm+used-length;
             double power=(double)(total-energy[(blocks-length/BLOCK_SAMPLES)%ENERGY_HISTORY])/length;
-            if(power<=WW_QUIET_RMS*WW_QUIET_RMS)continue;
+            const int far_enabled=paired && !p05_raw_policy;
+            const float min_rms=far_enabled ? WW_FAR_RMS : WW_QUIET_RMS;
+            if(power<=min_rms*min_rms)continue;
+            if(far_enabled && power<=WW_NORMAL_RMS*WW_NORMAL_RMS) {
+                /* Four consecutive subwindows exclude stationary background
+                 * cheaply before feature extraction on the weak-speech path. */
+                int width=length/BLOCK_SAMPLES;
+                uint64_t low=UINT64_MAX,high=0;
+                for(int part=0;part<4;++part) {
+                    int first=blocks-width+part*width/4;
+                    int end=blocks-width+(part+1)*width/4;
+                    uint64_t slice=(energy[end%ENERGY_HISTORY]-energy[first%ENERGY_HISTORY])/(end-first);
+                    if(slice<low)low=slice;
+                    if(slice>high)high=slice;
+                }
+                if(high<2*low || high<=2*(uint64_t)(WW_FAR_RMS*WW_FAR_RMS*BLOCK_SAMPLES))continue;
+            }
             uint32_t frames=0;mel_cache_origin=(uint64_t)blocks*BLOCK_SAMPLES-length;
             float *feat=extract_features(samples,length,&frames);
             if(!feat)continue;
@@ -1192,9 +1216,10 @@ static int detect_continuous(Model *models, int count, float fallback) {
                      * larger gate. Do not amplify the shared microphone or
                      * distort stock AEC/noise suppression for this detector. */
                     win_rms[m][v]=rms;
-                    if(power>WW_NORMAL_RMS*WW_NORMAL_RMS || score<=gate*WW_STRONG_RATIO)
+                    /* Keep quiet runners-up in the comparison. Quiet winners
+                     * are checked separately, against the unmodified score. */
+                    if(power>WW_NORMAL_RMS*WW_NORMAL_RMS || far_enabled || score<=gate*WW_STRONG_RATIO)
                         scores[m][v]=score;
-                    else if(score<=gate*(1.f+WAKE_NORM_BAND)) weak_hit[m]=1;
                 }
             free(feat);
         }
@@ -1229,13 +1254,12 @@ static int detect_continuous(Model *models, int count, float fallback) {
         }
         ++step;
         {
-            int close=0,wide=0; float gates_now[MAX_MODELS];
+            int close=0; float gates_now[MAX_MODELS];
             for(int i=0;i<count;i++){
                 gates_now[i]=models[i].has_threshold?models[i].threshold:fallback;
                 if(gates_now[i]<=0.f) continue;
                 float ratio=best_seen[i]/gates_now[i];
                 if(ratio<=1.f+WAKE_NORM_BAND) close=1;
-                else if(best_end_ms[i]==blocks*20 && p05_wide_candidate(best_seen[i],ratio)) wide=1;
             }
             if(!p05_raw_policy && decision>blocks && blocks-first_pass>=2*WW_SCORE_HOP_BLOCKS) {
                 /* Give a longer word its full observation interval. Start the
@@ -1262,32 +1286,31 @@ static int detect_continuous(Model *models, int count, float fallback) {
                 }
                 if(eligible==1 && contenders==1)near_due=blocks;
             }
-            if(!decision && !near_due && !close && !wide_due && wide && paired && !p05_raw_policy &&
-               blocks>=wide_mute_until && !p05_cloud_on()) wide_due=blocks+P05_NEAR_SETTLE_BLOCKS;
-            int due=decision ? decision : near_due ? near_due : wide_due;
+            int due=decision ? decision : near_due;
             if(!due || blocks<due) {
                 if(!wake_early_decide(&early,models,count,pcm,used,max_window,blocks,gates_now,&cooldown,&used))
                     continue;
                 decision=blocks;
             } else {
             /* Arbitration sees near misses too, not only words that cleared their gate. */
-                p05_decide(models,count,best_seen,best_rms,best_win,best_trail,best_end_ms,weak_hit,gates_now,used,blocks,&cooldown,&used);
-                if(!decision) {
-                    if(near_due) p05_mute_until=blocks+P05_NEAR_WAIT_BLOCKS;
-                    wide_mute_until=blocks+P05_NEAR_WAIT_BLOCKS;
-                }
+                p05_decide(models,count,best_seen,best_rms,best_win,best_trail,best_end_ms,gates_now,used,blocks,&cooldown,&used);
+                if(!decision && near_due) p05_mute_until=blocks+P05_NEAR_WAIT_BLOCKS;
             }
         }
         int reset_trails=decision!=0;
-        decision=0; first_pass=0; near_due=0; wide_due=0;
+        decision=0; first_pass=0; near_due=0;
         for(int i=0;i<count;i++) {
-            pending[i]=best_seen[i]=99; weak_hit[i]=0;
+            pending[i]=best_seen[i]=99;
             best_win[i]=best_end_ms[i]=0; best_rms[i]=0;
             memset(best_trail[i],0,sizeof(best_trail[i]));
             if(reset_trails) for(int w=0;w<windows[i];w++)for(int j=0;j<3;j++)trail[i][w][j]=99;
         }
     }
 }
+#endif
+
+#if WW_MFCC == 3 && defined(LX06_OPENWAKEWORD_PRETRAINED)
+#include "openwakeword-paired.inc"
 #endif
 
 static int detect(int argc, char **argv) {
@@ -1540,6 +1563,10 @@ static void usage(const char *p) {
 }
 
 int main(int argc, char **argv) {
+#if WW_MFCC == 3 && defined(LX06_OPENWAKEWORD_PRETRAINED)
+    if (argc==2 && !strcmp(argv[1],"openwakeword-paired")) return oww_detect_paired(0);
+    if (argc==2 && !strcmp(argv[1],"openwakeword-diagnostic")) return oww_detect_paired(1);
+#endif
     /* V42.1: OOM 免死（118MB 整机，10-26 OOM 风暴曾把本检测引擎
      * 当旁观者杀掉 → 检测链无声僵死）。 */
     {

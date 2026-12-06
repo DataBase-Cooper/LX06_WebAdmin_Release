@@ -50,7 +50,7 @@ static void skip_space(parser *p) {
 static int add_token(parser *p, xz_json_type type, size_t start, size_t end, int parent) {
 #ifdef XZ_JSON_ENABLE_EVENTS
     if (p->events) {
-        if (p->failed || p->token_count>=XZ_JSON_MAX_TOKENS) return -1;
+        if (p->failed || p->token_count>=XZ_JSON_EVENT_MAX_TOKENS) return -1;
         int index=p->token_count++;
         if (!index) p->root_type=type;
         if (p->events->token(p->events->context,index,type,start,end,parent)) {p->failed=1;return -1;}
@@ -310,7 +310,9 @@ int xz_json_decode_visit(const xz_json_events *events,size_t start,size_t end,in
     if(decoded_length)*decoded_length=0;
     if(!events||!events->byte||!write||!decoded_length||start>end||(strict!=0&&strict!=1))return -1;
     string_decoder d={.events=events,.write=write,.context=context,.strict=strict};
-    if(decode_span(&d,start,end))return -1;*decoded_length=d.used;return 0;
+    if (decode_span(&d,start,end)) return -1;
+    *decoded_length=d.used;
+    return 0;
 }
 #endif
 

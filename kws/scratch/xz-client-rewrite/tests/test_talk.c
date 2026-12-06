@@ -51,9 +51,11 @@ static void test_rotation_keeps_tail_and_stays_bounded(void) {
     char path[64] = "/tmp/xz_test_talk_XXXXXX";
     int fd = mkstemp(path);
     assert(fd >= 0);
-    /* 预填满 48KB 以上（超过 XZ_TALK_LIMIT_BYTES=49152）：1200×42=50400 B */
+    /* Fill past 48 KiB with identifiable records. */
     for (int i = 0; i < 1200; i++) {
-        assert(write(fd, "OLD LINE 0123456789 0123456789 0123456789\n", 42) == 42);
+        char line[64];
+        int length = snprintf(line, sizeof(line), "OLD %04d 0123456789 0123456789 0123456789\n", i);
+        assert(write(fd, line, (size_t)length) == length);
     }
     close(fd);
 
@@ -76,10 +78,13 @@ static void test_rotation_keeps_tail_and_stays_bounded(void) {
     fclose(f);
     (void)got;
     assert(strstr(tail, "NEW TAIL LINE") != NULL);
+    assert(strstr(tail, "OLD 1199 ") != NULL);
     /* 文件头必须是旧日志的尾部（保留了最近内容），而不是被清零 */
     FILE *head = fopen(path, "rb");
     char first[64] = {0};
     assert(fread(first, 1, sizeof(first) - 1, head) > 0);
+    assert(strncmp(first, "OLD ", 4) == 0);
+    assert(strncmp(first, "OLD 0000 ", 9) != 0);
     fclose(head);
     unlink(path);
 }

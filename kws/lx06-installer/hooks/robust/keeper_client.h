@@ -1,10 +1,11 @@
 /* LX06 keeper 本地协议：只用于可信 root 管理端，不暴露 TCP 端口。
- * 固定大小 SOCK_SEQPACKET 报文，禁止拼接 shell 命令。所有调用均有截止时间；
+ * 有界 SOCK_SEQPACKET 报文，禁止拼接 shell 命令。所有调用均有截止时间；
  * keeper 不在/状态不可读时拒绝启动，不退回 root 直接执行。
  */
 #ifndef LX06_KEEPER_CLIENT_H
 #define LX06_KEEPER_CLIENT_H
 #include <stdint.h>
+#include <stddef.h>
 #include <string.h>
 #include <errno.h>
 #include <unistd.h>
@@ -20,6 +21,8 @@
 #endif
 #define LK_MAGIC 0x4c4b3031U
 #define LK_MAX_JOBS 8
+/* Start includes durable admission and a bounded pre-exec handshake. */
+#define LK_START_RPC_MS 1600
 /* Persistent application identities are separate from concurrent jobs.
  * Keep the 8-job wire reply ABI stable for installed clients. */
 #define LK_MAX_SLOTS 32
@@ -41,6 +44,19 @@ struct lk_request {
     char name[LK_NAME_LEN];
     char argv[LK_ARGC][LK_ARG_LEN];
 };
+/* Omit the unused argv slots. Status in particular runs on a small Unix
+ * socket packet instead of allocating a kernel buffer for the whole struct. */
+static inline size_t lk_request_size(const struct lk_request *req) {
+    const size_t header = offsetof(struct lk_request, argv);
+    const char *last, *end;
+    if (req->argc == 0) return header;
+    if (req->argc > LK_ARGC) return 0;
+    last = req->argv[req->argc - 1];
+    end = memchr(last, 0, LK_ARG_LEN);
+    if (!end) return 0;
+    return header + (req->argc - 1) * LK_ARG_LEN + (size_t)(end - last) + 1;
+}
+
 struct lk_job_info {
     int64_t pid;
     uint64_t start_ticks, rss_kb;
@@ -97,7 +113,8 @@ static inline int lk_call(const struct lk_request *req, struct lk_reply *reply,
     int fd, err = 0;
     int64_t now = lk_now_ms(), until;
     ssize_t n;
-    if (now < 0 || timeout_ms < 1) { errno = EINVAL; return -1; }
+    size_t request_size = lk_request_size(req);
+    if (!request_size || now < 0 || timeout_ms < 1) { errno = EINVAL; return -1; }
     until = now + timeout_ms;
     memset(reply, 0, sizeof(*reply));
     fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
@@ -117,8 +134,8 @@ static inline int lk_call(const struct lk_request *req, struct lk_reply *reply,
     if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &len) != 0) { err = errno; goto out; }
     if (peer.uid != 0) { err = EPERM; goto out; }
     if (lk_wait(fd, POLLOUT, until) != 0) { err = errno; goto out; }
-    n = send(fd, req, sizeof(*req), MSG_NOSIGNAL);
-    if (n != (ssize_t)sizeof(*req)) { err = n < 0 ? errno : EPROTO; goto out; }
+    n = send(fd, req, request_size, MSG_NOSIGNAL);
+    if (n != (ssize_t)request_size) { err = n < 0 ? errno : EPROTO; goto out; }
     if (lk_wait(fd, POLLIN, until) != 0) { err = errno; goto out; }
     n = recv(fd, reply, sizeof(*reply), MSG_TRUNC);
     if (n != (ssize_t)sizeof(*reply) || reply->magic != LK_MAGIC || reply->jobs > LK_MAX_JOBS) {

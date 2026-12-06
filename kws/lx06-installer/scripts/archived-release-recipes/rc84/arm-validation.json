@@ -1,0 +1,20 @@
+{
+  "sha256": "7213303b1d1810f0a37416b832fb38f6fe14c2c441cf2abec600756e61087cf2",
+  "verified_boot": "boot0",
+  "target": "boot1",
+  "mock_write_readback": true,
+  "data_preserved": true,
+  "clean_settings_match": true,
+  "saved_settings_win": true,
+  "versions": {
+    "mcp_task_watch.sh": "V20261204-rc101",
+    "grok_account.sh": "V20261204-rc101",
+    "deepseek_account.sh": "V20261206-rc193",
+    "open-door.sh": "V20261204-rc101",
+    "chatgpt_account.sh": "V20261204-rc101",
+    "online_music_mcp.sh": "V20261206-rc253",
+    "doubao_watch.sh": "V20261206-rc192",
+    "mijia_mcp.sh": "V20261204-rc101",
+    "xz_watch.sh": "V20261206-rc237"
+  }
+}

@@ -27,7 +27,7 @@ static void append(db_echo *echo,int16_t value,unsigned decimation) {
  * order across writes and leave the recent reference available for the tail. */
 void db_echo_reference_rate(db_echo *echo,const unsigned char *pcm,size_t bytes,
                             uint64_t now,unsigned sample_rate) {
-    unsigned decimation=sample_rate==16000?4:6;
+    unsigned decimation=sample_rate==4000?1:sample_rate==16000?4:6;
     pthread_mutex_lock(&echo->lock);
     if(now<echo->accepted_at_ms || now-echo->accepted_at_ms>=REFERENCE_LIFETIME_MS) {
         echo->head=echo->used=0;
@@ -122,6 +122,10 @@ int db_echo_keyword_filter(db_echo *echo,const unsigned char *pcm,uint64_t now,
     /* Subtract matched playback while preserving the independent remainder.
      * Neither the voice threshold nor its protection toggle applies here. */
     return correlation(echo,pcm,now,clean)>=0.54;
+}
+
+double db_echo_playback_fit(db_echo *echo,const unsigned char *pcm,uint64_t now) {
+    return correlation(echo,pcm,now,NULL);
 }
 
 /* Keep three 20 ms frames of lead-in so confirmation does not consume the

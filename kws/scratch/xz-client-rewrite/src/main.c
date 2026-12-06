@@ -11,6 +11,7 @@
 #include "input_gain.h"
 #include "event.h"
 #include "home_mcp.h"
+#include "greeting.h"
 #include "../../../lx06-installer/runtime/doubao/src/echo.h"
 #include "identity.h"
 #include "json.h"
@@ -29,13 +30,18 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
+#include <poll.h>
 #include <signal.h>
+#include <stddef.h>
+#include <stdatomic.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -51,21 +57,33 @@
 #define XZ_MESSAGE_CAP XZ_WS_MAX_MESSAGE
 #define XZ_MANUAL_WORD_QUIET_MS 180u
 #define XZ_MANUAL_WORD_GAP_MS 300u
+#define XZ_MANUAL_SEGMENT_END_MS 540u
+#define XZ_MANUAL_PENDING_FRAMES 25u
+#define XZ_TURN_TRANSCRIPT_TIMEOUT_MS 8000u
 #define XZ_MANUAL_TURN_TAG (UINT64_C(1) << 63)
-#define XZ_MANUAL_HOLD_FRAMES 36u
+#define XZ_MANUAL_HOLD_FRAMES 80u /* Up to 4.8 s for a delayed auxiliary ASR final. */
+#define XZ_MANUAL_LEAD_FRAMES 5u
+#define XZ_FIRST_VOICE_LEAD_FRAMES 5u /* 300 ms at 60 ms per packet */
+#define XZ_FIRST_VOICE_BLOCK 320u
+#define XZ_FIRST_VOICE_HISTORY 0x7fffu  /* fifteen 20 ms blocks */
 #define XZ_KEEPALIVE_INTERVAL_MS 25000u
 #define XZ_TASK_QUIET_MS 3000u
 #define XZ_BARGE_HISTORY 36u /* 2.16 seconds of filtered PCM */
 #define XZ_BARGE_DEFAULT_RMS 1400u
+#define XZ_STARTUP_AUDIO_MAX (64u * 1024u)
+#define XZ_STARTUP_SPEECH_MAX_MS 15000u
+#define XZ_STARTUP_LEAD XZ_FIRST_VOICE_LEAD_FRAMES
+#define XZ_STARTUP_LISTEN_GRACE_MS 600u
 
-static volatile sig_atomic_t g_stop_requested;
+_Static_assert(ATOMIC_INT_LOCK_FREE==2,"the stop signal requires lock-free atomics");
+static atomic_int g_stop_requested;
 static const char *g_listen_mode = "auto";
 static unsigned g_listen_pause_ms;
 static unsigned g_manual_speech_frames;
 static unsigned g_manual_quiet_ms;
+static uint64_t g_turn_transcript_deadline;
 static const char *g_manual_end_word = "";
 static uint64_t g_manual_turn;
-static int g_manual_end_confirmed;
 typedef struct {
     size_t size;
     unsigned char data[XZ_OPUS_PACKET_CAP];
@@ -73,6 +91,8 @@ typedef struct {
 typedef struct {
     uint64_t first, next, cue_at;
     xz_held_packet packets[XZ_MANUAL_HOLD_FRAMES];
+    int16_t lead[XZ_MANUAL_LEAD_FRAMES][XZ_MIC_SAMPLES];
+    unsigned lead_next, lead_used;
 } xz_manual_audio;
 static xz_manual_audio *g_manual_audio;
 static const char *g_interrupt_list = "";
@@ -81,6 +101,7 @@ static int g_phrase_uplink = 0;
 static int g_keyword_mode, g_human_mode, g_waiting, g_interrupt_consumed;
 static uint64_t g_reply_serial=1;
 static int g_discard_reply_tail;
+static int g_skip_completion_sentence;
 
 static void on_signal(int signal_number) {
     (void)signal_number;
@@ -270,22 +291,75 @@ static void reference_frame(const xz_reference_ring *ring, uint64_t capture_star
     }
 }
 
+static unsigned samples_rms(const int16_t *pcm, size_t samples) {
+    uint64_t energy = 0;
+    for (size_t i = 0; i < samples; ++i)
+        energy += (int32_t)pcm[i] * pcm[i];
+    return (unsigned)sqrt((double)energy / samples);
+}
+
 static unsigned frame_rms(const int16_t *pcm) {
-    long double energy = 0.0;
-    for (size_t i = 0; i < XZ_MIC_SAMPLES; ++i)
-        energy += (long double)pcm[i] * pcm[i];
-    return (unsigned)sqrt((double)(energy / XZ_MIC_SAMPLES));
+    return samples_rms(pcm, XZ_MIC_SAMPLES);
+}
+
+static int samples_speech_like(const int16_t *pcm, size_t samples, unsigned rms) {
+    if (rms < 250) return 0;
+    unsigned crossings = 0;
+    for (size_t i = 1; i < samples; ++i)
+        if ((pcm[i - 1] < 0 && pcm[i] >= 0) || (pcm[i - 1] >= 0 && pcm[i] < 0))
+            crossings++;
+    return crossings * 100u >= samples && crossings * 10u <= samples * 3u;
 }
 
 static int frame_speech_like(const int16_t *pcm, unsigned rms) {
-    if (rms < 250) return 0;
-    unsigned crossings = 0;
-    for (size_t i = 1; i < XZ_MIC_SAMPLES; ++i)
-        if ((pcm[i - 1] < 0 && pcm[i] >= 0) || (pcm[i - 1] >= 0 && pcm[i] < 0))
-            crossings++;
-    double rate = (double)crossings / XZ_MIC_SAMPLES;
-    return rate >= 0.01 && rate <= 0.30;
+    return samples_speech_like(pcm, XZ_MIC_SAMPLES, rms);
 }
+
+typedef struct {
+    unsigned speech, strong, onset, noise_rms;
+} xz_first_voice;
+
+#include "first-music-reference.inc"
+
+static int observe_first_voice(xz_first_voice *gate, const int16_t *pcm,
+                               xz_first_music_reference *music) {
+    uint64_t now=monotonic_ms();
+    receive_first_music_reference(music,now);
+    int playing_music = music && music->fd >= 0 && music->received &&
+                        now - music->reference.accepted_at_ms < 600;
+    for (size_t at = 0; at < XZ_MIC_SAMPLES; at += XZ_FIRST_VOICE_BLOCK) {
+        unsigned rms = samples_rms(pcm + at, XZ_FIRST_VOICE_BLOCK);
+        int speech = samples_speech_like(pcm + at, XZ_FIRST_VOICE_BLOCK, rms);
+        if (speech && playing_music &&
+            db_echo_playback_fit(&music->reference,(const unsigned char *)(pcm+at),now)>=0.54)
+            speech=0;
+        if (playing_music) {
+            /* The stock DNN can amplify residual vocals. Count a soft onset
+             * only when clear voice blocks rise above the recent local floor. */
+            if (!gate->noise_rms) gate->noise_rms = 250;
+            unsigned peak = gate->noise_rms * 2;
+            unsigned level = rms < peak ? rms : peak;
+            unsigned onset = speech && rms >= 420 && rms >= peak;
+            gate->onset = ((gate->onset << 1) | onset) & XZ_FIRST_VOICE_HISTORY;
+            gate->noise_rms = (31 * gate->noise_rms + level + 16) / 32;
+        }
+        gate->speech = ((gate->speech << 1) | speech) & XZ_FIRST_VOICE_HISTORY;
+        gate->strong = ((gate->strong << 1) | (speech && rms >= 600)) & XZ_FIRST_VOICE_HISTORY;
+    }
+    if (playing_music)
+        return (gate->onset & 7u) && __builtin_popcount(gate->onset) >= 7 &&
+               __builtin_popcount(gate->speech) >= 9;
+    gate->onset = 0;
+    gate->noise_rms = 0;
+    return (gate->speech & 7u) && (__builtin_popcount(gate->speech) >= 14 ||
+                                 __builtin_popcount(gate->strong) >= 13);
+}
+
+typedef struct {
+    xz_first_voice voice;
+    int16_t pcm[XZ_FIRST_VOICE_LEAD_FRAMES][XZ_MIC_SAMPLES];
+    unsigned next, used;
+} xz_first_uplink;
 
 typedef struct {
     int16_t pcm[XZ_BARGE_HISTORY][XZ_MIC_SAMPLES];
@@ -299,13 +373,431 @@ static void observe_playback(void *context, const unsigned char *pcm, size_t byt
     db_echo_reference_rate(context, pcm, bytes, monotonic_ms(), rate);
 }
 
+typedef struct {
+    atomic_int handoff;
+    xz_greeting_clip clip;
+    xz_player *player;
+    xz_opus_codec *codec;
+    const char *program, *device;
+    xz_input_gain *gain;
+    int mic_fd, is_fifo, unavailable, spoke, played, interrupted, overflow, eof;
+    int interrupt_on_speech, greeting_error, pending_guarded;
+    unsigned used_frames, speech_ms, quiet_ms, end_ms;
+    unsigned guarded_frames;
+    size_t used, pending_size;
+    int16_t pending[XZ_MIC_SAMPLES];
+    xz_first_voice voice;
+    xz_first_music_reference *music;
+    unsigned char audio[XZ_STARTUP_AUDIO_MAX];
+} xz_startup;
+
+static void startup_capture(xz_startup *start, int16_t *pcm, int speech) {
+    unsigned char packet[XZ_OPUS_PACKET_CAP];
+    if (!start->spoke) {
+        start->spoke = observe_first_voice(&start->voice, pcm, start->music);
+    }
+    if (speech) start->quiet_ms=0;
+    else if (start->spoke) {
+        if (start->quiet_ms>=start->end_ms) return;
+        start->quiet_ms+=XZ_FRAME_MS;
+    }
+    if (start->spoke && (start->speech_ms+=XZ_FRAME_MS)>XZ_STARTUP_SPEECH_MAX_MS) {
+        start->overflow=1;
+        return;
+    }
+    if (start->overflow) return;
+    xz_input_gain_apply(start->gain,pcm,XZ_MIC_SAMPLES,1);
+    int size=xz_opus_encode(start->codec,pcm,XZ_MIC_SAMPLES,packet,sizeof(packet));
+    if (size<=0) {start->unavailable=1;return;}
+    if (!start->spoke && start->used_frames==XZ_STARTUP_LEAD) {
+        size_t oldest=2u+start->audio[0]*256u+start->audio[1];
+        memmove(start->audio,start->audio+oldest,start->used-oldest);
+        start->used-=oldest;
+        --start->used_frames;
+    }
+    if (start->used+2u+(size_t)size>sizeof(start->audio)) {start->overflow=1;return;}
+    start->audio[start->used++]=(unsigned char)(size>>8);
+    start->audio[start->used++]=(unsigned char)size;
+    memcpy(start->audio+start->used,packet,(size_t)size);
+    start->used+=(size_t)size;
+    ++start->used_frames;
+}
+
+static void *startup_worker(void *context) {
+    xz_startup *start=context;
+    db_echo echo={0};
+    echo.speech_rms=DB_BARGE_DEFAULT_RMS;
+    echo.require_reference=1;
+    int echo_ready=start->clip.file && pthread_mutex_init(&echo.lock,NULL)==0;
+    int output=0;
+    unsigned interrupt_frames=0;
+    xz_greeting_stream stream={0};
+    if (start->clip.file && echo_ready && !xz_player_init(start->player)) {
+        start->player->observe_pcm=observe_playback;
+        start->player->observe_context=&echo;
+        output=xz_greeting_stream_start(&stream,&start->clip,start->player,
+                                        start->program,start->device)==0;
+        if (!output) {
+            start->greeting_error=1;
+            xz_player_destroy(start->player);
+        }
+    }
+    uint64_t tail_until=0, playback_deadline=monotonic_ms()+XZ_GREETING_PLAYBACK_TIMEOUT_MS;
+    for (;;) {
+        uint64_t now=monotonic_ms();
+        if (g_stop_requested || atomic_load(&start->handoff)<0) break;
+        if (output) {
+            start->played|=xz_player_pcm_written_total(start->player)>0;
+            int code=0;
+            if (xz_player_poll(start->player,&code) || now>=playback_deadline ||
+                xz_greeting_stream_pump(&stream,&start->clip,start->player)) {
+                start->greeting_error=code || !stream.finished || now>=playback_deadline;
+                xz_player_destroy(start->player);
+                output=0;
+                tail_until=now+220;
+            }
+        }
+        if (!output && now>=tail_until && atomic_load(&start->handoff)) {
+            if (echo_ready && start->interrupt_on_speech && echo.lead_count==DB_ECHO_LEAD_FRAMES) {
+                /* The echo gate is three 20 ms blocks behind input. Drain
+                 * those samples before the live reader takes the same FIFO. */
+                int16_t remaining[XZ_MIC_SAMPLES];
+                const unsigned char silence[DB_ECHO_FRAME_BYTES]={0};
+                for (size_t i=0;i<sizeof(remaining);i+=DB_ECHO_FRAME_BYTES)
+                    db_echo_filter(&echo,silence,0,now,(unsigned char *)remaining+i);
+                unsigned rms=frame_rms(remaining);
+                startup_capture(start,remaining,frame_speech_like(remaining,rms));
+            }
+            break;
+        }
+        struct pollfd microphone={start->mic_fd,POLLIN,0};
+        if (start->eof || start->unavailable || poll(&microphone,1,15)<=0 ||
+            !(microphone.revents & POLLIN)) {
+            sleep_ms(5);
+            continue;
+        }
+        ssize_t bytes=read(start->mic_fd,(unsigned char *)start->pending+start->pending_size,
+                           sizeof(start->pending)-start->pending_size);
+        if (!bytes && !start->is_fifo) start->eof=1;
+        if (bytes<0 && errno!=EAGAIN && errno!=EWOULDBLOCK && errno!=EINTR) start->unavailable=1;
+        if (bytes<=0) continue;
+        start->pending_guarded |= !start->interrupt_on_speech && (output || now<tail_until);
+        start->pending_size+=(size_t)bytes;
+        if (start->pending_size!=sizeof(start->pending)) continue;
+        start->pending_size=0;
+        if (start->pending_guarded) {
+            /* A greeting that cannot be interrupted owns the microphone
+             * window through playback drain. Do not give its echo to VAD. */
+            start->pending_guarded=0;
+            ++start->guarded_frames;
+            continue;
+        }
+        int16_t clean[XZ_MIC_SAMPLES];
+        unsigned char *from=(unsigned char *)start->pending, *to=(unsigned char *)clean;
+        if (echo_ready && start->interrupt_on_speech) {
+            for (size_t i=0;i<sizeof(clean);i+=DB_ECHO_FRAME_BYTES)
+                db_echo_filter(&echo,from+i,(output && start->played) || now<tail_until,now,to+i);
+        } else memcpy(clean,start->pending,sizeof(clean));
+        unsigned rms=frame_rms(clean);
+        int speech=frame_speech_like(clean,rms);
+        if (output && start->played && speech) ++interrupt_frames;
+        else interrupt_frames=0;
+        if (start->interrupt_on_speech && interrupt_frames>=3) {
+            start->interrupted=1;
+            start->played|=xz_player_pcm_written_total(start->player)>0;
+            xz_player_destroy(start->player);
+            output=0;
+            tail_until=now+220;
+        }
+        startup_capture(start,clean,speech);
+    }
+    if (output) xz_player_destroy(start->player);
+    xz_greeting_stream_close(&stream);
+    xz_greeting_close(&start->clip);
+    if (echo_ready) pthread_mutex_destroy(&echo.lock);
+    return NULL;
+}
+
+static xz_timeline *first_packet_trace;
+
+static int send_microphone_packet(xz_ws *ws, const unsigned char *packet, size_t size) {
+    if (xz_ws_send_binary(ws, packet, size)) return -1;
+    if (first_packet_trace) {
+        emit(first_packet_trace, "FIRST_USER_OPUS_SENT", "bytes=%zu", size);
+        first_packet_trace = NULL;
+    }
+    return 0;
+}
+
+static int startup_send(const xz_startup *start,xz_ws *ws) {
+    for (size_t at=0;at<start->used;) {
+        size_t size=start->audio[at]*256u+start->audio[at+1];
+        at+=2;
+        if (g_stop_requested || send_microphone_packet(ws,start->audio+at,size)) return -1;
+        at+=size;
+    }
+    return 0;
+}
+
 static unsigned char pending_playback[XZ_PLAYER_QUEUE_CAPACITY];
 static size_t pending_playback_bytes;
+
+static struct held_music_feedback {
+    size_t start;
+    char text[512];
+    int holding, muted, overflow;
+} music_feedback;
+
+static void discard_music_feedback(void) {
+    if (music_feedback.holding && pending_playback_bytes > music_feedback.start)
+        pending_playback_bytes = music_feedback.start;
+    music_feedback = (struct held_music_feedback){0};
+}
+
+static int hold_music_feedback(const xz_home_mcp *home, const char *text, xz_timeline *timeline) {
+    lx06_music_reply_status status = xz_home_mcp_music_reply(home, monotonic_ms());
+    if (status == LX06_MUSIC_REPLY_LOCAL) {
+        if (!music_feedback.muted) {
+            discard_music_feedback();
+            music_feedback.muted = 1;
+            emit(timeline, "MUSIC_REPLY_LOCAL", "");
+        }
+        return 1;
+    }
+    if (music_feedback.holding) {
+        append_spoken_text(music_feedback.text, sizeof(music_feedback.text), text);
+        return 1;
+    }
+    if (music_feedback.muted) return 1;
+    /* The hosted music tool can speak its own catalog result. Hold that
+     * whole result while the configured local provider owns the turn. */
+    int hosted_search = !strcmp(text, "% search_music...");
+    if (!hosted_search && !lx06_music_reply_claims_failure(text) &&
+        !lx06_music_reply_asks_for_title(text)) return 0;
+    switch (status) {
+        case LX06_MUSIC_REPLY_PENDING:
+            music_feedback.start = pending_playback_bytes;
+            music_feedback.holding = 1;
+            append_spoken_text(music_feedback.text, sizeof(music_feedback.text), text);
+            emit(timeline, "MUSIC_REPLY_HELD", "");
+            return 1;
+        case LX06_MUSIC_REPLY_STARTED:
+            music_feedback.muted = 1;
+            emit(timeline, "MUSIC_REPLY_DISCARDED", "playback_confirmed=1");
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+static void resolve_music_feedback(const xz_home_mcp *home, xz_timeline *timeline,
+                                   int tts_active, char *spoken, size_t capacity, uint64_t now) {
+    if (!music_feedback.holding) return;
+    lx06_music_reply_status status = xz_home_mcp_music_reply(home, now);
+    if (status == LX06_MUSIC_REPLY_PENDING) return;
+    if (status == LX06_MUSIC_REPLY_FAILED) {
+        if (tts_active) append_spoken_text(spoken, capacity, music_feedback.text);
+        else if (music_feedback.text[0]) xz_talk_log(g_talk, "xiaozhi", music_feedback.text);
+        music_feedback = (struct held_music_feedback){0};
+        g_skip_completion_sentence = 0;
+        emit(timeline, "MUSIC_REPLY_RELEASED", "playback_failed=1");
+    } else {
+        discard_music_feedback();
+        music_feedback.muted = status == LX06_MUSIC_REPLY_STARTED || status == LX06_MUSIC_REPLY_LOCAL;
+        g_skip_completion_sentence = music_feedback.muted;
+        emit(timeline, "MUSIC_REPLY_DISCARDED", "playback_confirmed=%d", music_feedback.muted);
+    }
+}
+
+static void note_home_ack_pcm(xz_home_mcp *home, size_t offset, int deferred, uint64_t now) {
+    if (!home->ack_sentence_turn || home->ack_sentence_turn != home->home_turn ||
+        home->ack_refused_turn == home->home_turn || home->ack_drained) return;
+    if (!home->ack_sentence_pcm) {
+        home->ack_pcm_offset = offset;
+        home->ack_pcm_pending = !deferred;
+        home->ack_pcm_deferred = deferred;
+        home->ack_sentence_pcm = 1;
+    }
+    home->ack_pcm_at = now;
+}
+
+static void observe_home_ack_start(xz_home_mcp *home, xz_player *player, xz_timeline *timeline) {
+    if (!home->ack_pcm_pending || g_discard_reply_tail ||
+        xz_player_pcm_written_total(player) <= home->ack_pcm_offset) return;
+    home->ack_pcm_pending = 0;
+    if (xz_home_mcp_ack_started(home, monotonic_ms()))
+        emit(timeline, "HOME_MCP_ACK_STARTED", "");
+}
 
 static int queue_pending_playback(const void *pcm, size_t bytes) {
     if (bytes > sizeof(pending_playback) - pending_playback_bytes) return -1;
     memcpy(pending_playback + pending_playback_bytes, pcm, bytes);
     pending_playback_bytes += bytes;
+    return 0;
+}
+
+static int music_notice_matches(const char *spoken, const char *expected, const char *artist) {
+    char sentence[256];
+    size_t end = strlen(spoken);
+    if (end >= sizeof(sentence)) return 0;
+    memcpy(sentence, spoken, end + 1);
+    if (strncmp(expected, "正在为你播放《", strlen("正在为你播放《"))) {
+        char *followup = strstr(sentence, "要不要");
+        if (followup && (xz_text_is_phrase(followup, "要不要等一下再试试看") ||
+                         xz_text_is_phrase(followup, "要不要试试其他歌") ||
+                         xz_text_is_phrase(followup, "要不要换首歌"))) {
+            *followup = '\0';
+            end = (size_t)(followup - sentence);
+        }
+    }
+    static const char *const sentence_end[] = {"～", "…", "。", "！", "？", "，"};
+    for (;;) {
+        if (end && strchr(" \t\r\n.!?,~", sentence[end - 1])) {
+            sentence[--end] = '\0';
+            continue;
+        }
+        size_t i = 0;
+        for (; i < sizeof(sentence_end) / sizeof(sentence_end[0]); ++i) {
+            size_t size = strlen(sentence_end[i]);
+            if (end >= size && !strcmp(sentence + end - size, sentence_end[i])) {
+                end -= size;
+                sentence[end] = '\0';
+                break;
+            }
+        }
+        if (i == sizeof(sentence_end) / sizeof(sentence_end[0])) break;
+    }
+    spoken = sentence;
+    static const char *const lead_in[] = {
+        "啊……", "唉……", "哎呀，", "好喔，", "好嘞，",
+    };
+    for (size_t i = 0; i < sizeof(lead_in) / sizeof(lead_in[0]); ++i) {
+        size_t bytes = strlen(lead_in[i]);
+        if (!strncmp(spoken, lead_in[i], bytes)) {
+            spoken += bytes;
+            break;
+        }
+    }
+    static const char *const particles[] = {"喔", "哦", "耶", "呀", "啦", "呢", "诶"};
+    for (size_t i = 0; i < sizeof(particles) / sizeof(particles[0]); ++i) {
+        size_t bytes = strlen(particles[i]);
+        if (end > bytes && !strcmp(sentence + end - bytes, particles[i])) {
+            sentence[end - bytes] = '\0';
+            break;
+        }
+    }
+    if (xz_text_is_phrase(spoken, expected)) return 1;
+    static const char play_prefix[] = "正在为你播放《";
+    static const char play_suffix[] = "》。";
+    if (!strncmp(expected,play_prefix,sizeof(play_prefix)-1)) {
+        const char *title=expected+sizeof(play_prefix)-1;
+        size_t bytes=strlen(title), suffix=sizeof(play_suffix)-1;
+        if (bytes>suffix && !strcmp(title+bytes-suffix,play_suffix)) {
+            static const char *const wording[] = {
+                "正在播放%s%s《%.*s》", "正在播放%s%s《%.*s》给你听",
+                "为你播放%s%s《%.*s》", "正在为你播放%s%s《%.*s》",
+            };
+            char normalized[420];
+            for (size_t i=0; i<sizeof(wording)/sizeof(wording[0]); ++i) {
+                for (int with_artist=0; with_artist<=(*artist!='\0'); ++with_artist) {
+                    int length=snprintf(normalized,sizeof(normalized),wording[i],
+                                        with_artist ? artist : "",with_artist ? "的" : "",
+                                        (int)(bytes-suffix),title);
+                    if (length>0 && (size_t)length<sizeof(normalized) &&
+                        xz_text_is_phrase(spoken,normalized)) return 1;
+                }
+            }
+        }
+    }
+    if (xz_text_is_phrase(expected,"音源暂时没有响应，请稍后重试。") &&
+        (xz_text_is_phrase(spoken,"音源好像暂时没反应") ||
+         xz_text_is_phrase(spoken,"音源暂时没有响应") ||
+         xz_text_is_phrase(spoken,"音源好像有点问题"))) return 1;
+    if (xz_text_is_phrase(expected,"这首歌暂时播不了。") &&
+        (xz_text_is_phrase(spoken,"这首歌暂时无法播放") ||
+         xz_text_is_phrase(spoken,"这首歌现在播不了") ||
+         xz_text_is_phrase(spoken,"音源现在播不了") ||
+         xz_text_is_phrase(spoken,"但音源现在播不了") ||
+         xz_text_is_phrase(spoken,"暂时放不了") ||
+         xz_text_is_phrase(spoken,"找到这首歌了，但音源现在播不了") ||
+         xz_text_is_phrase(spoken,"音源暂时播不了"))) return 1;
+    static const char *const miss_replies[] = {
+        "找不到这首歌", "没有找到这首歌", "没搜到这首歌", "抱歉没找到这首歌",
+        "抱歉没有找到这首歌", "我没有找到这首歌", "我没找到这首歌", "这首歌没找到",
+    };
+    if (xz_text_is_phrase(expected,"没找到这首歌。")) {
+        for (size_t i=0; i<sizeof(miss_replies)/sizeof(miss_replies[0]); ++i)
+            if (xz_text_is_phrase(spoken,miss_replies[i])) return 1;
+    }
+    return 0;
+}
+
+static int receive_music_notice(xz_ws *ws, xz_session *session, xz_timeline *timeline,
+                                xz_opus_codec *codec, int mic_fd, xz_home_mcp *home,
+                                unsigned char *message, int16_t *pcm, char spoken[256]) {
+    const char *expected = home->music_notice;
+    char approved[256] = "";
+    int receiving = 0, invalid = 0;
+    /* Keep servicing the cloud's tool calls until it has the local result.
+     * A late search_music reply cannot supply an authoritative sentence. */
+    uint64_t start = monotonic_ms();
+    uint64_t deadline = start + 6500;
+    unsigned char discard[XZ_MIC_BYTES];
+    while (!g_stop_requested && monotonic_ms() < deadline) {
+        int type;
+        size_t size = 0;
+        (void)read(mic_fd, discard, sizeof(discard));
+        int result = xz_ws_receive(ws, &type, message, XZ_MESSAGE_CAP, &size, 60);
+        if (result < 0 || (result > 0 && type == XZ_WS_CLOSED)) return -1;
+        if (!result) continue;
+        if (type == XZ_WS_BINARY && receiving && !invalid) {
+            int samples = xz_opus_decode(codec, message, size, pcm, XZ_MAX_SERVER_SAMPLES);
+            if (samples <= 0 || queue_pending_playback(pcm, (size_t)samples * sizeof(*pcm)))
+                invalid = 1;
+            continue;
+        }
+        xz_server_event event;
+        if (type != XZ_WS_TEXT || xz_event_parse_text((const char *)message, size, &event)) continue;
+        if (event.type == XZ_EVENT_MCP) {
+            int had_tool = home->music_notice_uses_tool;
+            if (xz_home_mcp_request(home, ws, session->session_id, (const char *)message,
+                                    size, monotonic_ms(), XZ_MCP_ONLY_MUSIC_RESULT)) return -1;
+            if (!had_tool && home->music_notice_uses_tool) {
+                /* A cloud sentence may have started before the final tool
+                 * result. The next sentence owns the confirmation audio. */
+                receiving = invalid = 0;
+                approved[0] = '\0';
+                pending_playback_bytes = 0;
+                deadline = monotonic_ms() + 6500;
+                if (deadline > start + 12500) deadline = start + 12500;
+                emit(timeline, "MUSIC_NOTICE_MCP_RESULT", "");
+            }
+            continue;
+        }
+        if (event.type != XZ_EVENT_TTS) continue;
+        if (!strcmp(event.state, "start") || !strcmp(event.state, "sentence_start")) {
+            receiving = 0;
+            if (!home->music_notice_uses_tool || pending_playback_bytes || !event.text_bytes) continue;
+            if (event.text_bytes < sizeof(approved) && music_notice_matches(event.text,expected,home->music_notice_artist)) {
+                strcpy(approved,event.text);
+                receiving = 1;
+            } else {
+                char rejected[768];
+                if (xz_protocol_quote(rejected,sizeof(rejected),event.text)) rejected[0] = '\0';
+                emit(timeline,"MUSIC_NOTICE_TEXT_REJECTED","text=%s",rejected);
+            }
+        } else if (!strcmp(event.state, "stop")) {
+            if (!invalid && pending_playback_bytes) {
+                strcpy(spoken, approved);
+                emit(timeline, "MUSIC_NOTICE_VERIFIED", "bytes=%zu", pending_playback_bytes);
+                return 1;
+            }
+            pending_playback_bytes = 0;
+            receiving = invalid = 0;
+        }
+    }
+    pending_playback_bytes = 0;
+    emit(timeline, "MUSIC_NOTICE_UNAVAILABLE", "tool_result=%d", home->music_notice_uses_tool);
     return 0;
 }
 
@@ -328,6 +820,7 @@ static int start_player(xz_player *player, int *ready, const char *program,
 }
 
 static void abort_player(xz_player *player, int *ready) {
+    discard_music_feedback();
     pending_playback_bytes = 0;
     if (!*ready) return;
     (void)xz_player_abort(player);
@@ -363,14 +856,15 @@ static int send_listen_start(xz_ws *ws, xz_timeline *timeline,
     if (xz_protocol_build_listen(json, sizeof(json), session_id, "start",
                                  g_listen_mode) != 0)
         return -1;
+    g_turn_transcript_deadline = 0;
     if (g_listen_pause_ms) {
         g_waiting = 0;
         g_manual_speech_frames = g_manual_quiet_ms = 0;
-        g_manual_end_confirmed = 0;
         ++g_manual_turn;
         if (g_manual_audio) {
             g_manual_audio->first = g_manual_audio->next = 0;
             g_manual_audio->cue_at = UINT64_MAX;
+            g_manual_audio->lead_next = g_manual_audio->lead_used = 0;
         }
     }
     return send_text(ws, timeline, "LISTEN_START", json);
@@ -410,7 +904,7 @@ static int send_held_audio(xz_ws *ws, uint64_t end) {
     if (!audio) return 0;
     while (audio->first < end) {
         xz_held_packet *packet = &audio->packets[audio->first % XZ_MANUAL_HOLD_FRAMES];
-        if (xz_ws_send_binary(ws, packet->data, packet->size) != 0) return -1;
+        if (send_microphone_packet(ws, packet->data, packet->size) != 0) return -1;
         ++audio->first;
     }
     return 0;
@@ -418,14 +912,18 @@ static int send_held_audio(xz_ws *ws, uint64_t end) {
 
 static int stage_manual_audio(xz_ws *ws, const unsigned char *packet, size_t size) {
     xz_manual_audio *audio = g_manual_audio;
-    if (!audio) return xz_ws_send_binary(ws, packet, size);
+    if (!audio) return send_microphone_packet(ws, packet, size);
     if (audio->next - audio->first == XZ_MANUAL_HOLD_FRAMES &&
         send_held_audio(ws, audio->first + 1) != 0)
         return -1;
     xz_held_packet *saved = &audio->packets[audio->next++ % XZ_MANUAL_HOLD_FRAMES];
     memcpy(saved->data, packet, size);
     saved->size = size;
-    return 0;
+    /* Keep a short pre-roll while streaming ordinary clauses. Hold an entire
+       segment only while its standalone cue is being recognized. */
+    uint64_t keep = audio->next > XZ_MANUAL_LEAD_FRAMES ? audio->next - XZ_MANUAL_LEAD_FRAMES : 0;
+    if (audio->cue_at >= audio->first && audio->cue_at < keep) keep = audio->cue_at;
+    return send_held_audio(ws, keep);
 }
 
 static int replay_barge_audio(xz_human_barge *barge, xz_ws *ws,
@@ -450,7 +948,7 @@ static int manual_cue_is_held(void) {
            g_manual_audio->cue_at < g_manual_audio->next;
 }
 
-static int send_manual_stop(xz_ws *ws, xz_timeline *timeline, const char *session_id,
+static int send_manual_stop(xz_ws *ws, xz_timeline *timeline, xz_session *session,
                             int cue) {
     if (g_manual_audio) {
         /* A confirmed standalone marker has never left the local holdback.
@@ -461,10 +959,12 @@ static int send_manual_stop(xz_ws *ws, xz_timeline *timeline, const char *sessio
         g_manual_audio->cue_at = UINT64_MAX;
     }
     char json[256];
-    if (xz_protocol_build_listen(json, sizeof(json), session_id, "stop", NULL) != 0 ||
-        send_text(ws, timeline, "LISTEN_STOP", json) != 0)
+    if (xz_protocol_build_listen(json, sizeof(json), session->session_id, "stop", NULL) != 0 ||
+        send_text(ws, timeline, "LISTEN_STOP", json) != 0 ||
+        xz_session_listen_stop(session) != 0)
         return -1;
     g_waiting = 1;
+    g_turn_transcript_deadline = monotonic_ms() + XZ_TURN_TRANSCRIPT_TIMEOUT_MS;
     g_reply_serial++;
     (void)lx06_dialog_light(LX06_LIGHT_THINKING);
     emit(timeline, "MANUAL_TURN_ENDED", "reason=%s quiet_ms=%u configured_ms=%u",
@@ -473,7 +973,7 @@ static int send_manual_stop(xz_ws *ws, xz_timeline *timeline, const char *sessio
 }
 
 static int finish_manual_turn(xz_ws *ws, xz_timeline *timeline,
-                              const char *session_id, int speech_like) {
+                              xz_session *session, int speech_like) {
     if (speech_like) {
         if (g_manual_speech_frames < 2) g_manual_speech_frames++;
         g_manual_quiet_ms = 0;
@@ -484,10 +984,8 @@ static int finish_manual_turn(xz_ws *ws, xz_timeline *timeline,
         return 0;
     }
     g_manual_quiet_ms += XZ_FRAME_MS;
-    if (g_manual_end_confirmed && manual_cue_is_held() && g_manual_quiet_ms >= XZ_MANUAL_WORD_QUIET_MS)
-        return send_manual_stop(ws, timeline, session_id, 1);
     if (g_manual_quiet_ms >= g_listen_pause_ms)
-        return send_manual_stop(ws, timeline, session_id, 0);
+        return send_manual_stop(ws, timeline, session, 0);
     return 0;
 }
 
@@ -567,7 +1065,10 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
     switch (event.type) {
         case XZ_EVENT_TTS:
             if (strcmp(event.state, "start") == 0) {
+                g_turn_transcript_deadline = 0;
                 g_discard_reply_tail=0;
+                g_skip_completion_sentence = 0;
+                music_feedback.muted = 0;
                 if (xz_session_tts_start(session) != 0) {
                     emit(timeline, "STATE_ERROR", "event=TTS_START");
                     return -1;
@@ -582,12 +1083,53 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 *last_activity = monotonic_ms();
                 *pending_barge = 0;
                 spoken_text[0] = '\0';
+                if (!home->ack_sentence_sealed && !home->ack_sentence_pcm &&
+                    !home->ack_at && !home->ack_boundary_at) {
+                    home->ack_sentence_turn = home->ack_pcm_at = 0;
+                    home->ack_sentence_pcm = home->ack_pcm_pending = home->ack_pcm_deferred = 0;
+                }
                 xz_barge_gate_reset(barge_gate);
-                if (event.text[0])
+                g_skip_completion_sentence = hold_music_feedback(home, event.text, timeline);
+                if (event.text[0] && !g_skip_completion_sentence)
                     append_spoken_text(spoken_text, spoken_cap, event.text);
                 emit(timeline, "TTS_START", "text_bytes=%zu", event.text_bytes);
             } else if (strcmp(event.state, "sentence_start") == 0) {
-                append_spoken_text(spoken_text, spoken_cap, event.text);
+                if (hold_music_feedback(home, event.text, timeline)) {
+                    g_skip_completion_sentence = 1;
+                    break;
+                }
+                g_skip_completion_sentence = *tts_active &&
+                    xz_home_mcp_redundant_completion(home, event.text);
+                if (g_skip_completion_sentence) {
+                    emit(timeline, "HOME_MCP_COMPLETION_SILENCED", "text_bytes=%zu", event.text_bytes);
+                    break;
+                }
+                /* The cloud emits this tool marker after its final PCM for
+                 * the confirmation, but holds TTS stop until our result. */
+                if (*tts_active && home->require_ack &&
+                    !strcmp(event.text, "% self.smart_home.control...")) {
+                    if (!g_discard_reply_tail && !goodbye->pending && !goodbye->sent_ms &&
+                        !xz_home_mcp_query_turn(home) &&
+                        !home->ack_sentence_sealed && home->ack_sentence_pcm && *player_active &&
+                        !*playback_draining && !pending_playback_bytes && home->home_turn &&
+                        home->ack_sentence_turn == home->home_turn && !xz_player_finish(player)) {
+                        home->ack_sentence_sealed = 1;
+                        emit(timeline, "HOME_MCP_ACK_DRAINING", "");
+                    }
+                } else {
+                    append_spoken_text(spoken_text, spoken_cap, event.text);
+                    if (!home->ack_sentence_sealed && !home->ack_sentence_pcm && !home->ack_drained &&
+                        (!home->home_turn || home->action_turn != home->home_turn || xz_home_mcp_watching_ack(home))) {
+                        home->ack_sentence_turn = 0;
+                        home->ack_sentence_pcm = home->ack_pcm_pending = home->ack_pcm_deferred = 0;
+                        home->ack_pcm_at = 0;
+                        if (*tts_active && home->require_ack && home->home_turn && event.text[0] &&
+                            event.text_bytes < sizeof(home->ack_sentence)) {
+                            strcpy(home->ack_sentence, event.text);
+                            home->ack_sentence_turn = home->home_turn;
+                        }
+                    }
+                }
                 emit(timeline, "TTS_SENTENCE_START", "text_bytes=%zu", event.text_bytes);
             } else if (strcmp(event.state, "stop") == 0) {
                 if(g_discard_reply_tail) {
@@ -627,6 +1169,7 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
             }
             break;
         case XZ_EVENT_STT: {
+            discard_music_feedback();
             if(g_keyword_mode && (xz_text_matches_list(event.text,g_interrupt_list) ||
                                   xz_text_matches_list(event.text,goodbye->phrase))) {
                 emit(timeline,"PRIMARY_CONTROL_IGNORED","speaker_asr_owns_controls");
@@ -656,6 +1199,7 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 }
                 g_interrupt_consumed=1;
                 g_discard_reply_tail=1;
+                xz_home_mcp_cancel_ack(home);
                 char abort_json[256];
                 emit(timeline, "INTERRUPT_WORD", "text_bytes=%zu", event.text_bytes);
                 if (xz_protocol_build_abort(abort_json, sizeof(abort_json),
@@ -686,12 +1230,14 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 break;
             }
             emit(timeline, "STT_RECOGNIZED", "text_bytes=%zu", event.text_bytes);
+            if (event.text[0]) g_turn_transcript_deadline = 0;
             if(event.text[0]) g_interrupt_consumed=0;
             if(event.text[0] && !speaking) (void)lx06_dialog_light(LX06_LIGHT_THINKING);
             if (event.text[0]) *last_activity = now;
             if (event.text[0]) xz_talk_log(g_talk, "user", event.text);
             if (!speaking && !goodbye->pending && !goodbye->sent_ms &&
                 (!g_listen_pause_ms || session->state == XZ_WAIT_RESPONSE)) {
+                xz_local_music_voice(home, ws, event.text, now);
                 int result = xz_home_mcp_voice(home, ws, event.text, now);
                 if (result) {
                     const char *event_name = result == 2 ? "HOME_MCP_VOICE_REUSED" :
@@ -701,6 +1247,7 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
             }
             if ((g_keyword_mode || g_human_mode) && !g_listen_pause_ms && event.text[0]) {g_waiting=1;g_reply_serial++;}
             if (!g_keyword_mode && !goodbye->pending && goodbye->phrase && xz_text_matches_list(event.text, goodbye->phrase)) {
+                xz_home_mcp_cancel_ack(home);
                 goodbye->pending = 1;
                 goodbye->seen_ms = now;
                 emit(timeline, "GOODBYE_WORD_DETECTED", "text_bytes=%zu", event.text_bytes);
@@ -712,6 +1259,7 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 }
             }
             if (*tts_active && *pending_barge && barge_enabled) {
+                xz_home_mcp_cancel_ack(home);
                 char abort_json[256];
                 if (xz_protocol_build_abort(abort_json, sizeof(abort_json),
                                             session->session_id,
@@ -738,19 +1286,29 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
             emit(timeline, "LLM_EVENT", "text_bytes=%zu emotion=%s",
                  event.text_bytes, event.emotion[0] ? event.emotion : "none");
             break;
-        case XZ_EVENT_MCP:
-            if (!home->provider) {
+        case XZ_EVENT_MCP: {
+            if (!xz_local_mcp_enabled(home)) {
                 emit(timeline, "MCP_UNSUPPORTED", "");
                 break;
             }
-            emit(timeline, "HOME_MCP_MESSAGE", "");
-            return xz_home_mcp_request(home, ws, session->session_id, (const char *)data,
-                                       length, monotonic_ms(), goodbye->pending || goodbye->sent_ms);
+            emit(timeline, "LOCAL_MCP_MESSAGE", "turn=%llu", (unsigned long long)home->home_turn);
+            unsigned starts = home->worker_starts;
+            unsigned modern = home->modern_requests;
+            home->last_tool[0] = '\0';
+            int result = xz_home_mcp_request(home, ws, session->session_id, (const char *)data,
+                                             length, monotonic_ms(), goodbye->pending || goodbye->sent_ms);
+            if (modern != home->modern_requests) emit(timeline, "LOCAL_MCP_PROTOCOL", "version=2026-07-28");
+            if (*home->last_tool) emit(timeline, "LOCAL_MCP_TOOL", "name=%s", home->last_tool);
+            if (starts != home->worker_starts)
+                emit(timeline, "HOME_MCP_WORKER_STARTED", "turn=%llu", (unsigned long long)home->action_turn);
+            return result;
+        }
         case XZ_EVENT_ABORT:
             if (g_human_mode && (g_discard_reply_tail ||
                 !strcmp(event.reason, "speech_detected"))) break;
             g_interrupt_consumed=1;
             g_discard_reply_tail=1;
+            xz_home_mcp_cancel_ack(home);
             if (*tts_active || *player_active || *playback_draining || pending_playback_bytes) {
                 abort_player(player, player_ready);
                 *player_active = 0;
@@ -777,7 +1335,8 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
     return 0;
 }
 
-int main(void) {
+int main(int argc,char **argv) {
+    signal(SIGPIPE,SIG_IGN);
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
 
@@ -883,6 +1442,16 @@ int main(void) {
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
         return 2;
     }
+    int connect_timeout_ms=(int)env_long("XZ_CONNECT_TIMEOUT_MS",10000,1000,60000);
+    xz_greeting_account account={url,device_id,client_id,token,connect_timeout_ms};
+    if (argc>1) {
+        if (!strcmp(argv[1],"--greeting-wav")) return argc==3 ? xz_greeting_wave(&account,argv[2]) : 2;
+        if (argc>3 || (strcmp(argv[1],"--greeting-refresh") && strcmp(argv[1],"--greeting-update") &&
+                       strcmp(argv[1],"--greeting-status") && strcmp(argv[1],"--greeting-preview"))) return 2;
+        if (strcmp(argv[1],"--greeting-preview") || argc==3)
+            return xz_greeting_config(&account,argv[1],argc==3 ? argv[2] : NULL,aplay,alsa_device);
+        return 2;
+    }
     if (barge_enabled && (!local_aec_enabled || !playback_enabled || !full_duplex)) {
         emit(&timeline, "CONFIG_ERROR", "barge_in_requires_aec_playback_and_full_duplex");
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
@@ -896,29 +1465,85 @@ int main(void) {
     xz_ws ws;
     xz_session session;
     xz_home_mcp home = {0};
-    if (env_enabled("XZ_HOME_MCP", 0))
+    const char *mcp_rows = getenv("XZ_MCP_SCRIPTS");
+    if (!mcp_rows && env_enabled("XZ_HOME_MCP", 0))
         xz_home_mcp_configure(&home, getenv("XZ_HOME_MCP_SCRIPT"));
+    xz_local_mcp_configure(&home, mcp_rows);
     emit(&timeline, "HOME_MCP_CONFIG", "provider_ready=%d", home.provider != NULL);
     unsigned char message[XZ_MESSAGE_CAP];
     size_t message_length = 0;
     int message_type = 0;
     char hello_json[512];
     int result = 5;
-    int connect_timeout_ms = (int)env_long("XZ_CONNECT_TIMEOUT_MS", 10000, 1000, 60000);
     /* Local echo cancellation does not require the gateway's AEC extension.
      * Keep realtime's existing negotiation and leave keyword mode independent. */
     int server_aec_enabled = env_enabled("XZ_SERVER_AEC", g_phrase_uplink);
-    if (xz_protocol_build_hello(hello_json, sizeof(hello_json), server_aec_enabled, home.provider != NULL) != 0) {
+    if (xz_protocol_build_hello(hello_json, sizeof(hello_json), server_aec_enabled, xz_local_mcp_enabled(&home)) != 0) {
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
         return 4;
     }
 
-    /* Retry at most once, before opening the microphone or sending a wake
-     * phrase. A slow or silent gateway cannot replay conversation audio. */
+    xz_opus_codec codec={0};
+    xz_player player;
+    xz_greeting_clip clip={0};
+    int listen_first=xz_greeting_prepare(&account,&clip);
+    xz_first_music_reference first_music={.fd=-1};
+    if (listen_first) open_first_music_reference(&first_music);
+    if (listen_first) wake_text="";
+    if (!playback_enabled) xz_greeting_close(&clip);
+    xz_startup *start=NULL;
+    pthread_t capture_thread;
+    int is_fifo=0, mic_fd=-1;
+    unsigned mic_wait=(unsigned)env_long("XZ_MIC_WAIT_MS",15000,0,120000);
+    if (listen_first) {
+        mic_fd=wait_for_microphone(mic_path,(int)mic_wait,&is_fifo);
+        if (mic_fd>=0 && (start=calloc(1,sizeof(*start))) &&
+            !xz_opus_codec_init_input(&codec,XZ_MIC_RATE)) {
+            atomic_init(&start->handoff,0);
+            start->clip=clip;
+            start->player=&player;
+            start->codec=&codec;
+            start->program=aplay;
+            start->device=alsa_device;
+            start->gain=&input_gain;
+            start->music=&first_music;
+            start->interrupt_on_speech=g_human_mode || !barge_mode || !*barge_mode;
+            start->mic_fd=mic_fd;
+            start->is_fifo=is_fifo;
+            start->end_ms=g_listen_pause_ms ? g_listen_pause_ms : 600;
+            pthread_attr_t attr;
+            int have_attr=pthread_attr_init(&attr)==0;
+            int started=have_attr && !pthread_attr_setstacksize(&attr,128u*1024u) &&
+                        !pthread_create(&capture_thread,&attr,startup_worker,start);
+            if (have_attr) pthread_attr_destroy(&attr);
+            if (!started) {free(start);start=NULL;}
+        } else {free(start);start=NULL;}
+        if (start) emit(&timeline,"LOCAL_GREETING_START","buffer_limit=%u",XZ_STARTUP_AUDIO_MAX);
+        else {
+            xz_greeting_close(&clip);
+            if (mic_fd>=0) close(mic_fd);
+            mic_fd=-1;
+            xz_opus_codec_destroy(&codec);
+        }
+    }
+    char resolved_token[513];
+    int token_error=xz_greeting_token(&account,resolved_token);
+    if (token_error && start && !g_stop_requested) {
+        emit(&timeline,"WS_TOKEN_RETRY","");
+        token_error=xz_greeting_token(&account,resolved_token);
+    }
+    if (token_error) {
+        emit(&timeline,"WS_TOKEN_ERROR","");
+        result=3;
+        goto connection_done;
+    }
+    /* The optional first utterance stays local until a validated hello and
+     * listen/start. Retries can therefore keep it without re-sending a turn. */
     for (unsigned attempt = 0; attempt < 2 && !g_stop_requested; ++attempt) {
-        if (xz_ws_connect(&ws, url, device_id, client_id, token, connect_timeout_ms) != 0) {
+        if (xz_ws_connect(&ws, url, device_id, client_id, resolved_token, connect_timeout_ms) != 0) {
             emit(&timeline, "WS_CONNECT_ERROR", "attempt=%u", attempt + 1);
             result = 3;
+            if (start && !attempt && !g_stop_requested) continue;
             break;
         }
         emit(&timeline, "WS_CONNECTED", "tls=%d attempt=%u", ws.tls, attempt + 1);
@@ -927,10 +1552,11 @@ int main(void) {
         if (send_text(&ws, &timeline, "HELLO_SENT", hello_json) != 0) {
             xz_ws_close(&ws);
             result = 4;
+            if (start && !attempt && !g_stop_requested) continue;
             break;
         }
 
-        uint64_t hello_deadline = monotonic_ms() + (attempt == 0 ? 3500 : 10000);
+        uint64_t hello_deadline = monotonic_ms() + (attempt == 0 ? (start ? 8000 : 3500) : 10000);
         int protocol_error = 0;
         while (!g_stop_requested && monotonic_ms() < hello_deadline) {
             int rc = xz_ws_receive(&ws, &message_type, message, sizeof(message),
@@ -962,15 +1588,44 @@ int main(void) {
         if (protocol_error || g_stop_requested || attempt != 0) break;
         emit(&timeline, "HELLO_RETRY", "attempt=2");
     }
-    if (result) {
+connection_done:
+    if (start) {
+        atomic_store(&start->handoff, (result || g_stop_requested) ? -1 : 1);
+        pthread_join(capture_thread,NULL);
+        emit(&timeline,"LOCAL_GREETING_CAPTURE","played=%d speech=%d interrupted=%d frames=%u bytes=%zu overflow=%d",
+             start->played,start->spoke,start->interrupted,start->used_frames,start->used,start->overflow);
+        if (start->guarded_frames)
+            emit(&timeline,"LOCAL_GREETING_INPUT_GUARDED","frames=%u",start->guarded_frames);
+        if (start->greeting_error) emit(&timeline,"LOCAL_GREETING_PLAYBACK_ERROR","");
+    }
+    if (result || g_stop_requested) {
         if (result == 5) emit(&timeline, "HELLO_TIMEOUT_OR_INVALID", "");
+        if (start && !g_stop_requested) emit(&timeline,"LOCAL_GREETING_RETRY_REQUIRED","reason=connection");
+        if (!result) xz_ws_close(&ws);
+        if (mic_fd>=0) close(mic_fd);
+        xz_opus_codec_destroy(&codec);
+        if (start && playback_enabled && !g_stop_requested) xz_greeting_retry(aplay,alsa_device);
+        free(start);
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
-        return result;
+        return result ? result : 1;
+    }
+    if (start && (start->overflow || start->unavailable)) {
+        emit(&timeline,"LOCAL_GREETING_RETRY_REQUIRED","reason=%s",start->overflow ? "buffer" : "microphone");
+        free(start);
+        close(mic_fd);
+        xz_opus_codec_destroy(&codec);
+        xz_ws_close(&ws);
+        if (playback_enabled) xz_greeting_retry(aplay,alsa_device);
+        if (timeline_stream!=stdout && timeline_stream!=stderr) fclose(timeline_stream);
+        return 12;
     }
 
-    xz_opus_codec codec;
-    if (xz_opus_codec_init(&codec, XZ_MIC_RATE, session.server_sample_rate) != 0) {
+    if ((start ? xz_opus_codec_set_output(&codec,session.server_sample_rate) :
+                 xz_opus_codec_init(&codec,XZ_MIC_RATE,session.server_sample_rate))) {
         emit(&timeline, "OPUS_INIT_ERROR", "server_rate=%d", session.server_sample_rate);
+        xz_opus_codec_destroy(&codec);
+        if (mic_fd>=0) close(mic_fd);
+        free(start);
         xz_ws_close(&ws);
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
         return 6;
@@ -984,6 +1639,8 @@ int main(void) {
                                              delay_samples, 0.15f) != 0) {
             emit(&timeline, "AEC_INIT_ERROR", "");
             xz_opus_codec_destroy(&codec);
+            if (mic_fd>=0) close(mic_fd);
+            free(start);
             xz_ws_close(&ws);
             if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
             return 7;
@@ -992,13 +1649,12 @@ int main(void) {
     xz_barge_gate barge_gate;
     xz_barge_gate_init(&barge_gate, 3, barge_min_rms);
 
-    int is_fifo = 0;
-    int mic_fd = wait_for_microphone(mic_path,
-        (int)env_long("XZ_MIC_WAIT_MS", 15000, 0, 120000), &is_fifo);
+    if (mic_fd<0) mic_fd=wait_for_microphone(mic_path,(int)mic_wait,&is_fifo);
     if (mic_fd < 0) {
         emit(&timeline, "MIC_OPEN_ERROR", "fifo_path_configured=1");
         xz_aec_destroy(&aec);
         xz_opus_codec_destroy(&codec);
+        free(start);
         xz_ws_close(&ws);
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
         return 8;
@@ -1011,20 +1667,70 @@ int main(void) {
         task_enabled = 0;
     }
     char json[512];
+    /* Auto VAD needs a single explicit end for a complete cached turn. The
+     * manual mode instead leaves a short live interval after the greeting. */
+    int completed_startup = !g_listen_pause_ms && start && start->spoke && start->quiet_ms >= start->end_ms;
     if ((*wake_text&&(xz_protocol_build_detect(json,sizeof json,session.session_id,wake_text)!=0||
                       send_text(&ws,&timeline,"WAKE_DETECT",json)!=0))||
-        send_listen_start(&ws,&timeline,session.session_id)!=0) {
+        (completed_startup
+           ? (xz_protocol_build_listen(json,sizeof json,session.session_id,"start","manual") ||
+              send_text(&ws,&timeline,"LISTEN_START",json))
+           : send_listen_start(&ws,&timeline,session.session_id))!=0) {
         xz_task_session_close(task_session_dir);
         close(mic_fd);
         xz_aec_destroy(&aec);
         xz_opus_codec_destroy(&codec);
+        free(start);
         xz_ws_close(&ws);
         if (timeline_stream != stdout && timeline_stream != stderr) fclose(timeline_stream);
         return 9;
     }
 
     (void)lx06_dialog_light(LX06_LIGHT_LISTENING);
-    xz_player player;
+    int awaiting_startup_reply=0;
+    int heard_first_speech=0, unsolicited_tts=0, first_response_allowed=!listen_first;
+    xz_first_uplink first = {0};
+    if (listen_first) {
+        first_packet_trace = &timeline;
+        emit(&timeline, "FIRST_USER_AUDIO_GUARD", "lead_ms=%u", XZ_FIRST_VOICE_LEAD_FRAMES * XZ_FRAME_MS);
+    }
+    unsigned early_speech=0, early_quiet=0, early_frames=0;
+    unsigned char mic_pending[XZ_MIC_BYTES];
+    size_t mic_pending_bytes=0;
+    if (start) {
+        mic_pending_bytes=start->pending_size;
+        if (start->pending_guarded) memset(mic_pending,0,mic_pending_bytes);
+        else memcpy(mic_pending,start->pending,mic_pending_bytes);
+        if (start->spoke) {
+            emit(&timeline, "FIRST_USER_SPEECH_CONFIRMED", "source=startup music_ref_packets=%u",
+                 first_music.received);
+            int failed=startup_send(start,&ws)!=0;
+            if (!failed) {
+                early_frames=start->used_frames;
+                early_speech=2;
+                heard_first_speech=1;
+                close_first_music_reference(&first_music);
+                early_quiet=start->quiet_ms;
+                emit(&timeline,"LOCAL_GREETING_REPLAY","frames=%u bytes=%zu",early_frames,start->used);
+                if (completed_startup) {
+                    failed=xz_protocol_build_listen(json,sizeof(json),session.session_id,"stop",NULL) ||
+                           send_text(&ws,&timeline,"LOCAL_GREETING_LISTEN_STOP",json) ||
+                           xz_session_listen_stop(&session);
+                    awaiting_startup_reply=!failed;
+                }
+            }
+            if (failed) {
+                xz_task_session_close(task_session_dir);
+                close(mic_fd);
+                xz_aec_destroy(&aec);
+                xz_opus_codec_destroy(&codec);
+                xz_ws_close(&ws);
+                free(start);
+                return 12;
+            }
+        }
+        free(start);
+    }
     memset(&player, 0, sizeof(player));
     int player_ready = 0;
     int player_active = 0;
@@ -1033,7 +1739,7 @@ int main(void) {
     int pending_barge = 0;
     int mic_eof = 0;
     int partial_reported = 0;
-    uint64_t frames_sent = 0;
+    uint64_t frames_sent = early_frames;
     uint64_t audio_rx_frames = 0;
     uint64_t last_activity = monotonic_ms();
     uint64_t next_ping = last_activity + XZ_KEEPALIVE_INTERVAL_MS;
@@ -1045,8 +1751,6 @@ int main(void) {
     xz_goodbye_state goodbye;
     memset(&goodbye, 0, sizeof(goodbye));
     goodbye.phrase = goodbye_text;
-    unsigned char mic_pending[XZ_MIC_BYTES];
-    size_t mic_pending_bytes = 0;
     int16_t mic_pcm[XZ_MIC_SAMPLES];
     int16_t processed_pcm[XZ_MIC_SAMPLES];
     int16_t reference_pcm[XZ_MIC_SAMPLES];
@@ -1085,16 +1789,39 @@ int main(void) {
         if (g_manual_audio) g_manual_audio->cue_at = UINT64_MAX;
         else emit(&timeline, "MANUAL_END_WORD_UNAVAILABLE", "fallback=silence");
     }
+    if (g_listen_pause_ms && early_speech && !awaiting_startup_reply) {
+        g_manual_speech_frames=early_speech;
+        unsigned live_grace = g_listen_pause_ms < XZ_STARTUP_LISTEN_GRACE_MS ?
+                              g_listen_pause_ms : XZ_STARTUP_LISTEN_GRACE_MS;
+        unsigned cached_limit = g_listen_pause_ms - live_grace;
+        g_manual_quiet_ms = early_quiet < cached_limit ? early_quiet : cached_limit;
+    }
+    if (awaiting_startup_reply) {
+        g_waiting = 1;
+        g_turn_transcript_deadline = monotonic_ms() + XZ_TURN_TRANSCRIPT_TIMEOUT_MS;
+    }
     int auxiliary_active = 0;
+    uint64_t music_handoff_at = 0;
+    int music_reply_started = 0;
 
     while (!g_stop_requested && !finished) {
-        int home_pending = home.pid != 0;
-        if (xz_home_mcp_poll(&home, &ws, session.session_id, monotonic_ms()) < 0) {
-            exit_status = 11;
-            break;
-        }
-        if (home_pending && !home.pid) {
-            emit(&timeline, "HOME_MCP_ACTION_RESULT", "accepted=%d", home.accepted);
+        if (home.music_handoff) {
+            uint64_t current = monotonic_ms();
+            int wait_for_reply = home.music_handoff == XZ_MUSIC_HANDOFF_DRAIN_REPLY;
+            if (!music_handoff_at) {
+                music_handoff_at = current;
+                emit(&timeline, "MUSIC_PLAYLIST_HANDOFF", "waiting_for_reply=%d", wait_for_reply);
+            }
+            int reply_busy = tts_active || player_active || playback_draining || pending_playback_bytes;
+            music_reply_started |= reply_busy;
+            if (!wait_for_reply || (!reply_busy && (music_reply_started || current - music_handoff_at >= 2500)) ||
+                current - music_handoff_at >= 15000) {
+                if (reply_busy) abort_player(&player, &player_ready);
+                pending_playback_bytes = 0;
+                emit(&timeline, "MUSIC_DIALOG_END", "reply_received=%d", music_reply_started);
+                (void)send_goodbye(&ws, &session, &timeline, &goodbye);
+                break;
+            }
         }
         int rc = xz_ws_receive(&ws, &message_type, message, sizeof(message),
                                &message_length, 5);
@@ -1109,6 +1836,35 @@ int main(void) {
                 break;
             }
             if (message_type == XZ_WS_TEXT) {
+                if (!first_response_allowed && heard_first_speech &&
+                    (!g_listen_pause_ms || g_waiting)) first_response_allowed=1;
+                if (listen_first && (!first_response_allowed || unsolicited_tts)) {
+                    xz_server_event event;
+                    int parsed=!xz_event_parse_text((const char *)message,message_length,&event);
+                    if (parsed && event.type==XZ_EVENT_MCP && !first_response_allowed) {
+                        emit(&timeline, "MCP_AWAITING_FIRST_USER", "");
+                        if (xz_local_mcp_enabled(&home) &&
+                            xz_home_mcp_request(&home, &ws, session.session_id, (const char *)message,
+                                                message_length, monotonic_ms(), XZ_MCP_WAITING_FOR_USER)) {
+                            exit_status = 11;
+                            break;
+                        }
+                        continue;
+                    } else if (parsed && event.type==XZ_EVENT_STT && event.text[0]) {
+                        if (!first_response_allowed) {
+                            emit(&timeline,"LOCAL_GREETING_STT_WITHOUT_USER_TURN","text_bytes=%zu",event.text_bytes);
+                            continue;
+                        }
+                        unsolicited_tts=0;
+                    } else if (parsed && event.type==XZ_EVENT_TTS) {
+                        if (!strcmp(event.state,"start")) {
+                            unsolicited_tts=1;
+                            emit(&timeline,"LOCAL_GREETING_SERVER_PROMPT_IGNORED","");
+                        } else if (!strcmp(event.state,"stop")) unsolicited_tts=0;
+                        else if (!strcmp(event.state,"sentence_start")) unsolicited_tts=1;
+                        continue;
+                    }
+                }
                 int event_result = handle_server_text(&ws, &session, &timeline,
                     message, message_length, &tts_active, spoken_text,
                     sizeof(spoken_text), &echo_until_ms, &pending_barge,
@@ -1120,7 +1876,9 @@ int main(void) {
                     break;
                 }
                 if (event_result > 0) finished = 1;
-            } else if (message_type == XZ_WS_BINARY && !g_discard_reply_tail) {
+                if (tts_active) awaiting_startup_reply=0;
+            } else if (message_type == XZ_WS_BINARY && !g_discard_reply_tail &&
+                       (!listen_first || (first_response_allowed && !unsolicited_tts))) {
                 int samples = xz_opus_decode(&codec, message, message_length,
                                              decoded_pcm, XZ_MAX_SERVER_SAMPLES);
                 if (samples <= 0) {
@@ -1129,26 +1887,40 @@ int main(void) {
                 }
                 audio_rx_frames++;
                 last_activity = monotonic_ms();
+                if (music_feedback.holding) {
+                    if (playback_enabled && !music_feedback.overflow &&
+                        queue_pending_playback(decoded_pcm, (size_t)samples * sizeof(int16_t))) {
+                        music_feedback.overflow = 1;
+                        emit(&timeline, "MUSIC_REPLY_HOLD_LIMIT", "");
+                    }
+                    continue;
+                }
+                if (g_skip_completion_sentence) continue;
                 if (playback_enabled) {
                     if (pending_playback_bytes) {
+                        size_t offset = pending_playback_bytes;
                         if (queue_pending_playback(decoded_pcm, (size_t)samples * sizeof(int16_t))) {
                             emit(&timeline, "PLAYBACK_PENDING_OVERFLOW", ""); exit_status=15; break;
                         }
+                        if (tts_active) note_home_ack_pcm(&home, offset, 1, last_activity);
                     } else if (start_player(&player, &player_ready, aplay, alsa_device,
                                      output_rate, playback_echo) != 0) {
                         emit(&timeline, "PLAYBACK_START_ERROR", "");
                     } else {
                         player_active = 1;
+                        size_t offset = xz_player_pcm_queued_total(&player);
                         int write_result = xz_player_write(&player, decoded_pcm,
                                             (size_t)samples * sizeof(int16_t));
                         if (write_result == -2 && queue_pending_playback(decoded_pcm,
                                              (size_t)samples * sizeof(int16_t)) == 0) {
                             emit(&timeline, "PLAYBACK_DEFERRED", "samples=%d", samples);
+                            if (tts_active) note_home_ack_pcm(&home, 0, 1, last_activity);
                         } else if (write_result != 0) {
                             emit(&timeline, "PLAYBACK_QUEUE_ERROR", "samples=%d reason=%d queued=%zu capacity=%u",
                                  samples, write_result, xz_player_queued(&player), XZ_PLAYER_QUEUE_CAPACITY);
                             exit_status=15; break;
                         } else {
+                            if (tts_active) note_home_ack_pcm(&home, offset, 0, last_activity);
                             emit(&timeline, "TTS_PCM_QUEUED", "samples=%d queue_cap=%u",
                                  samples, XZ_PLAYER_QUEUE_CAPACITY);
                         }
@@ -1163,6 +1935,14 @@ int main(void) {
         }
 
         uint64_t now = monotonic_ms();
+        if (g_turn_transcript_deadline && now >= g_turn_transcript_deadline &&
+            session.state == XZ_WAIT_RESPONSE) {
+            /* Close the stalled connection so a late transcript cannot be
+             * mistaken for a command from the next wake. */
+            emit(&timeline, "TURN_TRANSCRIPT_TIMEOUT", "wait_ms=%u", XZ_TURN_TRANSCRIPT_TIMEOUT_MS);
+            exit_status = 17;
+            break;
+        }
         int audible = tts_active || player_active || playback_draining || pending_playback_bytes;
         if (task_poll.awaiting_until && (audible || !g_waiting))
             task_poll.awaiting_until = 0;
@@ -1171,13 +1951,17 @@ int main(void) {
                               XZ_MANUAL_TURN_TAG | g_manual_turn : 0;
         int human_observe = control_asr && human_barge && player_active &&
                             !goodbye.pending && !goodbye.sent_ms;
+        int human_listen_goodbye = g_human_mode && *goodbye_text && !audible &&
+                                   !manual_tag && !goodbye.pending &&
+                                   !goodbye.sent_ms && now >= playback_tail_until_ms &&
+                                   (!human_barge || now >= human_barge->guard_tail_until);
         if (human_barge && !human_observe) {
             human_barge->used = 0;
             human_barge->last_voice = 0;
             human_barge->partial_since = 0;
         }
-        int want_auxiliary = g_keyword_mode || manual_tag != 0 || human_observe;
-        if (control_asr && (want_auxiliary || auxiliary_active)) {
+        int want_auxiliary = g_keyword_mode || manual_tag != 0 || human_observe || human_listen_goodbye;
+        if (control_asr && (!listen_first || heard_first_speech) && (want_auxiliary || auxiliary_active)) {
             char control[2048];
             lx06_control_asr_reply(control_asr, manual_tag ? manual_tag : (audible||g_waiting)?g_reply_serial:0);
             int got = lx06_control_asr_feed(control_asr,want_auxiliary,NULL,0,now);
@@ -1187,7 +1971,9 @@ int main(void) {
             if (!got && manual_tag && manual_cue_is_held() && g_manual_quiet_ms >= XZ_MANUAL_WORD_QUIET_MS) {
                 uint64_t partial_tag;
                 const char *partial = lx06_control_asr_partial(control_asr, &partial_tag);
-                if (partial_tag == manual_tag && xz_text_is_phrase(partial, g_manual_end_word) &&
+                if (partial_tag == manual_tag &&
+                    (xz_text_is_phrase(partial, g_manual_end_word) ||
+                     g_manual_quiet_ms >= XZ_MANUAL_SEGMENT_END_MS) &&
                     lx06_control_asr_end_utterance(control_asr, manual_tag, now) < 0)
                     got = -1;
             }
@@ -1201,15 +1987,17 @@ int main(void) {
                 if (g_manual_audio && send_held_audio(&ws, g_manual_audio->next)) {exit_status=12;break;}
                 free(g_manual_audio);
                 g_manual_audio = NULL;
-            } else if (got > 0 && manual_tag && manual_cue_is_held() &&
-                       lx06_control_asr_result_reply(control_asr) == manual_tag &&
-                       xz_text_is_phrase(control, g_manual_end_word)) {
-                g_manual_end_confirmed = 1;
-                if (g_manual_quiet_ms >= XZ_MANUAL_WORD_QUIET_MS &&
-                    send_manual_stop(&ws, &timeline, session.session_id, 1)) {
+            } else if (got > 0 && manual_tag && lx06_control_asr_result_reply(control_asr) == manual_tag) {
+                int matched = xz_text_is_phrase(control, g_manual_end_word);
+                int held = manual_cue_is_held();
+                emit(&timeline, "MANUAL_CUE_FINAL", "matched=%d held=%d", matched, held);
+                if (matched && held && send_manual_stop(&ws, &timeline, &session, 1)) {
                     exit_status = 12;
                     break;
                 }
+                /* A later automatic ASR restart must never inherit the
+                   preceding segment's cut point. */
+                if (!matched || !held) g_manual_audio->cue_at = UINT64_MAX;
             } else if (human_observe && human_barge->last_voice) {
                 uint64_t reply = lx06_control_asr_result_reply(control_asr);
                 const char *text = control;
@@ -1223,6 +2011,7 @@ int main(void) {
                     human_barge->partial_since = now;
                 } else if (got || now - human_barge->partial_since >= 75) {
                     int cancel_remote = tts_active;
+                    xz_home_mcp_cancel_ack(&home);
                     abort_player(&player, &player_ready);
                     player_active = tts_active = playback_draining = g_waiting = 0;
                     playback_tail_until_ms = 0;
@@ -1237,6 +2026,7 @@ int main(void) {
                     emit(&timeline, "HUMAN_BARGE", "source=%s buffered_ms=%u",
                          got ? "asr_final" : "asr_partial", human_barge->used * XZ_FRAME_MS);
                     if (xz_text_matches_list(text, goodbye_text)) {
+                        emit(&timeline, "GOODBYE_WORD_DETECTED", "source=human_barge_asr");
                         finished = 1;
                         if (send_goodbye(&ws, &session, &timeline, &goodbye)) exit_status = 16;
                         break;
@@ -1257,6 +2047,15 @@ int main(void) {
                     auxiliary_active = 0;
                     human_observe = audible = 0;
                 }
+            } else if (got > 0 && human_listen_goodbye &&
+                       lx06_control_asr_result_reply(control_asr) == (g_waiting ? g_reply_serial : 0) &&
+                       xz_text_matches_list(control, goodbye_text) &&
+                       !(spoken_text[0] && now <= echo_until_ms + 3000 &&
+                         xz_self_echo(control, spoken_text, g_open_list, goodbye_text, g_interrupt_list))) {
+                emit(&timeline, "GOODBYE_WORD_DETECTED", "source=human_listen_asr");
+                finished = 1;
+                if (send_goodbye(&ws, &session, &timeline, &goodbye)) exit_status = 16;
+                break;
             } else if (got > 0 && g_keyword_mode) {
                 emit(&timeline,"CONTROL_ASR_FINAL","text=%s",control);
                 int echo=audible && spoken_text[0] && xz_self_echo(control,spoken_text,g_open_list,goodbye_text,g_interrupt_list);
@@ -1274,6 +2073,7 @@ int main(void) {
                     }
                     g_interrupt_consumed=1;
                     g_discard_reply_tail=1;
+                    xz_home_mcp_cancel_ack(&home);
                     char abort_json[256];
                     if(xz_protocol_build_abort(abort_json,sizeof(abort_json),session.session_id,"wake_word_detected") || xz_ws_send_text(&ws,abort_json)) {exit_status=16;break;}
                     abort_player(&player,&player_ready);player_active=tts_active=playback_draining=0;pending_playback_bytes=0;g_waiting=0;
@@ -1292,6 +2092,7 @@ int main(void) {
             if (got > 0) {
                 mic_pending_bytes += (size_t)got;
                 if (mic_pending_bytes == sizeof(mic_pending)) {
+                    if (awaiting_startup_reply) {mic_pending_bytes=0;continue;}
                     uint64_t capture_end_ms = monotonic_ms();
                     uint64_t capture_start_ms = capture_end_ms >= XZ_FRAME_MS ?
                                                 capture_end_ms - XZ_FRAME_MS : 0;
@@ -1366,16 +2167,65 @@ int main(void) {
                     if (tail_protected) memset(processed_pcm, 0, sizeof(processed_pcm));
                     int manual_listening = g_listen_pause_ms && !audible &&
                         !g_waiting && !tail_protected && !goodbye.sent_ms;
+                    if (listen_first && !heard_first_speech) {
+                        mic_pending_bytes = 0;
+                        if (protected_audio || audible || tail_protected) {
+                            first.used = 0;
+                            first.voice = (xz_first_voice){0};
+                            continue;
+                        }
+                        memcpy(first.pcm[first.next], processed_pcm, sizeof(processed_pcm));
+                        first.next = (first.next + 1) % XZ_FIRST_VOICE_LEAD_FRAMES;
+                        if (first.used < XZ_FIRST_VOICE_LEAD_FRAMES) ++first.used;
+                        if (!observe_first_voice(&first.voice, processed_pcm, &first_music)) continue;
+                        emit(&timeline, "FIRST_USER_SPEECH_CONFIRMED", "source=live lead_ms=%u music_ref_packets=%u",
+                             first.used * XZ_FRAME_MS, first_music.received);
+                        for (unsigned i = 0; i < first.used; ++i) {
+                            unsigned at = (first.next + XZ_FIRST_VOICE_LEAD_FRAMES - first.used + i)
+                                        % XZ_FIRST_VOICE_LEAD_FRAMES;
+                            xz_input_gain_apply(&input_gain, first.pcm[at], XZ_MIC_SAMPLES, 1);
+                            int bytes = xz_opus_encode(&codec, first.pcm[at], XZ_MIC_SAMPLES,
+                                                      opus_packet, sizeof(opus_packet));
+                            if (bytes <= 0 || stage_manual_audio(&ws, opus_packet, (size_t)bytes)) {
+                                exit_status = 12;
+                                break;
+                            }
+                            ++frames_sent;
+                        }
+                        if (exit_status) break;
+                        heard_first_speech = 1;
+                        close_first_music_reference(&first_music);
+                        if (manual_listening) {
+                            g_manual_speech_frames = 2;
+                            g_manual_quiet_ms = 0;
+                        }
+                        last_activity = capture_end_ms;
+                        continue;
+                    }
                     int auxiliary_error = 0;
-                    if (control_asr && manual_listening && g_manual_audio && speech_like &&
-                        g_manual_quiet_ms >= XZ_MANUAL_WORD_GAP_MS) {
-                        /* Recognize the new segment independently, with two
-                           pre-roll frames held before its first voiced frame. */
-                        g_manual_audio->cue_at = g_manual_audio->next - 2;
-                        g_manual_end_confirmed = 0;
-                        ++g_manual_turn;
-                        lx06_control_asr_reply(control_asr, XZ_MANUAL_TURN_TAG | g_manual_turn);
-                        auxiliary_error = lx06_control_asr_feed(control_asr,0,NULL,0,capture_end_ms);
+                    if (control_asr && manual_listening && g_manual_audio) {
+                        xz_manual_audio *audio = g_manual_audio;
+                        int recent_cue = manual_cue_is_held() &&
+                            audio->next - audio->cue_at < XZ_MANUAL_PENDING_FRAMES;
+                        if (speech_like && g_manual_quiet_ms >= XZ_MANUAL_WORD_GAP_MS && !recent_cue) {
+                            /* Replay the PCM before the local speech gate, including
+                               unvoiced consonants at the beginning of the cue. */
+                            audio->cue_at = audio->next - audio->lead_used;
+                            ++g_manual_turn;
+                            lx06_control_asr_reply(control_asr, XZ_MANUAL_TURN_TAG | g_manual_turn);
+                            auxiliary_error = lx06_control_asr_feed(control_asr,0,NULL,0,capture_end_ms);
+                            for (unsigned i = 0; i < audio->lead_used && !auxiliary_error; ++i) {
+                                unsigned frame = (audio->lead_next + XZ_MANUAL_LEAD_FRAMES - audio->lead_used + i)
+                                    % XZ_MANUAL_LEAD_FRAMES;
+                                auxiliary_error = lx06_control_asr_feed(control_asr,1,audio->lead[frame],
+                                    sizeof(audio->lead[frame]),capture_end_ms);
+                            }
+                            emit(&timeline, "MANUAL_CUE_SEGMENT", "gap_ms=%u lead_frames=%u",
+                                 g_manual_quiet_ms, audio->lead_used);
+                        }
+                        memcpy(audio->lead[audio->lead_next], processed_pcm, sizeof(processed_pcm));
+                        audio->lead_next = (audio->lead_next + 1) % XZ_MANUAL_LEAD_FRAMES;
+                        if (audio->lead_used < XZ_MANUAL_LEAD_FRAMES) ++audio->lead_used;
                     }
                     if (control_asr && auxiliary_active &&
                         (auxiliary_error || lx06_control_asr_feed(control_asr,1,processed_pcm,sizeof(processed_pcm),capture_end_ms))) {
@@ -1415,10 +2265,11 @@ int main(void) {
                         break;
                     }
                     frames_sent++;
+
                     if (manual_listening) {
                         if (speech_like && g_manual_speech_frames)
                             last_activity = capture_end_ms;
-                        if (finish_manual_turn(&ws, &timeline, session.session_id, speech_like) != 0) {
+                        if (finish_manual_turn(&ws, &timeline, &session, speech_like) != 0) {
                             exit_status = 12;
                             break;
                         }
@@ -1450,10 +2301,79 @@ int main(void) {
          * activity. A long queued reply keeps its listening timeout paused
          * until the actual player has drained. A stalled TTS stream still
          * expires because only decoded audio refreshes the timestamp. */
+        if (finished || g_stop_requested) break;
+        if (goodbye.pending || goodbye.sent_ms) xz_home_mcp_cancel_ack(&home);
+        if (player_active) observe_home_ack_start(&home, &player, &timeline);
+        if (tts_active && player_active && !playback_draining && !pending_playback_bytes &&
+            !g_discard_reply_tail && !goodbye.pending && !goodbye.sent_ms &&
+            !xz_home_mcp_query_turn(&home) && !home.ack_drained && ((home.ack_wait_until && home.ack_wait_turn == home.home_turn) ||
+                                  (home.home_turn && home.action_turn == home.home_turn)) &&
+            home.ack_sentence_turn == home.home_turn && home.ack_sentence_pcm &&
+            !home.ack_sentence_sealed && home.ack_pcm_at &&
+            monotonic_ms() - home.ack_pcm_at >= 300 && !xz_player_queued(&player) &&
+            !xz_player_finish(&player)) {
+            /* Some gateways wait for the tool result before closing TTS. */
+            home.ack_sentence_sealed = 1;
+            emit(&timeline, "HOME_MCP_ACK_DRAINING", "boundary=pcm_gap");
+        }
+        int home_pending = home.pid != 0, home_fallback = home.ack_fallback;
+        unsigned home_starts = home.worker_starts, home_results = home.results_sent;
+        now = monotonic_ms();
+        if (!(home.from_voice && !strcmp(home.action, "native")) &&
+            (tts_active || player_active || playback_draining || pending_playback_bytes) &&
+            xz_home_mcp_ack_audio_expired(&home, now)) {
+            emit(&timeline, "HOME_MCP_ACK_AUDIO_TIMEOUT", "pcm=%d", home.ack_sentence_pcm);
+            g_discard_reply_tail = 1;
+            pending_playback_bytes = 0;
+            abort_player(&player, &player_ready);
+            tts_active = player_active = playback_draining = pending_barge = 0;
+            playback_tail_until_ms = 0;
+            xz_barge_gate_reset(&barge_gate);
+            if (session.state == XZ_SPEAKING) (void)xz_session_abort(&session);
+        }
+        if (xz_home_mcp_poll(&home, &ws, session.session_id, now) < 0) {
+            exit_status = 11;
+            break;
+        }
+        if (home.music_notice[0]) {
+            abort_player(&player, &player_ready);
+            tts_active = player_active = playback_draining = pending_barge = 0;
+            if (session.state == XZ_SPEAKING) (void)xz_session_abort(&session);
+            if (session.state == XZ_WAIT_RESPONSE) session.state = XZ_LISTENING;
+            int spoken = playback_enabled
+                ? receive_music_notice(&ws, &session, &timeline, &codec, mic_fd,
+                                       &home, message, decoded_pcm, spoken_text) : 0;
+            mic_pending_bytes = 0;
+            last_activity = monotonic_ms();
+            if (spoken == 1) {
+                xz_talk_log(g_talk, "xiaozhi", spoken_text);
+                music_reply_started = 1;
+            } else {
+                pending_playback_bytes = 0;
+                if (home.music_handoff) home.music_handoff = XZ_MUSIC_HANDOFF_READY;
+                if (spoken < 0 || (!home.music_handoff &&
+                    send_listen_start(&ws, &timeline, session.session_id))) {
+                    exit_status = 11;
+                    break;
+                }
+            }
+            home.music_notice[0] = '\0';
+            home.music_notice_uses_tool = 0;
+        }
+        resolve_music_feedback(&home, &timeline, tts_active, spoken_text, sizeof(spoken_text), now);
+        if (home_starts != home.worker_starts)
+            emit(&timeline, "HOME_MCP_WORKER_STARTED", "turn=%llu", (unsigned long long)home.action_turn);
+        if (!home_fallback && home.ack_fallback)
+            emit(&timeline, "HOME_MCP_ACK_UNAVAILABLE", "original_request_retained=1");
+        if (home_pending && !home.pid)
+            emit(&timeline, "HOME_MCP_ACTION_RESULT", "accepted=%d adapter_code=%d action=%s",
+                 home.accepted, home.adapter_code, home.action);
+        if (home_results != home.results_sent)
+            emit(&timeline, "HOME_MCP_RESULT_SENT", "turn=%llu", (unsigned long long)home.action_turn);
         if (player_active || playback_draining) last_activity = monotonic_ms();
         now = monotonic_ms();
         int task_active = 0;
-        if (task_enabled) {
+        if (task_enabled && first_response_allowed) {
             xz_task_poll_refresh(&task_poll, task_session_dir, now);
             if (task_poll.awaiting_until && now >= task_poll.awaiting_until &&
                 cancel_task_query(&ws, &timeline, session.session_id, &task_poll,
@@ -1492,6 +2412,7 @@ int main(void) {
             int exit_code = -1;
             int player_done = xz_player_poll(&player, &exit_code);
             if (player_done == 1) {
+                if (!exit_code) observe_home_ack_start(&home, &player, &timeline);
                 emit(&timeline, "PLAYBACK_EXIT", "exit=%d", exit_code);
                 if (exit_code != 0) emit(&timeline, "PLAYBACK_ERROR", "exit=%d", exit_code);
                 xz_player_destroy(&player);
@@ -1505,6 +2426,17 @@ int main(void) {
                     exit_status = 15;
                     break;
                 }
+                if ((home.ack_sentence_sealed || playback_draining) && !home.ack_pcm_deferred) {
+                    if (!home.ack_fallback && !g_discard_reply_tail && !goodbye.pending && !goodbye.sent_ms &&
+                        home.ack_sentence_pcm && (home.ack_at || home.ack_boundary_at)) {
+                        home.ack_drained = 1;
+                        emit(&timeline, "HOME_MCP_ACK_PLAYED", "");
+                    }
+                    home.ack_sentence_turn = 0;
+                    home.ack_sentence_pcm = home.ack_pcm_pending = 0;
+                    home.ack_pcm_at = 0;
+                }
+                home.ack_sentence_sealed = 0;
                 if (playback_draining) {
                     unsigned tail_ms = (unsigned)env_long("XZ_PLAYBACK_TAIL_MUTE_MS", 500, 0, 5000);
                     playback_tail_until_ms = monotonic_ms() + tail_ms;
@@ -1512,13 +2444,17 @@ int main(void) {
                 }
             }
         }
-        if (pending_playback_bytes && !player_active) {
+        if (pending_playback_bytes && !player_active && !music_feedback.holding) {
             if (start_player(&player, &player_ready, aplay, alsa_device, output_rate, playback_echo) != 0 ||
                 xz_player_write(&player, pending_playback, pending_playback_bytes) != 0) {
                 emit(&timeline, "PLAYBACK_PENDING_ERROR", ""); exit_status=15; break;
             }
             emit(&timeline, "PLAYBACK_PENDING_FLUSH", "bytes=%zu", pending_playback_bytes);
             pending_playback_bytes=0;
+            if (home.ack_pcm_deferred) {
+                home.ack_pcm_deferred = 0;
+                home.ack_pcm_pending = 1;
+            }
             player_active=1;
             playback_draining=!tts_active;
             if (playback_draining) (void)xz_player_finish(&player);
@@ -1555,6 +2491,11 @@ int main(void) {
         }
     }
 
+    discard_music_feedback();
+    if (listen_first)
+        emit(&timeline, "FIRST_USER_AUDIO_SUMMARY", "speech=%d music_ref_packets=%u",
+             heard_first_speech, first_music.received);
+    close_first_music_reference(&first_music);
     xz_home_mcp_close(&home);
     if (!g_stop_requested && pending_playback_bytes && !tts_active && exit_status == 0) {
         finish_player(&player, &player_ready, &timeline,

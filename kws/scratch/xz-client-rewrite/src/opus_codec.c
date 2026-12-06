@@ -6,8 +6,8 @@ static int supported_rate(int rate) {
     return rate == 16000 || rate == 24000;
 }
 
-int xz_opus_codec_init(xz_opus_codec *codec, int input_rate, int output_rate) {
-    if (!codec || !supported_rate(input_rate) || !supported_rate(output_rate)) return -1;
+int xz_opus_codec_init_input(xz_opus_codec *codec, int input_rate) {
+    if (!codec || !supported_rate(input_rate)) return -1;
     memset(codec, 0, sizeof(*codec));
 
     int error = OPUS_OK;
@@ -23,12 +23,27 @@ int xz_opus_codec_init(xz_opus_codec *codec, int input_rate, int output_rate) {
         return -1;
     }
 
-    codec->decoder = opus_decoder_create(output_rate, 1, &error);
-    if (!codec->decoder || error != OPUS_OK) {
+    codec->input_rate = input_rate;
+    return 0;
+}
+
+int xz_opus_codec_init(xz_opus_codec *codec, int input_rate, int output_rate) {
+    if (!supported_rate(output_rate) || xz_opus_codec_init_input(codec,input_rate)) return -1;
+    if (xz_opus_codec_set_output(codec, output_rate)) {
         xz_opus_codec_destroy(codec);
         return -1;
     }
-    codec->input_rate = input_rate;
+    return 0;
+}
+
+int xz_opus_codec_set_output(xz_opus_codec *codec, int output_rate) {
+    if (!codec || !supported_rate(output_rate)) return -1;
+    if (codec->decoder && codec->output_rate==output_rate) return 0;
+    int error;
+    OpusDecoder *next=opus_decoder_create(output_rate,1,&error);
+    if (!next || error!=OPUS_OK) return -1;
+    if (codec->decoder) opus_decoder_destroy(codec->decoder);
+    codec->decoder=next;
     codec->output_rate = output_rate;
     return 0;
 }

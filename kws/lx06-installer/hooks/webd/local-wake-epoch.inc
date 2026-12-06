@@ -1,3 +1,5 @@
+#include "../wakeword/openwakeword/openwakeword.h"
+#include "openwakeword-ui.inc"
 #define WW_EPOCH_EVENT WWEVENT ".epoch"
 #define WW_EPOCH_TTL_MS 3000u
 #ifndef LX06_NATIVE_REQUEST
@@ -33,9 +35,7 @@ static void ww_epoch_route(const ww_word_t *word, double score, const char *sour
     else ww_log("TRIGGER action=OFFICIAL-REQUEST-FAIL label=%s", word->name);
     return;
   }
-  unsigned required = APP_LOCAL_WAKEWORD | APP_RUN_ROOT | APP_SESSION_MANAGED | APP_LOCAL_ADMISSION;
-  if ((app_file_marker_flags(word->link) & required) != required ||
-      app_phone_sender(word->link) != 0 || lx06_local_channel_armed_at(APPPERSIST, word->link)) {
+  if (!ww_guarded_script(word->link)) {
     ww_log("TRIGGER action=GUARDED-SCRIPT-REQUIRED label=%s link=%s", word->name, word->link);
     return;
   }
@@ -72,8 +72,12 @@ static int ww_pair_number(const char *s, uint64_t *out) {
 }
 
 static void ww_epoch_poll(void) {
+#ifdef LX06_OWW_ROM_ONLY
+  const int paired=1;
+#else
   int paired=access(WWHOME "/paired-capture-v1", R_OK)==0 && !ww_epoch_capture_enabled();
   if (!paired && !ww_epoch_capture_enabled()) return;
+#endif
   const char *event=paired ? WWEVENT ".paired" : WW_EPOCH_EVENT;
   const char *claimed=paired ? WWEVENT ".paired.webd" : WW_EPOCH_EVENT ".webd";
   if (rename(event, claimed)) return;
@@ -96,18 +100,24 @@ static void ww_epoch_poll(void) {
     fields[i]=strsep(&cursor," ");
     if (!fields[i] || !fields[i][0]) return;
   }
+  int openwakeword=paired && cursor && !strcmp(cursor,"openwakeword");
+#ifdef LX06_OWW_ROM_ONLY
+  if (!openwakeword) return;
+#else
   int cloud_near = paired && cursor && !strcmp(cursor, "cloud");
   int local_near = paired && cursor && !strcmp(cursor, "local-near");
   const char separated_tag[] = "local-near-separated ";
   int separated = paired && cursor && !strncmp(cursor, separated_tag, sizeof(separated_tag)-1);
-  if (cursor && !cloud_near && !local_near && !separated) return;
+  if (!openwakeword && oww_managed()) return;
+  if (cursor && !cloud_near && !local_near && !separated && !openwakeword) return;
+#endif
   const char *label=fields[0], *source=fields[paired ? 5 : 2], *epoch=fields[paired ? 6 : 3];
   uint64_t first, end, available;
   char *tail;
   double score;
   unsigned char identity[LX06_IDLE_EPOCH_BYTES], expected[LX06_IDLE_EPOCH_BYTES];
   errno=0; score=strtod(fields[1],&tail);
-  if (errno || tail==fields[1] || *tail || !ww_name_ok(label) || !isfinite(score) || score < 0 ||
+  if (errno || tail==fields[1] || *tail || (!openwakeword && !ww_name_ok(label)) || !isfinite(score) || score < 0 ||
       !ww_pair_number(fields[count-3],&first) || !ww_pair_number(fields[count-2],&end) ||
       !ww_pair_number(fields[count-1],&available) || end<=first ||
       (end - first) % 320 || lx06_idle_epoch_parse(source, identity) ||
@@ -121,10 +131,50 @@ static void ww_epoch_poll(void) {
         end-first<9600 || end-first>40000) return;
   }
   uint64_t now = lx06_idle_epoch_now_ms();
-  if (!available || available > now || now - available >= WW_EPOCH_TTL_MS ||
-      ww_recording_active() || ww_official_priority() || ww_preview_active() || lx06_listen_alive()) return;
+  if (!available || available > now || now - available >= WW_EPOCH_TTL_MS) {
+    if (openwakeword) ww_log("TRIGGER-SUPPRESS-EXPIRED label=%s",label);
+    return;
+  }
+  const char *occupied =
+#ifndef LX06_OWW_ROM_ONLY
+      ww_recording_active() ? "recording" :
+#endif
+      ww_official_priority() ? "official" : ww_preview_active() ? "preview" :
+      lx06_listen_alive() ? "listen" : NULL;
+  if (occupied) {
+    if (openwakeword) ww_log("TRIGGER-SUPPRESS-BUSY label=%s owner=%s",label,occupied);
+    return;
+  }
   ww_word_t word;
-  if (!ww_target(label, &word)) return;
+  if (openwakeword) {
+    if (!oww_is_enabled() ||
+        !access(OWW_DIRECTORY "/suspended",F_OK) || score>1.) return;
+    unsigned i;
+    for (i=0;i<OWW_MODELS && strcmp(label,oww_label(i));++i) {}
+    if (!oww_model_active(i)) return;
+    int thresholds[OWW_MODELS];
+    oww_read_thresholds(thresholds);
+    /* The detector serializes to six decimals. Check the same decimal grid here. */
+    if (score+0.0000005<(double)thresholds[i]/100.) return;
+    memset(&word,0,sizeof(word));
+    snprintf(word.name,sizeof(word.name),"%s",label);
+    word.th=1.;
+    if (oww_managed()) {
+      struct oww_routes routes;
+      oww_read_routes(&routes);
+      const char *target=routes.target[i];
+      if (!strcmp(target,"disabled")) return;
+      if (strncmp(target,"script:",7)==0) {
+        if (!ww_guarded_script(target+7)) return;
+        snprintf(word.link,sizeof(word.link),"%s",target+7);
+      }
+    }
+#ifdef LX06_OWW_ROM_ONLY
+  } else return;
+#else
+  } else if (!ww_target(label, &word)) return;
+#endif
+#ifndef LX06_OWW_ROM_ONLY
   if (cloud_near || local_near || separated) {
     float ceiling = cloud_near ? WAKE_CLOUD_NEAR_CEILING : WAKE_LOCAL_NEAR_CEILING;
     float ratio_limit = 1.f + WAKE_NORM_BAND;
@@ -139,16 +189,23 @@ static void ww_epoch_poll(void) {
     }
     if (ww_cloud_on() != cloud_near || !(word.th > 0) || (float)score > ceiling ||
         (float)score/(float)word.th > ratio_limit) return;
-  } else if (score > word.th) return;
+  } else
+#endif
+  if (score > word.th) return;
   /* Queue against the observed idle generation alongside the capture reader.
    * The native callback or session-run takes it exclusively at consumption. */
   int lease = lx06_idle_epoch_observe(expected);
-  if (lease < 0) return;
+  if (lease < 0) {
+    if (openwakeword) ww_log("TRIGGER-SUPPRESS-EPOCH label=%s error=%d",word.name,errno);
+    return;
+  }
   close(lease);
   ww_epoch_route(&word, score, source, epoch, first, end, available + WW_EPOCH_TTL_MS, paired);
 }
 
 static void ww_poll_routes(void) {
-  ww_event_poll();
+#ifndef LX06_OWW_ROM_ONLY
+  if (!oww_managed()) ww_event_poll();
+#endif
   ww_epoch_poll();
 }

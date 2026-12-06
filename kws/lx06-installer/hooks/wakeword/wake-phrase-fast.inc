@@ -104,7 +104,7 @@ static int phrase_fast_decide(struct wake_phrase *fast, Model *models, int count
     for (int i=0;i<n;++i) recent[i]=fast->levels[(blocks-n+i)%capacity];
     memcpy(sorted,recent,(size_t)n*sizeof(*sorted));
     qsort(sorted,(size_t)n,sizeof(*sorted),phrase_order);
-    float limit=fmaxf(100.f,fmaxf(2.5f*sorted[(n-1)/5],.15f*sorted[(n-1)*95/100]));
+    float limit=fmaxf(WW_FAR_RMS,fmaxf(2.5f*sorted[(n-1)/5],.15f*sorted[(n-1)*95/100]));
     for (int i=n-PHRASE_TAIL_BLOCKS;i<n;++i)
         if (recent[i]>=limit) return 0;
     int first=-1,last=-1,voiced=0;
@@ -130,7 +130,7 @@ static int phrase_fast_decide(struct wake_phrase *fast, Model *models, int count
     if (width<9600 || width>40000) return 0;
     double power=0;
     for (int i=0;i<width;++i) power+=(double)source[i]*source[i];
-    if (power/width < WW_QUIET_RMS*WW_QUIET_RMS) return 0;
+    if (power/width < WW_FAR_RMS*WW_FAR_RMS || !ww_speech_evidence(source,width)) return 0;
     float trail[MAX_MODELS][3], scores[MAX_MODELS], rms[MAX_MODELS], gates[MAX_MODELS];
     int lengths[MAX_MODELS], ends[MAX_MODELS], winner=-1;
     for (int i=0;i<count;++i) scores[i]=0.f;
@@ -150,26 +150,30 @@ static int phrase_fast_decide(struct wake_phrase *fast, Model *models, int count
         ends[i]=20*end;
         rms[i]=(float)sqrt(power/width);
         gates[i]=models[i].has_threshold ? models[i].threshold : fallback;
-        if (scores[i]<=fminf(gates[i],PHRASE_MAX_SCORE)) {
+        float limit=gates[i]*(rms[i]<=WW_NORMAL_RMS ? WW_FAR_RATIO : 1.f);
+        if (scores[i]<=fminf(limit,PHRASE_MAX_SCORE)) {
             if (winner>=0) return 0;
             winner=i;
         }
     }
     if (winner<0) return 0;
-    /* When cloud verification is enabled, leave borderline candidates to the
-     * ordinary matcher so it can submit its complete verification clip. */
-    if (p05_cloud_on() && gates[winner]>WAKE_AUTO_GATE_CEILING) return 0;
+    /* Use the ordinary matcher when verification is required, so a failed
+     * short-window check cannot trigger a second cloud send of the phrase. */
+    if (p05_cloud_on()) return 0;
+    /* With verification off, use the ordinary selector's normalized margin.
+     * Every short window must still clear the independent raw separation, and
+     * no other word may pass its own gate on even one of the three windows. */
     for (int i=0;i<count;++i) if (i!=winner) {
         for (int j=0;j<3;++j) {
             if (gates[i]<=0 || trail[i][j]-scores[winner]<PHRASE_RIVAL_MARGIN ||
-                trail[i][j]/gates[i]<=1.f+WAKE_NORM_BAND ||
-                trail[i][j]/gates[i]-scores[winner]/gates[winner]<WAKE_GRAY_MARGIN) return 0;
+                trail[i][j]/gates[i]<=1.f ||
+                trail[i][j]/gates[i]-scores[winner]/gates[winner]<WAKE_NORM_MARGIN) return 0;
         }
     }
     struct pair_ticket ticket;
     if (!pair_prepare(&ticket,source,width,ends[winner])) return 0;
     ticket.phrase_fast=1;
-    p05_decide_with_pair(models,count,scores,rms,lengths,trail,ends,NULL,gates,
+    p05_decide_with_pair(models,count,scores,rms,lengths,trail,ends,gates,
                          used,blocks,cooldown,used_io,&ticket);
     if (!*cooldown) return 0;
     fast->floor=blocks;

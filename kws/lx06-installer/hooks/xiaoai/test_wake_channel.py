@@ -90,6 +90,11 @@ class WakeChannelTest(unittest.TestCase):
                 for at in range(540, 1200, 20):
                     self.assertEqual(lib.lx06_control_asr_feed(state, 1, quiet, 640, at), 0)
                     lib.lx06_control_asr_poll(state, out, 128, at)
+                # The endpoint is sent at a virtual time. Let the fake peer
+                # consume that packet before checking its receive counter.
+                until = time.monotonic() + 1
+                while not speaker.end_packets and time.monotonic() < until:
+                    time.sleep(.005)
                 self.assertGreaterEqual(speaker.end_packets, 1)
                 self.assertEqual(speaker.start_packets[0][0], b"V")
                 lib.lx06_control_asr_close(state)

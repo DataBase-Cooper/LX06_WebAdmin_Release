@@ -1,4 +1,5 @@
 """Scope and handoff checks with real Linux processes, before device deployment."""
+import fcntl
 import os
 from pathlib import Path
 import signal
@@ -11,6 +12,73 @@ import ctypes
 
 ROOT=Path(__file__).resolve().parent
 class SessionOwnerTest(unittest.TestCase):
+    def test_local_admission_retries_shared_observer_but_keeps_ticket_checks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base=Path(folder)
+            exe, owner, memory, epoch=(base/name for name in ('run','owner','meminfo','owner.epoch'))
+            owner.touch(mode=0o600)
+            epoch.touch(mode=0o600)
+            memory.write_text('MemFree: 16000 kB\nMemAvailable: 32000 kB\n')
+            subprocess.run(['gcc','-O2','-Wall','-Wextra','-Werror',
+                            f'-DLX06_SESSION_FILE="{owner}"',f'-DLX06_MEMINFO_FILE="{memory}"',
+                            str(ROOT/'session-run.c'),'-o',str(exe)],check=True)
+            first=bytes(range(1,17))
+            next_epoch=bytes(range(17,33))
+
+            def attempt(hold, expires, replace_epoch=False):
+                epoch.write_bytes(first)
+                with owner.open('rb') as observer:
+                    fcntl.flock(observer,fcntl.LOCK_SH)
+                    deadline=str(time.monotonic_ns()//1_000_000+expires)
+                    with subprocess.Popen([exe,'run-local','test',first.hex(),deadline,'true'],
+                                          stderr=subprocess.PIPE) as worker:
+                        time.sleep(hold)
+                        if replace_epoch:
+                            epoch.write_bytes(next_epoch)
+                        fcntl.flock(observer,fcntl.LOCK_UN)
+                        log=worker.communicate(timeout=2)[1]
+                        return worker.returncode,log
+
+            self.assertEqual(attempt(.025,1000)[0],0)
+            self.assertEqual(attempt(.055,25)[0],75)
+            code,log=attempt(.025,1000,replace_epoch=True)
+            self.assertEqual(code,75)
+            self.assertIn(b'local admission lease',log)
+
+    def test_reserve_dip_can_recover_before_group_is_reaped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            exe, owner, mem = (base / name for name in ('run', 'owner', 'meminfo'))
+            subprocess.run(['gcc', '-O2', '-Wall', '-Wextra', '-Werror',
+                            f'-DLX06_SESSION_FILE="{owner}"', f'-DLX06_MEMINFO_FILE="{mem}"',
+                            str(ROOT / 'session-run.c'), '-o', str(exe)], check=True)
+
+            def set_memory(free, available):
+                staged = mem.with_suffix('.new')
+                staged.write_text(f'MemFree: {free} kB\nMemAvailable: {available} kB\n')
+                staged.replace(mem)
+
+            set_memory(16000, 32000)
+            with subprocess.Popen([str(exe), 'run', 'dip', 'sleep', '30'],
+                                  stderr=subprocess.PIPE) as runner:
+                try:
+                    expires = time.monotonic() + 2
+                    while not owner.exists() or owner.stat().st_size != 96:
+                        self.assertLess(time.monotonic(), expires)
+                        time.sleep(.01)
+                    set_memory(6100, 24000)
+                    time.sleep(.55)
+                    set_memory(16000, 32000)
+                    time.sleep(.30)
+                    self.assertIsNone(runner.poll())
+                    set_memory(6100, 24000)
+                    self.assertEqual(runner.wait(3), 125)
+                    self.assertIn(b'reserve_grace_ms=1000', runner.stderr.read())
+                finally:
+                    if runner.poll() is None:
+                        runner.terminate()
+                        runner.wait(3)
+
     def test_memory_pressure_rejects_or_reaps_only_owned_group(self):
         with tempfile.TemporaryDirectory() as folder:
             base=Path(folder);exe=base/'run';owner=base/'owner';memory=base/'meminfo'

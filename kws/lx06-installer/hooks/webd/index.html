@@ -225,6 +225,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1.25fr; gap: 9px; margin-top: 4px; }
 #upgradeModal .dialog-actions { grid-template-columns: 1fr 1fr; }
 #upgradeModal .dialog-button { height: 42px; }
+.upgrade-log-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+#upgradeLogLatest { overflow-wrap: anywhere; }
 .upgrade-error-log { margin-top: 12px; color: #526f81; font-size: 12px; }
 .upgrade-error-log summary { cursor: pointer; }
 .upgrade-error-log textarea { display: block; width: 100%; margin-top: 6px; padding: 8px; resize: vertical; border: 1px solid #dce8ee; border-radius: 8px; background: #fbfdfe; color: var(--ink); font: 11px/1.5 monospace; }
@@ -257,6 +259,42 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .extension-group { padding: 0 14px; border: 1px solid #e2eaf0; border-radius: 12px; background: #f8fbfc; }
 .extension-group > summary { padding: 13px 0; cursor: pointer; font-size: 12px; font-weight: 600; color: #607f92; }
 .extension-group-body { display: flex; flex-direction: column; gap: 16px; padding: 2px 0 16px; }
+#extensionFields > .extension-repeat { padding: 10px 12px 12px; border: 1px solid #e2eaf0; border-radius: 12px; background: #f8fbfc; }
+.extension-repeat-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.extension-repeat-title { color: #526f81; font-size: 13px; font-weight: 650; }
+.extension-repeat-buttons { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.extension-repeat-list { display: grid; gap: 8px; }
+.extension-repeat-list:not(:empty) { margin-top: 8px; }
+.extension-repeat-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding: 8px; border: 1px solid #e2eaf0; border-radius: 10px; background: #fff; }
+.extension-cards .extension-repeat-row { display: block; color: #29495e; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.extension-cards-empty { color: #627e90; font-size: 12px; }
+.extension-pager { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.extension-repeat-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); align-items: end; gap: 8px; min-width: 0; }
+.extension-repeat-field { display: grid; gap: 4px; min-width: 0; }
+.extension-repeat-field > span { font-size: 11px; color: #627e90; }
+#extensionFields .extension-repeat-field .extension-input { min-width: 0; min-height: 38px; height: 38px; margin: 0; padding-block: 6px; }
+#extensionFields .extension-repeat-field select.extension-input { text-overflow: ellipsis; }
+#extensionFields .extension-repeat-field textarea.extension-input { height: auto; min-height: 68px; }
+.extension-repeat-row.extension-source-row { align-items:start; }
+.extension-source-row .extension-repeat-buttons { align-self:start; }
+.extension-source-updated { color:#61756f; font-size:12px; line-height:1.45; margin-top:2px; }
+.extension-repeat-single .extension-repeat-field > span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.extension-repeat .dialog-button { height: 34px; white-space: nowrap; padding: 0 10px; }
+.extension-repeat-row .dialog-button { height: 38px; }
+.extension-source-times { display: grid; gap: 8px; margin-top: 8px; font-size: 12px; }
+.extension-source-times[hidden] { display: none; }
+.extension-source-times section { padding: 8px; border: 1px solid #e2eaf0; border-radius: 8px; background: #fff; }
+.extension-source-times strong { overflow-wrap: anywhere; }
+.extension-source-times table { width: 100%; border-collapse: collapse; margin-top: 4px; text-align: left; }
+.extension-source-times th, .extension-source-times td { padding: 4px; vertical-align: top; }
+.extension-source-times td:first-child { width: 44%; }
+.extension-source-times small { display: block; color: #526f81; font-weight: 400; }
+.extension-source-times [data-level="good"] { color: #17673d; }
+.extension-source-times [data-level="slow"] { color: #805300; }
+.extension-source-times [data-level="bad"] { color: #a92c32; }
+.extension-repeat .extension-repeat-remove { border: 1px solid transparent; color: #7b5b59; background: transparent; }
+.extension-repeat .extension-repeat-remove:hover { border-color: #ebd9d6; background: #fbf3f1; }
+.extension-repeat .dialog-button:focus-visible { outline: 2px solid #8db9ef; outline-offset: 2px; }
 .extension-slider { display:grid; grid-template-columns:minmax(0,1fr) 106px; align-items:center; gap:8px 14px; padding:12px; border:1px solid #e1e9e5; border-radius:12px; background:#fafcfb; }
 .extension-slider input[type="range"] { width:100%; min-width:0; height:40px; margin:0; accent-color:#627f70; cursor:pointer; touch-action:pan-y; }
 .extension-slider-value { display:flex; align-items:center; gap:5px; font-size:11px; color:#6e8278; }
@@ -272,6 +310,41 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .extension-switch[aria-checked="true"] { color:#41634e; }
 .extension-switch[aria-checked="true"] .extension-switch-track { background:#6d8a77; }
 .extension-switch[aria-checked="true"] .extension-switch-track::after { transform:translateX(14px); }
+.extension-switch-only { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.extension-switch-only > span { white-space:nowrap; font-size:clamp(12px,3.6vw,14px); }
+.extension-music-command {
+  grid-column:1 / -1; display:grid; min-width:0; margin:0; padding:0;
+  border:1px solid #dce7ec; border-radius:13px; background:#fff;
+  box-shadow:0 1px 2px rgba(35,62,79,.04);
+}
+.extension-music-command + .extension-music-command { margin-top:-6px; }
+.extension-music-command:focus-within { border-color:#a9bdc8; }
+#extensionFields .extension-music-command > :is(.dialog-field,.extension-switch-only) {
+  box-sizing:border-box; min-height:50px; padding:6px 12px;
+}
+#extensionFields .extension-music-command > .dialog-field {
+  display:grid; grid-template-columns:minmax(max-content,7em) minmax(0,1fr);
+  align-items:center; gap:10px; font-size:12px;
+}
+#extensionFields .extension-music-command > .dialog-field > span {
+  white-space:nowrap; color:#345365;
+}
+#extensionFields .extension-music-command > .dialog-field > .extension-input {
+  min-width:0; min-height:36px; height:36px; margin:0; padding:6px 9px;
+  border-radius:8px; background:#f7fafb;
+  font-family:ui-monospace,Consolas,monospace; font-size:12px;
+}
+.extension-music-command > .extension-switch-only {
+  min-width:0; border-top:1px solid #eaf0f3;
+  border-radius:0 0 12px 12px; background:#fbfcfd;
+}
+.extension-music-command > .extension-switch-only > span {
+  color:#506d7c; font-size:12px; font-weight:500;
+}
+.extension-music-command > .extension-switch-only .extension-switch {
+  min-width:44px; justify-content:flex-end;
+}
+.extension-switch-only .extension-switch { flex:none; width:auto; min-height:34px; padding:0; border:0; background:transparent; }
 #extensionFields button:focus-visible, #extensionFields input[type="range"]:focus-visible { outline:2px solid #95b3a0; outline-offset:3px; }
 #extensionActions { position: sticky; bottom: -18px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-top: 22px; padding: 14px 0 18px; border-top: 1px solid #e6edf1; background: #fff; }
 #extensionActions .dialog-button { height: auto; min-height: 42px; padding: 9px 12px; line-height: 1.5; }
@@ -298,6 +371,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 #extensionMessage { min-height: 0; margin: 8px 0 0; font-size: 12px; line-height: 1.65; color: #607b8c; max-height: 160px; overflow-y: auto; }
 #extensionMessage:empty { display: none; }
 #extensionCode { padding: 10px 12px; border-radius: 8px; background: #fff; font-size: 15px; font-weight: 700; letter-spacing: .08em; }
+#extensionQr:not([hidden]) { display: block; width: min(200px, 100%); height: auto; margin: 12px auto 0; background: white; image-rendering: pixelated; }
 .code-copy { margin-left: 8px; padding: 2px 8px; vertical-align: middle; font-family: inherit; font-size: 12px; line-height: 1.6; letter-spacing: normal; cursor: pointer; }
 #extensionLink:not([hidden]) { display: flex; align-items: center; justify-content: center; height: auto; min-height: 42px; padding: 9px 12px; margin-top: 10px; text-align: center; text-decoration: none; cursor: pointer; }
 @media (max-width: 400px) {
@@ -324,6 +398,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .script-row .app-name { line-height: 1.45; overflow-wrap: anywhere; word-break: normal; }
 .script-row .app-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; margin: 0; font-size: 10px; line-height: 1.6; }
 .app-deployed { color: #8196a6; }
+.script-row .app-version { flex-basis: 100%; color: #8196a6; font-variant-numeric: tabular-nums; }
 .app-size { color: #647d8e; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .app-tools { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 10px; }
 .script-row .app-badges { position: static; }
@@ -455,7 +530,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ww-row { display: block; padding: 0; }
 .ww-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
 .ww-card-head .app-id { min-width: 0; }
-.ww-card-head .app-meta, #wwOfficialBindMeta { overflow-wrap: anywhere; }
+.ww-card-head .app-meta, #wwOfficialBindMeta, #owwWords .app-meta { overflow-wrap: anywhere; }
 .ww-panel #wwServiceState { max-width: none; white-space: normal; }
 .ww-head-acts { display: flex; gap: 6px; flex-shrink: 0; }
 .ww-rec-lines, .ww-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -514,7 +589,24 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .ww-input { height: 38px; }
   .ww-link { max-width: 100%; }
 }
-    </style>
+#owwWords > .app-row { display: grid; grid-template-columns: minmax(7.5rem, 1fr) auto; }
+#owwWords .app-name { overflow-wrap: anywhere; }
+#owwConfig .ww-cfg-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; }
+#owwConfig .ww-cfg-row[hidden] { display: none; }
+#owwNear:focus-visible { outline:2px solid #95b3a0; outline-offset:3px; }
+#owwConfig .ww-link, #owwConfig .ww-input { box-sizing: border-box; width: 100%; min-width: 0; }
+#owwConfig audio { display: block; width: 100%; margin-top: .5rem; }
+    .oww-log-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; }
+.oww-log-tools .ww-feedback { margin: 0; }
+#owwLogRefresh { margin-left: auto; }
+.oww-log-list { list-style: none; margin: 0; padding: 0; max-height: min(54svh, 390px); overflow-y: auto; }
+.oww-log-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; padding: 9px 0; border-top: 1px solid #e3edf3; }
+.oww-log-row time { display: block; color: #526873; font-size: 11px; font-variant-numeric: tabular-nums; }
+.oww-log-row strong { display: block; font-size: 13px; }
+.oww-log-score { display: block; color: #526873; font-size: 11px; font-variant-numeric: tabular-nums; }
+.oww-log-score.missed { color: #995229; }
+.oww-log-row audio { flex: 0 0 100%; width: 100%; height: 35px; }
+</style>
   </head>
   <body>
     <main class="login-page" id="loginPage">
@@ -654,79 +746,57 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           </div>
         </section>
 
-        <section class="upload-panel ww-panel" aria-labelledby="wwTitle">
+        <section class="upload-panel ww-panel" id="owwPanel" aria-labelledby="owwTitle">
           <div class="panel-heading">
-            <h2 id="wwTitle">本地唤醒词</h2>
+            <div><span class="panel-kicker">本地唤醒词</span><h2 id="owwTitle">唤醒词管理</h2></div>
             <div class="apps-head-tools">
-              <span class="file-name" id="wwServiceState" role="status">加载中…</span>
-              <button class="mini-btn" id="wwAdvancedBtn" type="button" aria-haspopup="dialog" aria-controls="wakeP05">高级功能</button>
+              <button class="mini-btn" id="owwLogButton" type="button" aria-haspopup="dialog" aria-controls="owwLog">唤醒日志</button>
             </div>
           </div>
-          <div class="ww-add-row">
-            <input id="wwNameInput" class="ww-input" type="text" aria-label="新唤醒词" placeholder="输入 3–4 个汉字" enterkeyhint="done" />
-            <button class="mini-btn ww-primary" id="wwAddBtn" type="button">添加</button>
-          </div>
-          <p class="ww-feedback" id="wwFeedback" role="status" hidden></p>
-          <div class="app-list" id="wwList"><div class="empty-note">加载中…</div></div>
+          <div class="app-list" id="owwWords"></div>
           <div class="app-row autostart-row">
-            <div class="app-id"><div class="app-name">小爱同学（官方唤醒词）</div><div class="app-meta" id="wwOfficialBindMeta" hidden></div></div>
+            <div class="app-id"><div class="app-name">小爱同学（官方唤醒词）</div><div class="app-meta" id="wwOfficialBindMeta" hidden></div><div class="app-meta" id="wwOfficialToggleFeedback" role="status" hidden></div></div>
             <div class="app-acts"><button id="wwOfficialBindButton" class="auto-check-box ww-link-icon" type="button" title="绑定脚本" aria-label="绑定小爱同学到脚本"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m8 12 4-4m-6 2-1 1a3 3 0 0 0 4 4l1-1m0-8 1-1a3 3 0 0 1 4 4l-1 1"/></svg></button><label class="auto-check">
               <input id="wwOfficialChk" type="checkbox" aria-label="启用小爱同学（官方唤醒词）" />
               <span class="auto-check-box" aria-hidden="true"><svg viewBox="0 0 14 12"><path d="M1.5 6.2 5 9.7 12.5 2.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </label></div>
           </div>
-          <div class="app-row autostart-row">
-            <div class="app-id"><div class="app-name">云端二次核对</div><div class="app-meta">唤醒词会采用小爱云端再次校验，防止误唤醒。</div></div>
-            <div class="app-acts"><label class="auto-check">
-              <input id="p05Cloud" type="checkbox" aria-label="启用云端二次核对" />
-              <span class="auto-check-box" aria-hidden="true"><svg viewBox="0 0 14 12"><path d="M1.5 6.2 5 9.7 12.5 2.3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </label></div>
-          </div>
         </section>
 
-        <dialog id="wakeP05" class="password-dialog ww-modal ww-advanced" aria-labelledby="wwAdvancedTitle">
+        <dialog id="owwLog" class="password-dialog ww-modal" aria-labelledby="owwLogTitle">
           <div class="dialog-heading">
-            <h2 id="wwAdvancedTitle">唤醒高级功能</h2>
-            <form method="dialog"><button class="dialog-close" aria-label="关闭唤醒高级功能">×</button></form>
+            <h2 id="owwLogTitle">唤醒日志</h2>
+            <form method="dialog"><button class="dialog-close" aria-label="关闭唤醒日志">×</button></form>
           </div>
-          <div class="ww-advanced-body">
-            <button class="mini-btn" id="wwServiceBtn" type="button" hidden>启动监听</button>
-            <details class="ww-advanced-card" id="wwDiagnostics" open>
-              <summary>诊断工具</summary>
-              <div class="ww-advanced-content">
-                <section class="ww-local-detections" id="wwRecentDetections" aria-labelledby="wwRecentDetectionsTitle" hidden>
-                  <h3 id="wwRecentDetectionsTitle">最近检测</h3>
-                  <div id="wwRecentDetectionList" class="ww-history" aria-live="polite"></div>
-                </section>
-                <div class="ww-advanced-actions">
-                  <button class="mini-btn" id="p05Refresh" type="button">刷新</button>
-                  <button class="mini-btn" id="p05Clear" type="button">清空</button>
-                </div>
-                <p id="p05Message" class="p05-note" role="status"></p>
-                <p id="p05Capacity" class="p05-note" role="status"></p>
-                <div id="p05List"></div>
-              </div>
-            </details>
+          <div class="oww-log-tools">
+            <p class="ww-feedback" id="owwLogStatus" role="status" hidden></p>
+            <button class="mini-btn" id="owwLogRefresh" type="button">刷新</button>
+          </div>
+          <ol class="oww-log-list" id="owwLogList"></ol>
+          <audio id="owwLogAudio" controls preload="none" aria-label="播放唤醒录音" hidden></audio>
+        </dialog>
+
+        <dialog id="owwConfig" class="password-dialog ww-modal" aria-labelledby="owwConfigTitle">
+          <div class="dialog-heading">
+            <h2 id="owwConfigTitle">唤醒词配置</h2>
+            <form method="dialog"><button class="dialog-close" aria-label="关闭唤醒词配置">×</button></form>
+          </div>
+          <div class="ww-detail">
+            <label class="ww-cfg-row">唤醒去向 <select id="owwTarget" class="ww-link"></select></label>
+            <label class="ww-cfg-row">唤醒阈值 <input id="owwThreshold" class="ww-input" type="number" min="0.01" max="0.99" step="0.01" inputmode="decimal" /></label>
+            <button class="mini-btn" id="owwDefault" type="button">恢复 0.46</button>
+            <div class="ww-cfg-row" id="owwNearRow" hidden>
+              <span id="owwNearLabel">近音词唤醒</span>
+              <button class="extension-switch" id="owwNear" type="button" role="switch" aria-labelledby="owwNearLabel" aria-checked="false">
+                <span id="owwNearState">已关闭</span><span class="extension-switch-track" aria-hidden="true"></span>
+              </button>
+            </div>
+            <div class="ww-record-heading"><strong>发音示范</strong></div>
+            <audio id="owwDemo" controls preload="none" aria-label="播放唤醒词发音示范"></audio>
+            <p class="ww-feedback" id="owwConfigFeedback" role="status" hidden></p>
           </div>
         </dialog>
 
-        <dialog id="wwWordDialog" class="password-dialog ww-modal" aria-labelledby="wwWordTitle">
-          <div class="dialog-heading">
-            <h2 id="wwWordTitle"></h2>
-            <form method="dialog"><button class="dialog-close" aria-label="关闭唤醒词设置">×</button></form>
-          </div>
-          <div class="ww-detail">
-            <label class="ww-cfg-row">绑定脚本 <select id="wwWordLink" class="ww-link"></select></label>
-            <div class="ww-record-heading"><strong>唤醒词录音</strong><span id="wwRecordCount" class="file-name"></span></div>
-            <div class="ww-cfg-row">
-              <button class="mini-btn" type="button" data-act="rec">录音</button>
-              <button class="mini-btn" type="button" data-act="retrain" hidden>训练</button>
-              <button class="mini-btn" type="button" data-act="test">测试</button>
-            </div>
-            <p class="ww-feedback" id="wwWordFeedback" role="status" hidden></p>
-            <div class="ww-rec-lines" id="wwRecordList"></div>
-          </div>
-        </dialog>
         <dialog id="wwOfficialBindRow" class="password-dialog ww-modal" aria-labelledby="wwOfficialBindTitle">
           <div class="dialog-heading">
             <h2 id="wwOfficialBindTitle">绑定小爱同学</h2>
@@ -812,8 +882,14 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           <button class="dialog-button dialog-button-primary" id="upgradeVerify" type="button">上传并升级</button>
         </div>
         <details class="upgrade-error-log" id="upgradeLog" hidden>
-          <summary>升级报错日志</summary>
-          <textarea id="upgradeLogText" rows="4" aria-label="升级报错日志，可选中复制" readonly spellcheck="false"></textarea>
+          <summary>升级诊断日志</summary>
+          <p id="upgradeLogLatest" role="status" hidden></p>
+          <textarea id="upgradeLogText" rows="6" aria-label="升级诊断日志，可选中复制" readonly spellcheck="false"></textarea>
+          <div class="upgrade-log-actions">
+            <button class="dialog-button" id="upgradeLogCopy" type="button">复制全部日志</button>
+            <button class="dialog-button" id="upgradeLogDownload" type="button">下载日志</button>
+          </div>
+          <span id="upgradeLogCopyStatus" role="status"></span>
         </details>
       </section>
     </div>
@@ -850,6 +926,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           <div class="extension-status-row"><span class="extension-status-label">操作状态</span><span id="extensionPhase" role="status"></span></div>
           <a id="extensionLink" class="dialog-button dialog-button-secondary" target="_blank" rel="noopener noreferrer" hidden>打开授权页面 ↗</a>
           <p id="extensionCode" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></p>
+          <img id="extensionQr" alt="登录二维码" hidden>
           <p class="form-message dialog-message" id="extensionMessage" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
         </div>
         <form class="change-password-form" id="extensionForm">
@@ -1184,11 +1261,20 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         root.title = a.status === 1 ? "当前以 root 身份运行" : "脚本声明以 root 身份运行";
         badges.append(root);
       }
-      const state = document.createElement("span");
-      state.className = "app-resident " + (a.callable !== 0 && a.status === 1 ? "app-running" : "app-stopped");
-      state.textContent = a.callable === 0 ? "禁止调用" : a.status === 1 ? "常驻运行" : "命令激活";
-      state.title = a.callable === 0 ? "用户脚本开关已关闭，禁止启动和唤醒调用" : a.status === 1 ? "脚本进程正在运行" : "当前未运行，可由已配置的命令或唤醒词激活";
-      badges.append(state);
+      const skill = a.extension_skill === 1;
+      if (skill) {
+        const type = document.createElement("span");
+        type.className = "app-resident";
+        type.textContent = "扩展技能";
+        badges.append(type);
+      }
+      if (!skill || a.callable === 0 || a.status === 1) {
+        const state = document.createElement("span");
+        state.className = "app-resident " + (a.callable !== 0 && a.status === 1 ? "app-running" : "app-stopped");
+        state.textContent = a.callable === 0 ? "禁止调用" : a.status === 1 ? "常驻运行" : "命令激活";
+        state.title = a.callable === 0 ? "用户脚本开关已关闭，禁止启动和唤醒调用" : a.status === 1 ? "脚本进程正在运行" : "当前未运行，可由已配置的命令或唤醒词激活";
+        badges.append(state);
+      }
       const meta = document.createElement("div");
       meta.className = "app-meta";
       const deployed = document.createElement("span");
@@ -1197,7 +1283,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       const size = document.createElement("span");
       size.className = "app-size";
       size.textContent = formatBytes(a.size);
-      meta.append(deployed, size);
+      const version = document.createElement("span");
+      version.className = "app-version";
+      version.textContent = "版本号 " + (typeof a.version === "string" && /^V[0-9]{8}-(?:rc|sh)[1-9][0-9]{0,7}$/.test(a.version)
+        ? a.version : "未标注");
+      meta.append(version, deployed, size);
       if (a.conflict) {
         const cf = document.createElement("span");
         cf.className = "app-conflict";
@@ -1231,7 +1321,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       b.addEventListener("click", () => uninstallScript(a.name));
       if (a.extension === 1) {
         const xb = document.createElement("button");
-        xb.type = "button"; xb.className = "mini-btn"; xb.textContent = "扩展";
+        xb.type = "button"; xb.className = "mini-btn"; xb.textContent = "配置";
         xb.addEventListener("click", () => openExtension(a.name, xb));
         acts.append(xb);
       }
@@ -1309,12 +1399,65 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   let extensionExpectValues = false, extensionLoaded = true, extensionRunning = false;
   let extensionStep = null, extensionWatchTimer = null, extensionAction = null;
   let extensionLoadFailed = false;
+  let extensionLoadDeadline = 0;
+  let extensionQrData = "", extensionQrUrl = "", extensionQrDeadline = 0;
+  const extensionReadPath = (name, state = false) =>
+    "/api/apps/extension" + (state ? "/state" : "") + "?name=" + encodeURIComponent(name);
   // Legacy account configuration is not evidence of the active bound mode.
   const extensionUnverifiedMode = name => name === "MODEL_BARGE_ANY" ||
     extensionSchema?.fields.some(f => f.name === name && f.env === "MODEL_BARGE_ANY");
   const extensionDirty = new Set();
   const extensionSaved = new Map();
   let extensionPendingSave = null;
+  let xzGreetingAudio = null, xzGreetingUrl = "", xzGreetingRequest = null;
+  const stopXzGreetingPreview = () => {
+    xzGreetingRequest?.abort(); xzGreetingRequest = null;
+    xzGreetingAudio?.pause(); xzGreetingAudio?.remove(); xzGreetingAudio = null;
+    if (xzGreetingUrl) URL.revokeObjectURL(xzGreetingUrl);
+    xzGreetingUrl = "";
+  };
+  const playXzGreetingPreview = async (field, row, button) => {
+    stopXzGreetingPreview();
+    const message = $("extensionMessage");
+    let saved = [];
+    try { saved = JSON.parse(extensionSaved.get(field) || "[]"); } catch {}
+    if (!saved.some(item => item.id === row.id && item.fields.text === row.fields.text)) {
+      message.textContent = "请先保存这条问候再试听";
+      return;
+    }
+    const request = new AbortController();
+    xzGreetingRequest = request;
+    message.textContent = "正在加载问候音频…";
+    try {
+      const response = await fetch("/api/apps/xz-greeting/audio", {
+        method: "POST", credentials: "same-origin", cache: "no-store", signal: request.signal,
+        headers: {"Content-Type": "application/json", "X-LX06-Greeting-Preview": "1"},
+        body: JSON.stringify({row: JSON.stringify([row])}),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || "读取问候音频失败");
+      }
+      const audio = await response.blob();
+      if (request.signal.aborted || !button.isConnected) return;
+      if (audio.type !== "audio/wav" || audio.size < 45 || audio.size > 432044)
+        throw new Error("问候音频格式无效");
+      xzGreetingUrl = URL.createObjectURL(audio);
+      xzGreetingAudio = document.createElement("audio");
+      xzGreetingAudio.controls = true;
+      xzGreetingAudio.setAttribute("aria-label", "小智问候试听");
+      xzGreetingAudio.src = xzGreetingUrl;
+      message.after(xzGreetingAudio);
+      message.textContent = "在当前浏览器试听";
+      try { await xzGreetingAudio.play(); } catch {
+        if (!request.signal.aborted) message.textContent = "请点击音频播放器试听";
+      }
+    } catch (error) {
+      if (!request.signal.aborted) message.textContent = error.message || "读取问候音频失败";
+    } finally {
+      if (xzGreetingRequest === request) xzGreetingRequest = null;
+    }
+  };
   const extensionConditions = (ids, row = null, saved = false) => (ids || []).every(id => {
     const c = extensionSchema?.conditions?.find(c => c.id === id);
     if (!c) return false;
@@ -1333,9 +1476,12 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       const repeat = extensionSchema?.repeat_inputs?.find(r => r.id === name);
       const group = extensionSchema?.fields.find(f=>f.name===name)?.group;
       input.extensionLabel.hidden = Boolean(step && !step.fields.includes(name)) ||
-        !extensionVisible("fields." + name) || Boolean(group && !extensionVisible("groups."+group)) || Boolean(repeat && !extensionVisible("repeat_inputs." + name));
+        !extensionVisible("fields." + name) || Boolean(group && !extensionVisible("groups."+group)) || Boolean(repeat && !extensionVisible("repeat_inputs." + name)) ||
+        (Boolean(input.extensionPagerButtons) && !input.extensionPagerButtons.length);
       input.extensionRowsVisibility?.();
     }
+    for (const pair of $("extensionFields").querySelectorAll(".extension-music-command"))
+      pair.hidden = !Array.from(pair.children).some(label => !label.hidden);
     for (const button of $("extensionActions").children)
       button.hidden = Boolean(step && !step.actions.includes(button.extensionAction)) || !extensionVisible("actions." + button.extensionAction);
     for (const group of $("extensionFields").querySelectorAll("details"))
@@ -1343,23 +1489,169 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   };
   const extensionRows = (f,input,label,repeat) => {
     const type = extensionSchema.row_types.find(t => t.id === repeat.row_type);
-    const box = document.createElement("div"), add = document.createElement("button"), restore = document.createElement("button");
-    input.hidden = true; add.type = restore.type = "button";
-    add.textContent = "加一行"; restore.textContent = "预览脚本默认";
-    label.append(box,add,restore); let rows = [], controls = [], serial = 0;
-    const write = () => { input.value = JSON.stringify(rows); extensionDirty.add(f.name); extensionVisibility(); };
+    const previewAction = type.id === "xz_greeting" &&
+      extensionSchema.actions.find(a => a.id === "xz-greeting-preview" && a.fields.length === 1 && a.fields[0] === f.name);
+    const testAction = type.id === "lx_source" &&
+      extensionSchema.actions.find(a => a.id === "lx-source-test" && a.fields.length === 1 && a.fields[0] === f.name);
+    const test = testAction ? document.createElement("button") : null;
+    const results = testAction ? document.createElement("div") : null;
+    const showSourceDates = type.id === "lx_source" &&
+      extensionSchema.fields.some(field => field.name === "lx_source_checked");
+    let sourceDates = new Map();
+    const sourceDateFormat = showSourceDates ? new Intl.DateTimeFormat("zh-CN", {
+      year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit",
+      second:"2-digit", hourCycle:"h23"
+    }) : null;
+    const setSourceDate = (node, url) => {
+      const stamp = sourceDates.get(String(url || "").trim());
+      const seconds = /^\d{1,10}$/.test(stamp || "") ? Number(stamp) : 0;
+      node.textContent = seconds > 0 ? "上次更新时间 " + sourceDateFormat.format(seconds * 1000)
+        : "尚未更新";
+    };
+    if (showSourceDates) input.extensionSourceDates = (value) => {
+      if (typeof value !== "string") return;
+      try {
+        const entries = JSON.parse(value).rows;
+        if (!Array.isArray(entries)) return;
+        sourceDates = new Map(entries.filter(entry => entry && typeof entry.url === "string")
+          .map(entry => [entry.url.trim(), entry.checked]));
+      } catch { return; }
+      for (const {sourceDate,row} of controls)
+        if (sourceDate) setSourceDate(sourceDate, row.fields.url);
+    };
+    let pendingTest = null;
+    if (testAction) input.extensionMusicTestResult = (message) => {
+      if (!pendingTest) return false;
+      const tested = pendingTest;
+      pendingTest = null;
+      results.replaceChildren();
+      const [marker, ...groups] = message.split("|");
+      if (marker !== "LX06-CATALOG-1" || groups.length !== tested.length) {
+        results.textContent = message;
+        return true;
+      }
+      const names = {wy:"网易云音乐",tx:"QQ音乐",kw:"酷我音乐",kg:"酷狗音乐",mg:"咪咕音乐",qs:"汽水音乐",bd:"百度音乐"};
+      const errors = {I:"订阅地址无效",F:"订阅无法访问",U:"未读取到曲库声明"};
+      groups.forEach((group, i) => {
+        const section = document.createElement("section"), title = document.createElement("strong");
+        title.textContent = "音源 " + tested[i].index + " · " + tested[i].display;
+        section.append(title); results.append(section);
+        if (Object.prototype.hasOwnProperty.call(errors,group)) {
+          const error = document.createElement("p"); error.textContent = errors[group];
+          error.dataset.level = "bad"; section.append(error); return;
+        }
+        const table = document.createElement("table"), head = document.createElement("tr"), body = document.createElement("tbody");
+        for (const label of ["曲库","周杰伦","枫"]) {
+          const cell=document.createElement("th"); cell.scope="col"; cell.textContent=label; head.append(cell);
+        }
+        const heading=document.createElement("thead"); heading.append(head); table.append(heading,body); section.append(table);
+        for (const entry of group.split("/").filter(Boolean)) {
+          const match = /^([a-z][a-z0-9_]{0,11}):([ASPU]):(\d{1,5}|[FT]\d{0,5}|U):(\d{1,5}|[FT]\d{0,5}|U)$/.exec(entry);
+          if (!match) continue;
+          const [,key,route,singer,song] = match;
+          const row=document.createElement("tr"), name=document.createElement("td");
+          name.textContent=Object.prototype.hasOwnProperty.call(names,key) ? names[key] : key;
+          if (route === "P") {
+            const hint=document.createElement("small");
+            hint.textContent="平台公开目录"; name.append(hint);
+          }
+          row.append(name);
+          for (const value of [singer,song]) {
+            const cell = document.createElement("td"), code = value[0];
+            const failed = code === "T" || code === "F";
+            const digits = failed ? value.slice(1) : value;
+            const ms = /^\d+$/.test(digits) ? Number(digits) : null;
+            const duration = ms !== null ? (ms / 1000).toFixed(3) + " 秒" : "";
+            cell.dataset.level = code === "U" ? "" : failed || ms > 5000 ? "bad" : ms > 3000 ? "slow" : "good";
+            cell.textContent = code === "U" ? "暂无测试接口" : failed
+              ? (code === "T" ? "超时" : "查询失败") + (duration ? " · " + duration : "") : duration;
+            row.append(cell);
+          }
+          body.append(row);
+        }
+      });
+      return true;
+    };
+    const head = document.createElement("div"), actions = document.createElement("div");
+    const box = document.createElement("div"), add = document.createElement("button");
+    const title = label.firstElementChild;
+    label.classList.add("extension-repeat");
+    title.className = "extension-repeat-title"; title.id = input.id + "-title";
+    label.setAttribute("role", "group"); label.setAttribute("aria-labelledby", title.id);
+    head.className = "extension-repeat-head"; actions.className = "extension-repeat-buttons";
+    box.className = "extension-repeat-list";
+    input.hidden = true; add.type = "button"; add.textContent = "＋ 添加";
+    add.className = "dialog-button dialog-button-secondary";
+    if (test) {
+      test.type = "button"; test.textContent = "测试"; test.className = add.className;
+      test.setAttribute("aria-label","测试全部洛雪音源");
+      actions.append(test);
+      results.className = "extension-source-times";
+      results.setAttribute("aria-live","polite"); results.hidden = true;
+      test.addEventListener("click", () => {
+        if (test.disabled || !extensionLoaded || extensionRequest) return;
+        const selected = rows.map((row,index) => ({id:row.id,index:index+1,url:String(row.fields.url||"").trim()}))
+          .filter(row => row.url);
+        results.hidden = false;
+        if (selected.some(row => new TextEncoder().encode(row.url).length > 220)) {
+          results.textContent = "请检查音源地址长度，再重试。"; return;
+        }
+        if (!selected.length) { results.textContent = "请先添加洛雪音源。"; return; }
+        pendingTest = selected.map(row => ({index:row.index,display:row.url.split("/").filter(Boolean).slice(-2).join("/")}));
+        results.textContent = "正在搜索「周杰伦」和「枫」…";
+        const payload = selected.map(row => ({id:row.id,fields:{url:row.url}}));
+        return extensionExecute(testAction, false, {[f.name]: JSON.stringify(payload)});
+      });
+    }
+    actions.append(add);
+    const restore = repeat.default?.length ? document.createElement("button") : null;
+    if (restore) {
+      restore.type = "button"; restore.textContent = "预览默认";
+      restore.className = "dialog-button dialog-button-secondary"; actions.append(restore);
+    }
+    head.append(title,actions); label.append(head,box);
+    if (results) label.append(results);
+    const pageSize = 10;
+    const pager = document.createElement("div");
+    pager.className = "extension-repeat-buttons"; label.append(pager);
+    let rows = [], controls = [], rowButtons = [], serial = 0, page = 0;
+    const write = () => {
+      if (results && !pendingTest) { results.replaceChildren(); results.hidden = true; }
+      input.value = JSON.stringify(rows); extensionDirty.add(f.name); extensionVisibility();
+    };
+    const refreshChoice = ({control,field,row}) => {
+      const declared = extensionSchema.fields.find(f => f.name === field.options_source);
+      const used = field.name === repeat.display_field
+        ? new Set(rows.filter(other => other !== row).map(other => other.fields[field.name]))
+        : null;
+      extensionSelectOptions(declared, control, row.fields[field.name] ?? "", "请选择", used);
+    };
     const render = () => {
-      box.replaceChildren(); controls = [];
-      rows.forEach((row,index) => {
-        const group = document.createElement("div"); group.dataset.rowId = row.id; box.append(group);
+      box.replaceChildren(); pager.replaceChildren(); controls = []; rowButtons = [];
+      const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+      page = Math.min(page, pages - 1);
+      pager.hidden = pages < 2;
+      const start = page * pageSize;
+      rows.slice(start, start + pageSize).forEach((row,offset) => {
+        const index = start + offset;
+        const group = document.createElement("div"), fields = document.createElement("div");
+        const buttons = document.createElement("div");
+        group.className = "extension-repeat-row" + (type.fields.length === 1 ? " extension-repeat-single" : "");
+        fields.className = "extension-repeat-fields"; buttons.className = "extension-repeat-buttons";
+        group.dataset.rowId = row.id; group.append(fields,buttons); box.append(group);
         for (const field of type.fields) {
-          const wrap = document.createElement("label"), title = document.createElement("span");
-          const control = document.createElement(field.type === "select" ? "select" : field.type === "textarea" ? "textarea" : "input");
-          title.textContent = field.label; wrap.append(title,control); group.append(wrap);
-          control.type = field.type; control.name = field.name; control.value = row.fields[field.name] ?? "";
+          const wrap = document.createElement("label"), caption = document.createElement("span");
+          const control = document.createElement(field.options_source || field.type === "select" ? "select" : field.type === "textarea" ? "textarea" : "input");
+          wrap.className = "extension-repeat-field"; caption.textContent = field.label;
+          wrap.append(caption,control); fields.append(wrap);
+          if (field.type !== "checkbox") control.className = "extension-input";
+          if (control.tagName === "INPUT") control.type = field.type;
+          if (field.placeholder) control.placeholder = field.placeholder;
+          control.name = field.name; control.value = row.fields[field.name] ?? "";
           if (field.type === "checkbox") control.checked = control.value === "true";
-          if (field.type === "select") for (const value of field.options || []) {
-            const option = document.createElement("option"); option.value = value; option.textContent = value; control.append(option);
+          if (field.options_source) refreshChoice({control,field,row});
+          if (field.type === "select" && !field.options_source) for (const [index, value] of (field.options || []).entries()) {
+            const option = document.createElement("option"); option.value = value; option.textContent = field.optionLabels?.[index] || value; control.append(option);
           }
           if (field.type === "select") control.value = row.fields[field.name] ?? "";
           if (field.type === "number") control.step = field.format === "integer" ? "1" : "any";
@@ -1367,21 +1659,69 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           if (field.max !== undefined) control.max = String(field.max);
           if (field.step !== undefined) control.step = String(field.step);
           control.required = field.required === true; control.autocomplete = "off";
-          const edit = () => { row.fields[field.name] = control.type === "checkbox" ? String(control.checked) : control.value; write(); };
+          const sourceDate = showSourceDates && field.name === "url" ? document.createElement("small") : null;
+          if (sourceDate) {
+            group.classList.add("extension-source-row");
+            sourceDate.className = "extension-source-updated";
+            setSourceDate(sourceDate, row.fields.url); wrap.append(sourceDate);
+          }
+          const edit = () => {
+            const value = control.type === "checkbox" ? String(control.checked) : control.value;
+            if (row.fields[field.name] === value) return;
+            row.fields[field.name] = value;
+            if (sourceDate) setSourceDate(sourceDate, value);
+            if (field.options_source && field.name === repeat.display_field)
+              for (const entry of controls)
+                if (entry.row !== row && entry.field === field) refreshChoice(entry);
+            write();
+          };
           control.addEventListener("input",edit); control.addEventListener("change",edit);
-          controls.push({wrap,control,field,row});
+          controls.push({wrap,control,field,row,sourceDate});
         }
-        const button = (text,fn) => { const b=document.createElement("button");b.type="button";b.textContent=text;
-          b.addEventListener("click",()=>{if(input.extensionLabel.hidden||extensionSubmitting||extensionRunning)return;fn();write();render();});group.append(b); };
-        button("减一行",()=>rows.splice(index,1));
+        const button = (text,fn,remove=false) => {
+          const b=document.createElement("button"); b.type="button"; b.textContent=text;
+          b.className="dialog-button " + (remove ? "extension-repeat-remove" : "dialog-button-secondary");
+          b.setAttribute("aria-label", text + "第 " + (index + 1) + " 项");
+          b.addEventListener("click",()=>{if(b.disabled)return;fn();write();render();});
+          rowButtons.push(b); buttons.append(b);
+        };
         if(repeat.reorder && index)button("上移",()=>{[rows[index-1],rows[index]]=[rows[index],rows[index-1]];});
+        if (previewAction) {
+          const preview = document.createElement("button");
+          preview.type = "button"; preview.textContent = "试听";
+          preview.className = "dialog-button dialog-button-secondary";
+          preview.setAttribute("aria-label", "试听第 " + (index + 1) + " 条问候");
+          preview.addEventListener("click", () => {
+            if (!preview.disabled) playXzGreetingPreview(f.name, row, preview);
+          });
+          rowButtons.push(preview); buttons.append(preview);
+        }
+        button("移除",()=>rows.splice(index,1),true);
       });
+      if (pages > 1) {
+        const pageButton = (caption, delta) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.textContent = caption;
+          button.className = "dialog-button dialog-button-secondary";
+          button.addEventListener("click", () => { if (!button.disabled) { page += delta; render(); } });
+          button.dataset.pagerBoundary = String(page + delta < 0 || page + delta >= pages);
+          rowButtons.push(button); pager.append(button);
+        };
+        const status = document.createElement("span");
+        status.textContent = "第 " + (page + 1) + " / " + pages + " 页";
+        status.setAttribute("aria-live", "polite");
+        pageButton("上一页", -1); pager.append(status); pageButton("下一页", 1);
+      }
       input.extensionRowsVisibility();
     };
     input.extensionRowsVisibility = () => {
       const hidden = input.extensionLabel.hidden;
-      add.disabled = hidden || rows.length >= repeat.maxRows || extensionSubmitting || extensionRunning;
-      restore.disabled = hidden || extensionSubmitting || extensionRunning;
+      const blocked = hidden || extensionSubmitting || extensionRunning;
+      add.disabled = blocked || rows.length >= repeat.maxRows;
+      if (test) test.disabled = blocked || !extensionLoaded || !rows.some(row => row.fields.url?.trim());
+      if (restore) restore.disabled = blocked;
+      for (const button of rowButtons)
+        button.disabled = blocked || button.dataset.pagerBoundary === "true";
       for(const {wrap,field,row} of controls)wrap.hidden = hidden || !extensionConditions(field.conditions,row.fields) ||
         !extensionVisible("row_types." + type.id + ".fields." + field.name,row.fields) ||
         Boolean(field.group && !extensionVisible("row_types."+type.id+".groups."+field.group,row.fields));
@@ -1390,28 +1730,50 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       try { const value=JSON.parse(input.value || "[]"); if(!Array.isArray(value))return;rows=value;render(); }
       catch { $("extensionMessage").textContent="名单读取失败，请重新加载"; }
     };
+    input.extensionRefreshRowOptions = sources => {
+      for (const entry of controls)
+        if (sources.has(entry.field.options_source)) refreshChoice(entry);
+    };
     input.extensionValidate = () => {
+      input.extensionValidationMessage = "请检查名单行数和必填字段";
       if(rows.length < (repeat.minRows || 0) || rows.length > repeat.maxRows)return false;
-      for(const {control,field,row} of controls) {
-        const fresh=!JSON.parse(extensionSaved.get(f.name)||"[]").some(r=>r.id===row.id);
+      const selected = new Set();
+      const saved = JSON.parse(extensionSaved.get(f.name)||"[]");
+      for(const row of rows) {
+        const fresh=!saved.some(r=>r.id===row.id);
         if(fresh && type.fields.every(f=>!(row.fields[f.name] || f.default)))continue;
+        for (const field of type.fields) {
+        const control = controls.find(c=>c.row===row && c.field===field)?.control;
         const v=row.fields[field.name] || "";
-        if((field.required && !v) || (field.maxBytes && new TextEncoder().encode(v).length>field.maxBytes) || !control.reportValidity())return false;
+        if((field.required && !v) || (field.maxBytes && new TextEncoder().encode(v).length>field.maxBytes) || (control && !control.reportValidity()))return false;
+        if (v && field.options_source && field.name === repeat.display_field) {
+          if (selected.has(v)) {
+            input.extensionValidationMessage = "同一项只能选择一次，请修改重复的选择";
+            control?.focus();
+            return false;
+          }
+          selected.add(v);
+        }
+        }
       }return true;
     };
     add.addEventListener("click",()=>{
       if(add.disabled)return;
       let id;do{id="row_"+(++serial);}while(rows.some(r=>r.id===id) || JSON.parse(extensionSaved.get(f.name)||"[]").some(r=>r.id===id));
-      const fields=Object.fromEntries(type.fields.map(f=>[f.name,f.default ?? ""]));rows.push({id,fields});write();render();
+      const fields=Object.fromEntries(type.fields.map(f=>[f.name,f.default ?? ""]));rows.push({id,fields});page=Math.floor((rows.length-1)/pageSize);write();render();
+      box.lastElementChild?.querySelector("select,input,textarea")?.focus();
     });
-    restore.addEventListener("click",()=>{if(restore.disabled)return;rows=structuredClone(repeat.default || []);write();render();});
+    restore?.addEventListener("click",()=>{if(restore.disabled)return;rows=structuredClone(repeat.default);write();render();});
     input.extensionSync();
   };
   const extensionInputs = new Map();
   const extensionOptions = new Map();
-  const extensionSelectOptions = (field, input, selected) => {
+  const extensionSelectOptions = (field, input, selected, placeholderLabel, used) => {
     const items = [], seen = new Set();
-    const add = (value, label) => { if (!seen.has(value)) { seen.add(value); items.push({ value, label }); } };
+    const add = (value, label) => {
+      if (seen.has(value) || (value !== selected && used?.has(value))) return;
+      seen.add(value); items.push({ value, label });
+    };
     if (field.dynamic === true) for (const option of extensionOptions.get(field.name) || []) add(option.value, option.label);
     for (const [index,value] of field.options.entries()) {
       const label = field.optionLabels?.[index] || (field.name.endsWith("_BARGE_ANY") && ["0", "1"].includes(value)
@@ -1424,7 +1786,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     const nodes = [];
     if (field.dynamic === true && !selected) {
       const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.disabled = true;
-      placeholder.textContent = items.length ? "请选择模型" : "请先获取模型列表"; nodes.push(placeholder);
+      placeholder.textContent = placeholderLabel || field.placeholder || (items.length ? "请选择模型" : "请先获取模型列表"); nodes.push(placeholder);
     }
     for (const { value, label } of items) {
       const option = document.createElement("option"); option.value = value; option.textContent = label; nodes.push(option);
@@ -1460,12 +1822,16 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     const merged = new Map(extensionOptions);
     for (const { field, items } of updates) merged.set(field.name, items);
     if (Array.from(merged.values()).reduce((sum, items) => sum + items.length, 0) > 64) return;
+    const changed = new Set();
     for (const { field, items } of updates) {
       if (JSON.stringify(extensionOptions.get(field.name)) === JSON.stringify(items)) continue;
+      changed.add(field.name);
       extensionOptions.set(field.name, items);
       const input = extensionInputs.get(field.name);
-      if (input) extensionSelectOptions(field, input, input.value);
+      if (input?.extensionRenderOptions) input.extensionRenderOptions(items);
+      else if (input) extensionSelectOptions(field, input, input.value);
     }
+    for (const input of extensionInputs.values()) input.extensionRefreshRowOptions?.(changed);
   };
   const extensionStatus = (text, state = "ready") => {
     $("extensionPhase").textContent = text;
@@ -1473,7 +1839,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   };
   /* Script-declared native controls: all values still use the same validated
    * input registry. UI widgets never execute script-provided HTML or JS. */
-  const extensionWidget = (field,input,label) => {
+  const extensionWidget = (field,input,label,switchOnly = false) => {
     const widget=field.widget;
     if (!widget) return;
     const edit=(value) => {
@@ -1516,9 +1882,12 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       const button=document.createElement("button"),caption=document.createElement("span"),track=document.createElement("span");
       button.type="button";button.className="extension-switch";button.setAttribute("role","switch");
       button.setAttribute("aria-label",field.label);track.className="extension-switch-track";
-      button.append(caption,track);input.hidden=true;label.append(button);
+      if (switchOnly) label.classList.add("extension-switch-only");
+      else button.append(caption);
+      button.append(track);input.hidden=true;label.append(button);
       const enabled=()=>input.type==="checkbox"?input.checked:input.value==="1";
-      input.extensionSync=()=>{button.setAttribute("aria-checked",String(enabled()));caption.textContent=enabled()?"已开启":"已关闭";};
+      input.extensionSync=()=>{button.setAttribute("aria-checked",String(enabled()));
+        if (!switchOnly) caption.textContent=enabled()?"已开启":"已关闭";};
       button.addEventListener("click",(e)=>{e.preventDefault();edit(input.type==="checkbox"?String(!enabled()):enabled()?"0":"1");});
       input.extensionToggle=button;input.extensionSync();
     } else if(widget === "segments") {
@@ -1543,7 +1912,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     $("extensionLoading").hidden = extensionLoaded || extensionLoadFailed || extensionRunning && extensionAction !== extensionSchema?.load;
     $("extensionRetry").hidden = !extensionLoadFailed;
     $("extensionRetry").disabled = extensionSubmitting || extensionRunning;
-    $("extensionForm").hidden = Boolean(flow && !extensionLoaded);
+    $("extensionForm").hidden = !extensionLoaded;
     $("extensionSteps").hidden = !flow || !extensionLoaded;
     extensionVisibility();
     if (!flow) return;
@@ -1577,11 +1946,20 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     extensionTimer = null;
   };
   const closeExtension = () => {
+    stopXzGreetingPreview();
+    // Dismiss locally even while a script or status request is still running.
+    extensionModal.hidden = true;
+    if (extensionName) {
+      cancelRead(extensionReadPath(extensionName));
+      cancelRead(extensionReadPath(extensionName, true));
+    }
+    extensionGeneration++; extensionStopPoll(); extensionRequest = null;
     interactiveInputs = null;
     tokenEntry?.dispose(); tokenEntry = null; nativeToken?.abort?.abort(); nativeToken = null;
-    extensionGeneration++; extensionStopPoll(); extensionRequest = null;
     extensionStopWatch(); extensionStep = null; extensionAction = null;
     extensionLoadFailed = false;
+    extensionLoadDeadline = 0;
+    extensionQrDeadline = 0;
     extensionCopyCodes = false;
     extensionName = null; extensionSchema = null; extensionSubmitting = false;
     extensionExpectValues = false; extensionLoaded = true; extensionRunning = false; extensionDirty.clear(); extensionSaved.clear(); extensionPendingSave = null;
@@ -1591,16 +1969,59 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     $("extensionPhase").textContent = "";
     $("extensionSteps").replaceChildren(); $("extensionSteps").hidden = true;
     $("extensionLoading").hidden = true; $("extensionForm").hidden = false; $("extensionBack").hidden = true;
-    $("extensionLink").removeAttribute("href"); extensionModal.hidden = true;
+    $("extensionLink").removeAttribute("href"); extensionSetQr("");
     extensionReturnFocus?.focus(); extensionReturnFocus = null;
   };
   const extensionBusy = (busy) => {
+    for (const field of extensionSchema?.fields || []) {
+      if (!field.onChange) continue;
+      const input = extensionInputs.get(field.name);
+      if (!input) continue;
+      input.disabled = busy || !extensionLoaded;
+      for (const button of input.extensionPagerButtons || []) button.disabled = input.disabled;
+    }
     for (const button of $("extensionActions").querySelectorAll("button")) {
       const action = extensionSchema?.actions.find(a => a.id === button.extensionAction);
       const blocked = action?.fields.some(extensionUnverifiedMode);
       button.disabled = busy || blocked || (!extensionLoaded && button.extensionAction !== extensionSchema?.load);
       button.title = busy ? "操作中，请稍候" : blocked ? "此操作包含未验证的打断方式，暂不可提交" : (!extensionLoaded ? "请先读取配置" : "");
     }
+  };
+  const extensionResetAuto = (action) => {
+    for (const field of extensionSchema?.fields || []) {
+      if (field.onChange !== action || field.widget === "pager") continue;
+      const input = extensionInputs.get(field.name);
+      extensionSelectOptions(field, input, extensionSaved.get(field.name) || "");
+    }
+  };
+  const extensionSetQr = (data) => {
+    const qr = $("extensionQr");
+    const valid = typeof data === "string" && data.length >= 24 && data.length <= 6144 &&
+      data.length % 4 === 0 && /^iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(data);
+    if (valid && data === extensionQrData) return;
+    if (extensionQrUrl) URL.revokeObjectURL(extensionQrUrl);
+    extensionQrData = valid ? data : "";
+    extensionQrUrl = "";
+    qr.onerror = null;
+    qr.hidden = !valid;
+    if (!valid) { qr.removeAttribute("src"); return; }
+    extensionQrDeadline = 0;
+    qr.onerror = () => {
+      if (extensionQrData !== data) return;
+      if (!extensionQrUrl && typeof URL.createObjectURL === "function") {
+        try {
+          const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+          extensionQrUrl = URL.createObjectURL(new Blob([bytes], {type:"image/png"}));
+          qr.src = extensionQrUrl;
+          return;
+        } catch { /* the login link remains usable */ }
+      }
+      qr.hidden = true;
+      const canOpen = !$("extensionLink").hidden;
+      $("extensionMessage").textContent = canOpen ? "二维码无法显示，请在手机打开下方授权链接。" : "二维码无法显示，请重试。";
+      extensionStatus(canOpen ? "等待授权" : "二维码显示失败", canOpen ? "busy" : "error");
+    };
+    qr.src = "data:image/png;base64," + data;
   };
   const extensionRenderResult = (j) => {
     const e = j.event || {};
@@ -1612,7 +2033,12 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     // event's new options become visible only when its action has succeeded.
     extensionApplyOptions(j.options);
     if (!j.running && !j.exit) extensionApplyOptions(e.options);
-    const values = e.values || j.values;
+    // A final event may only report one section of a multi-event load.
+    // Use the committed fields too, so earlier sections remain visible.
+    const values = j.values ? {...j.values, ...e.values} : e.values;
+    const finishedLoad = !extensionLoaded && Boolean(extensionSchema?.load) && extensionAction === extensionSchema.load && !j.running;
+    const missingValues = finishedLoad && j.exit === 0 && extensionSchema.fields.some(f => f.type !== "password") &&
+      !extensionSchema.fields.some(f => f.type !== "password" && typeof values?.[f.name] === "string");
     if (extensionExpectValues && !j.running && !j.exit && values && extensionSchema) {
       for (const f of extensionSchema.fields) {
         const currentInput = extensionInputs.get(f.name);
@@ -1626,18 +2052,31 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         else input.value = values[f.name];
         input.extensionSync?.();
       }
-      extensionLoaded = true; extensionExpectValues = false;
-      extensionPendingSave = null;
     }
-    if (!j.running && j.exit) { extensionPendingSave = null; if (!extensionLoaded) extensionLoadFailed = true; }
+    if (!j.running && !j.exit)
+      extensionInputs.get("lx_source_urls")?.extensionSourceDates?.(values?.lx_source_checked);
+    if (!j.running) {
+      extensionExpectValues = false; extensionPendingSave = null;
+      if (j.exit) extensionResetAuto(extensionAction);
+      if (finishedLoad) {
+        extensionLoaded = j.exit === 0 && !missingValues;
+        extensionLoadFailed = !extensionLoaded;
+        extensionLoadDeadline = 0;
+      }
+    }
     if (e.step) extensionSetStep(e.step);
     extensionFlow();
     // Keep arbitrary script output intact; only configuration acknowledgements
     // repeat the form's own help, so reduce those to their first sentence.
-    $("extensionMessage").textContent = values && !j.running && !j.exit
+    $("extensionMessage").textContent = missingValues ? "脚本没有返回当前配置，请重新读取。" : !j.running && j.exit && e.qr
+      ? "扫码授权已中断，请重试。"
+      : values && !j.running && !j.exit
       ? (e.message || "配置已读取").split(/[；;]/)[0]
       : (e.message || "");
     if (!j.running && j.exit) $("extensionMessage").textContent += "（未完成，代码 " + j.exit + "）";
+    if (!j.running && extensionAction === "lx-source-test" &&
+        extensionInputs.get("lx_source_urls")?.extensionMusicTestResult(e.message || "未收到测试结果，请重试。"))
+      $("extensionMessage").textContent = "";
     const codeKey = JSON.stringify([extensionCopyCodes, e.code || ""]);
     // Polls must not replace the button under the pointer or erase “已复制”.
     if ($("extensionCode")._copyKey !== codeKey) {
@@ -1654,33 +2093,64 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         if (u.protocol === "https:" && !u.username && !u.password) { link.href = u.href; link.hidden = false; }
       } catch { /* invalid URLs stay inert */ }
     }
-    extensionStatus(j.running ? (link.hidden ? "处理中" : "等待授权") : (j.exit ? "未完成" : "已就绪"),
-      j.running ? "busy" : (j.exit ? "error" : "ready"));
+    extensionSetQr(j.running ? e.qr : "");
+    if (!j.running || !link.hidden) extensionQrDeadline = 0;
+    if (j.running && extensionQrData && $("extensionQr").hidden && !link.hidden)
+      $("extensionMessage").textContent = "二维码无法显示，请在手机打开下方授权链接。";
+    if (j.running && extensionQrDeadline && Date.now() >= extensionQrDeadline) {
+      $("extensionMessage").textContent = "暂未收到二维码，请关闭配置后重新打开或稍后重试。";
+      extensionStatus("获取二维码超时", "error");
+      return;
+    }
+    const runningStatus = !$("extensionQr").hidden ? "等待扫码" : (link.hidden ? "处理中" : "等待授权");
+    extensionStatus(j.running ? runningStatus : (j.exit || missingValues ? "未完成" : "已就绪"),
+      j.running ? "busy" : (j.exit || missingValues ? "error" : "ready"));
   };
-  const extensionTick = (probe = false) => {
+  const extensionReadFailed = (message) => {
+    extensionLoaded = false; extensionRunning = false; extensionLoadFailed = true; extensionLoadDeadline = 0;
+    extensionExpectValues = false; extensionPendingSave = null;
+    extensionStopPoll(); extensionFlow(); extensionBusy(false);
+    $("extensionMessage").textContent = message;
+    extensionStatus("读取失败", "error");
+  };
+  const extensionTick = () => {
     if (!extensionName || extensionSubmitting) return Promise.resolve();
     if (extensionRequest) return extensionRequest;
     const gen = extensionGeneration, name = extensionName;
-    const request = api("/api/apps/extension/state?name=" + encodeURIComponent(name)).then((j) => {
-      if (gen !== extensionGeneration || j.cancelled) return;
-      if (!j.ok) {
+    let freshLoad = false;
+    const request = api(extensionReadPath(name, true), undefined, undefined,
+      {"Cache-Control":"no-cache"}).then((j) => {
+      if (gen !== extensionGeneration) return;
+      if (!j.ok || j.cancelled) {
+        if (!extensionLoaded) {
+          extensionReadFailed(j.error || "无法读取配置状态，请重试。"); return;
+        }
         $("extensionMessage").textContent = j.error || "连接失败，请重新打开窗口";
         extensionStatus("连接失败", "error");
-        if (!extensionLoaded) { extensionLoadFailed = true; extensionFlow(); }
+        if (extensionRunning) return;
         extensionBusy(false); extensionStopPoll(); return;
       }
-      // Opening a workflow must wait for a fresh script load, not display an
-      // old successful result from an earlier login/configuration action.
-      if (probe && !j.running && extensionSchema?.load) return;
+      if (!extensionLoaded && extensionLoadDeadline && Date.now() >= extensionLoadDeadline && j.running) {
+        extensionReadFailed("读取配置超时。任务可能仍在运行，请稍后重新读取。"); return;
+      }
+      // Ignore prior terminal results; a reopened authorization can finish
+      // first, then the page reads a fresh account and settings snapshot.
+      if (!j.running && extensionSchema?.load && !extensionLoaded && extensionAction === null) {
+        extensionRunning = false; extensionStopPoll(); freshLoad = true; return;
+      }
       extensionRenderResult(j); extensionBusy(j.running);
       if (!j.running) extensionStopPoll();
       else if (extensionTimer === null) extensionTimer = poller.every(extensionTick, 1500);
-    }).finally(() => { if (extensionRequest === request) extensionRequest = null; });
+    }).finally(() => { if (extensionRequest === request) extensionRequest = null; }).then(() => {
+      if (freshLoad && gen === extensionGeneration)
+        return extensionExecute(extensionSchema.actions.find(a => a.id === extensionSchema.load));
+    });
     extensionRequest = request; return request;
   };
-  const extensionExecute = async (action, automatic = false) => {
-    if (!extensionName || extensionSubmitting || extensionRequest) return;
+  const extensionExecute = async (action, automatic = false, selectedRows = null) => {
+    if (!extensionName || extensionSubmitting || extensionRequest || extensionRunning) return;
     if (!action || !extensionSchema.actions.includes(action)) return;
+    if (!extensionLoaded && action.id !== extensionSchema.load) return;
     if (!extensionVisible("actions."+action.id) || !extensionVisible("actions."+action.id,null,true)) return;
     const currentStep = extensionSchema.flow?.steps.find(s => s.id === extensionStep);
     if (currentStep && !currentStep.actions.includes(action.id) &&
@@ -1716,8 +2186,16 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     }
     const values = Object.create(null);
     for (const name of action.fields) {
+      if (((action.id === "xz-greeting-preview" && name === "XZ_WAKE_GREETINGS") ||
+           (action.id === "lx-source-test" && name === "lx_source_urls")) &&
+          typeof selectedRows?.[name] === "string") {
+        values[name] = selectedRows[name];
+        continue;
+      }
       const input = extensionInputs.get(name);
-      if (input.extensionValidate && !input.extensionValidate()) { $("extensionMessage").textContent="请检查名单行数和必填字段"; return; }
+      if (input.extensionValidate && !input.extensionValidate()) {
+        $("extensionMessage").textContent = input.extensionValidationMessage; return;
+      }
       if (!input.reportValidity()) return;
       values[name] = input.type === "checkbox" ? String(input.checked) : input.value;
       const f = extensionSchema.fields.find(f => f.name === name);
@@ -1734,13 +2212,17 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     const gen = ++extensionGeneration; extensionRequest = null; extensionStopPoll();
     extensionSubmitting = true; extensionBusy(true);
     extensionAction = action.id;
+    extensionQrDeadline = action.id === "bilibili-login" ? Date.now() + 30000 : 0;
     extensionLoadFailed = false;
+    extensionLoadDeadline = !extensionLoaded && action.id === extensionSchema.load ? Date.now() + 45000 : 0;
     extensionExpectValues = true;
     extensionPendingSave = action.id === "save" ? {...values} : null;
-    extensionStatus("提交中", "busy");
+    extensionFlow();
+    extensionStatus(extensionLoaded ? "提交中" : "加载中", "busy");
     $("extensionMessage").textContent = "";
     $("extensionLink").hidden = true; $("extensionCode").hidden = true;
-    if (!automatic) $("extensionResult").scrollIntoView?.({ block:"nearest", behavior:"smooth" });
+    extensionSetQr("");
+    if (!automatic && action.id !== "lx-source-test") $("extensionResult").scrollIntoView?.({ block:"nearest", behavior:"smooth" });
     const entry = nativeToken;
     if (entry) { entry.spent = true; entry.abort = new AbortController(); }
     const j = await api("/api/apps/extension/action", { name: extensionName, action: action.id, values },
@@ -1763,7 +2245,17 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       extensionStatus(j.retained ? "仍有保留义务" : (j.ok ? "已确认" : "未确认"), !j.ok ? "error" : (j.retained ? "busy" : "ready"));
       extensionBusy(false); return;
     }
-    if (!j.ok) { extensionPendingSave = null; $("extensionMessage").textContent = j.error; extensionStatus("未完成", "error"); if (!extensionLoaded) { extensionLoadFailed = true; extensionFlow(); } extensionBusy(false); return; }
+    if (!j.ok) {
+      extensionResetAuto(action.id);
+      if (!extensionLoaded) { extensionReadFailed(j.error || "无法开始读取配置，请重试。"); return; }
+      extensionPendingSave = null; extensionExpectValues = false;
+      const message = j.error || "无法提交操作，请重试。";
+      if (action.id !== "lx-source-test" || !extensionInputs.get("lx_source_urls")?.extensionMusicTestResult(message))
+        $("extensionMessage").textContent = message;
+      extensionStatus("未完成", "error"); extensionBusy(false); return;
+    }
+    extensionRunning = true;
+    if (extensionTimer === null) extensionTimer = poller.every(extensionTick, 1500);
     extensionTick();
   };
   const openExtension = async (name, trigger) => {
@@ -1775,10 +2267,13 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     extensionStatus("加载中", "busy");
     $("extensionDescription").textContent = ""; $("extensionMessage").textContent = "";
     $("extensionCode").hidden = true; $("extensionLink").hidden = true;
+    extensionSetQr("");
     $("extensionClose").focus();
-    const j = await api("/api/apps/extension?name=" + encodeURIComponent(name));
-    if (gen !== extensionGeneration || j.cancelled) return;
-    if (!j.ok) { $("extensionMessage").textContent = j.error; extensionStatus("加载失败", "error"); $("extensionLoading").hidden = true; $("extensionRetry").hidden = false; return; }
+    $("extensionRetry").hidden = true;
+    $("extensionRetry").textContent = "重新读取状态";
+    const j = await api(extensionReadPath(name));
+    if (gen !== extensionGeneration) return;
+    if (!j.ok || j.cancelled) { extensionLoaded = false; extensionReadFailed(j.error || "无法读取脚本配置，请重试。"); return; }
     const s = j.schema; extensionSchema = s; extensionCopyCodes = j.copy_codes === 1;
     const greeting = s.fields.find(f => ["text", "textarea"].includes(f.type) &&
       ["MODEL_GREETING", "DB_GREETING", "XZ_WAKE_TEXT"].includes(f.env));
@@ -1799,8 +2294,27 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       $("extensionSteps").append(node);
     }
     const groups = new Map();
+    const musicCommands = new Map();
+    if (name === "online_music_mcp.sh") {
+      for (const [command, words] of [
+        ["next", "next_words"], ["previous", "previous_words"], ["stop", "stop_words"],
+        ["single", "single_words"], ["cancel_single", "cancel_single_words"]
+      ]) {
+        const input = s.fields.find(field => field.name === words && field.type === "text");
+        const toggle = s.fields.find(field => field.name === "end_dialog_" + command &&
+          field.type === "checkbox" && field.widget === "switch");
+        if (input && toggle) {
+          const pair = document.createElement("fieldset");
+          pair.className = "extension-music-command";
+          pair.setAttribute("aria-label", input.label);
+          musicCommands.set(input.name, pair);
+          musicCommands.set(toggle.name, pair);
+        }
+      }
+    }
     for (const f of s.fields) {
-      const label = document.createElement("label"), span = document.createElement("span");
+      const repeat=s.repeat_inputs?.find(r=>r.id===f.name);
+      const label = document.createElement(repeat || ["cards","pager"].includes(f.widget) ? "div" : "label"), span = document.createElement("span");
       const input = document.createElement(f.type === "select" ? "select" : f.type === "textarea" ? "textarea" : "input");
       if (extensionUnverifiedMode(f.name)) {
         label.className = "dialog-field"; label.textContent = "打断方式：未验证";
@@ -1823,11 +2337,21 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       if (f.type === "textarea") input.rows = 3;
       if (f.placeholder) input.placeholder = f.placeholder;
       if (f.type !== "checkbox") input.className = "extension-input";
-      if ((f.type === "select" || f.type === "number") && !f.widget) label.className += " extension-compact";
-      input.addEventListener("input", () => {extensionDirty.add(f.name);extensionVisibility();});
-      input.addEventListener("change", () => {extensionDirty.add(f.name);extensionVisibility();});
+      if ((f.type === "select" || f.type === "number") && !f.widget && !f.onChange) label.className += " extension-compact";
+      const auto = s.actions.find(a => a.id === f.onChange);
+      const autoSubmit = () => {
+        if (!auto || !extensionLoaded || extensionRunning || extensionSubmitting || extensionRequest || !input.value ||
+            (f.widget !== "pager" && input.value === extensionSaved.get(f.name))) return;
+        return extensionExecute(auto, true);
+      };
+      input.addEventListener("input", () => {if(!auto)extensionDirty.add(f.name);extensionVisibility();});
+      input.addEventListener("change", () => {if(!auto)extensionDirty.add(f.name);extensionVisibility();return autoSubmit();});
       let parent = $("extensionFields");
-      if (f.group) {
+      const musicCommand = musicCommands.get(f.name);
+      if (musicCommand) {
+        if (!musicCommand.children.length) parent.append(musicCommand);
+        parent = musicCommand;
+      } else if (f.group) {
         if (!groups.has(f.group)) {
           const details = document.createElement("details"), summary = document.createElement("summary"), body = document.createElement("div");
           summary.textContent = f.group; details.className = "extension-group";
@@ -1836,21 +2360,61 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         parent = groups.get(f.group);
       }
       label.append(span, input); parent.append(label); extensionInputs.set(f.name, input);
-      extensionWidget(f,input,label);
+      extensionWidget(f,input,label,f.name === "official_music" || Boolean(musicCommand));
       input.extensionLabel = label;
-      const repeat=s.repeat_inputs?.find(r=>r.id===f.name);
+      if (f.widget === "cards" || f.widget === "pager") {
+        input.hidden = true;
+        if (f.widget === "pager") span.hidden = true;
+        else { label.classList.add("extension-repeat"); label.classList.add("extension-cards"); }
+        const box = document.createElement("div");
+        box.className = f.widget === "cards" ? "extension-repeat-list" : "extension-pager";
+        if (f.widget === "cards") box.setAttribute("role", "list");
+        label.append(box);
+        input.extensionRenderOptions = items => {
+          if (f.widget === "pager") {
+            extensionSelectOptions(f, input, "");
+            input.extensionPagerButtons = items.map(item => {
+              const button = document.createElement("button"); button.type = "button";
+              button.className = "dialog-button dialog-button-secondary";
+              button.textContent = item.label;
+              button.disabled = extensionRunning || extensionSubmitting || !extensionLoaded;
+              button.addEventListener("click", () => {input.value = item.value; return autoSubmit();});
+              return button;
+            });
+            box.replaceChildren(...input.extensionPagerButtons);
+          } else {
+            const cards = items.map(item => {
+              const card = document.createElement("div"); card.className = "extension-repeat-row";
+              card.setAttribute("role", "listitem"); card.textContent = item.label; return card;
+            });
+            if (!cards.length) {
+              const empty = document.createElement("div"); empty.className = "extension-cards-empty";
+              empty.textContent = f.placeholder || "暂无记录"; cards.push(empty);
+            }
+            box.replaceChildren(...cards);
+          }
+        };
+        input.extensionRenderOptions([]);
+      }
       if(repeat) { if(repeat.default)input.value=JSON.stringify(repeat.default);extensionRows(f,input,label,repeat); }
       if(f.type!=="password")extensionSaved.set(f.name,input.type==="checkbox"?String(input.checked):input.value);
-      if (f.type === "select" && f.dynamic === true) {
+      if (f.type === "select" && f.dynamic === true && !auto && !input.extensionRenderOptions) {
         const hint = document.createElement("small"); hint.className = "extension-hint";
         label.append(hint); input.extensionHint = hint; extensionSelectOptions(f, input, input.value);
       }
     }
     for (const action of s.actions) {
+      if (s.fields.some(field => field.onChange === action.id)) continue;
+      if (action.id === "xz-greeting-preview" && s.repeat_inputs?.some(r => r.row_type === "xz_greeting")) continue;
+      if (action.id === "lx-source-test" && s.repeat_inputs?.some(r => r.row_type === "lx_source")) continue;
       const b = document.createElement("button"); b.type = "button";
       b.className = "dialog-button dialog-button-secondary" + (action.id === "save" ? " extension-save" : ""); b.textContent = action.label;
       b.extensionAction = action.id;
       b.addEventListener("click", () => {
+        if (action.id === "xz-greeting-refresh" && extensionDirty.has("XZ_WAKE_GREETINGS")) {
+          $("extensionMessage").textContent = "请先保存问候语，再重新生成。";
+          return;
+        }
         const save = s.actions.find(a => a.id === "save" && a.fields.includes(greeting?.name));
         if (action.id === "regenerate-greeting" && greeting && extensionDirty.has(greeting.name) && save)
           return extensionExecute(save);
@@ -1945,16 +2509,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         feedback:(message,state)=>{$("extensionMessage").textContent=message;extensionStatus(message,state);}});
       await tokenEntry.load(); return;
     }
-    extensionBusy(true); await extensionTick(true);
-    if (gen !== extensionGeneration) return;
-    if (s.load && !extensionRunning) await extensionExecute(s.actions.find(a => a.id === s.load));
+    extensionBusy(true); await extensionTick();
   };
   $("extensionForm").addEventListener("submit", (e) => e.preventDefault());
   $("extensionRetry").addEventListener("click", () => {
-    if (nativeToken && extensionName) return openExtension(extensionName, extensionReturnFocus);
-    const load = extensionSchema?.actions.find(a => a.id === extensionSchema.load);
-    if (load) extensionExecute(load);
-    else if (extensionName) openExtension(extensionName, extensionReturnFocus);
+    if (extensionName) return openExtension(extensionName, extensionReturnFocus);
   });
   $("extensionClose").addEventListener("click", closeExtension);
   extensionModal.addEventListener("click", (e) => { if (e.target === extensionModal) closeExtension(); });
@@ -2534,12 +3093,21 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     uploadButtonText.textContent = "正在部署 " + file.name + "…";
     doUpload();
   });
-  const doUpload = () => {
+  const doUpload = async () => {
     if (!pickedFile) return;
+    const file = pickedFile;
     const fd = new FormData();
-    fd.append("file", pickedFile, pickedFile.name);
+    fd.append("file", file, file.name);
     uploadButton.disabled = true;
-    fetch("/api/apps?run=1", { method: "POST", body: fd, credentials: "same-origin" })
+    let path = "/api/apps?run=1";
+    if (file.name === "online_music_mcp.sh") {
+      try {
+        const header = await file.slice(0, 8192).text();
+        if (/^# LX06-MUSIC-MCP: 1\r?$/m.test(header) &&
+            /^# LX06-RESIDENT: on\r?$/m.test(header)) path += "&profile=resident";
+      } catch (e) { /* The upload endpoint still validates the file. */ }
+    }
+    fetch(path, { method: "POST", body: fd, credentials: "same-origin" })
       .then(async (r) => {
         let j = null;
         try { j = await r.json(); } catch { j = { ok: false, error: "响应异常" }; }
@@ -2574,38 +3142,14 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   };
 
   /* ---------- 页面切换（SPA，无 location.reload） ---------- */
-  const wwList = $("wwList"), wwServiceState = $("wwServiceState"), wwServiceBtn = $("wwServiceBtn");
-  const wwNameInput = $("wwNameInput"), wwAddBtn = $("wwAddBtn");
-  const wwOfficialChk = $("wwOfficialChk"), wwCloudChk = $("p05Cloud"), wwAdvanced = $("wakeP05");
-  const wwWordDialog = $("wwWordDialog"), wwWordLink = $("wwWordLink"), wwRecordList = $("wwRecordList");
-  const wwBindDialog = $("wwOfficialBindRow"), wwBindSel = $("wwOfficialBindSel");
-  const wwBindButton = $("wwOfficialBindButton");
-  const wwMinRecordings = 3, wwMaxRecordings = 5;
-  let wwData = null, wwPollTimer = null, wwTimer = null;
-  let wwName = "", wwRecordingRequest = false, wwPlaying = false, wwSavingLink = false;
-  let wwLoadingPromise = null;
-
-  const wwEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const wwLog = (message) => appendLog("[唤醒] " + message);
+  const wwOfficialChk = $("wwOfficialChk"), wwBindDialog = $("wwOfficialBindRow");
+  const wwBindSel = $("wwOfficialBindSel"), wwBindButton = $("wwOfficialBindButton");
+  let wwTimer = null, wwData = null, wwLoadingPromise = null;
   const wwFeedback = (id, message, bad = false) => {
     const element = $(id);
     element.textContent = message;
     element.hidden = !message;
     element.classList.toggle("bad", bad);
-  };
-  const wwFind = (name) => wwData?.words?.find(word => word.name === name);
-  const wwBusy = () => wwRecordingRequest || ["recording", "training"].includes(wwData?.state?.status);
-  const wwQualified = (word) => word?.ready !== undefined ? !!word.ready :
-    !!(word?.model && !word.calibration_required && !word.pending && !word.conflict &&
-       word.reccount >= wwMinRecordings && Number(word.th) <= .25);
-  const wwWordStatus = (word) => {
-    if (word.reccount < wwMinRecordings) return "请录音 3–5 条";
-    if (word.conflict) return "校准未通过";
-    if (!word.model) return "待训练";
-    if (word.pending) return "待校准";
-    if (!wwQualified(word)) return "请重录";
-    if (!word.enabled) return "已停用";
-    return wwData?.dispatch_ready === false ? "已训练" : "已启用";
   };
   const wwOptions = (select, ids, current, empty) => {
     const scripts = Array.isArray(ids) ? ids : [];
@@ -2618,308 +3162,45 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     }
     if (select.value !== current) select.value = current;
   };
-  const wwRender = () => {
-    if (!wwData?.words?.length) {
-      wwList.innerHTML = '<div class="empty-note">' + (wwData ? "还没有本地唤醒词" : "加载失败，请刷新") + '</div>';
-      return;
-    }
-    wwList.innerHTML = wwData.words.map(word =>
-      '<div class="app-row ww-row" data-word="' + wwEsc(word.name) + '"><div class="ww-card-head">' +
-      '<div class="app-id"><div class="app-name">' + wwEsc(word.name) + '</div><div class="app-meta">' +
-      wwWordStatus(word) + (word.link ? ' · ' + wwEsc(word.link) : '') + '</div></div>' +
-      '<div class="ww-head-acts"><button class="mini-btn" type="button" data-act="open" aria-haspopup="dialog">配置</button>' +
-      '<button class="mini-btn" type="button" data-act="enable">' + (word.enabled ? "停用" : "启用") + '</button>' +
-      '<button class="mini-btn" type="button" data-act="del">删除</button></div></div></div>'
-    ).join("");
+  const wwPaintOfficial = data => {
+    if (!wwOfficialChk.disabled && (data.official === 0 || data.official === 1))
+      wwOfficialChk.checked = data.official === 1;
   };
-  const wwRenderDetail = () => {
-    if (!wwWordDialog.open) return;
-    const word = wwFind(wwName);
-    if (!word) { wwWordDialog.close(); return; }
-    $("wwWordTitle").textContent = word.name;
-    $("wwRecordCount").textContent = "已录 " + word.reccount + " 条";
-    if (!wwSavingLink) wwOptions(wwWordLink, wwData.linked_apps, word.link || "", "使用官方小爱");
-    const samples = Array.isArray(word.samples) ? word.samples : [];
-    const key = JSON.stringify([word.name, word.reccount, samples]);
-    if (wwRecordList.dataset.samples !== key) {
-      wwRecordList.dataset.samples = key;
-      wwRecordList.innerHTML = samples.map(sample =>
-        '<div class="ww-rec-line"><span class="' + (sample.status === "ok" ? "" : "ww-need") + '">' +
-        "录音 " + wwEsc(sample.n) + (sample.status === "ok" ? "" :
-          sample.status === "short" || sample.status === "too_short" || sample.status === "incomplete"
-            ? " · 云端识别不完整" : " · 缺少云端拼音") +
-        '</span><div class="ww-rec-line-acts"><button class="mini-btn" type="button" data-act="play" data-n="' + wwEsc(sample.n) + '">回放</button>' +
-        '<button class="mini-btn" type="button" data-act="rerec" data-n="' + wwEsc(sample.n) + '">重录</button>' +
-        (word.reccount > wwMinRecordings
-          ? '<button class="mini-btn" type="button" data-act="delete-recording" data-n="' + wwEsc(sample.n) + '">删除</button>'
-          : '') + '</div></div>'
-      ).join("");
-    }
-    const busy = wwBusy() || wwPlaying;
-    wwWordLink.disabled = wwSavingLink;
-    wwWordDialog.querySelector('[data-act="rec"]').disabled = busy || word.reccount >= wwMaxRecordings;
-    const retrain = wwWordDialog.querySelector('[data-act="retrain"]');
-    retrain.hidden = word.reccount < wwMinRecordings;
-    retrain.disabled = busy;
-    wwWordDialog.querySelector('[data-act="test"]').disabled = busy || !wwQualified(word);
-    wwRecordList.querySelectorAll("button").forEach(button => { button.disabled = busy; });
-  };
-  const wwRefreshControls = () => {
-    const state = wwData?.state;
-    const busy = wwBusy();
-    wwList.querySelectorAll('[data-act="del"], [data-act="enable"]').forEach(button => { button.disabled = busy; });
-    wwServiceState.textContent = busy ? (state?.status === "training" ? "正在训练…" : "录音中…")
-      : wwData?.dispatch_ready === false ? "本地唤醒暂不可用" : wwData?.service ? "监听中" : "监听未运行";
-    wwServiceBtn.hidden = !!wwData?.service;
-    wwRenderDetail();
-    if (busy && wwWordDialog.open && state?.word === wwName)
-      wwFeedback("wwWordFeedback", state.status === "training" ? "正在训练…" : "请在提示音后说出唤醒词");
-  };
-  const wwStopPoll = () => {
-    if (wwPollTimer) { poller.cancel(wwPollTimer); wwPollTimer = null; }
-  };
-  const wwStartPoll = () => {
-    if (wwPollTimer) return;
-    wwPollTimer = poller.every(async () => {
-      const j = await api("/api/wakeword/state");
-      if (!wwData || j.cancelled || j.ok === false || adminPage.hidden || document.hidden) return;
-      const wasTraining = wwData.state?.status === "training";
-      wwData.state = j;
-      wwRefreshControls();
-      if (j.status === "recording") return;
-      if (j.status === "training") { if (!wasTraining) wwLoad(); return; }
-      wwStopPoll();
-      if (j.status === "done" || j.status === "error") {
-        let message = j.detail || (j.status === "error" ? "录音失败，请重试" : "已保存");
-        let bad = j.status === "error";
-        if (j.test && message.startsWith("score=")) {
-          const score = Number(message.slice(6));
-          bad = !Number.isFinite(score) || score > Number(wwFind(j.word)?.th);
-          message = bad ? "录音匹配失败，请重录" : "录音匹配通过";
-        }
-        wwFeedback(wwWordDialog.open && j.word === wwName ? "wwWordFeedback" : "wwFeedback", message, bad);
-        wwLog([j.word, message].filter(Boolean).join(" · "));
-      }
-      await wwLoad();
-    }, 1600);
-  };
-  const wwRecord = async (name, test, n) => {
-    if (!wwData || wwBusy()) return;
-    wwRecordingRequest = true;
-    wwRefreshControls();
-    const body = { name, test: test ? "1" : "0" };
-    if (n) body.n = String(n);
-    try {
-      const j = await api("/api/wakeword/record", body);
-      if (!j.ok) { wwFeedback("wwWordFeedback", j.error || "录音启动失败", true); return; }
-      wwData.state = {status:"recording", word:name, test};
-      wwStartPoll();
-    } catch {
-      wwFeedback("wwWordFeedback", "连接失败，请重试", true);
-    } finally {
-      wwRecordingRequest = false;
-      wwRefreshControls();
-    }
-  };
-  const wwTrainSaved = async (word, sample) => {
-    if (wwBusy() || wwPlaying) return;
-    const deleting = sample !== undefined;
-    if (deleting && !confirm("删除「" + word.name + "」的录音 " + sample + "？")) return;
-    wwRecordingRequest = true;
-    wwRefreshControls();
-    const body = deleting ? {name:word.name, n:String(sample)} : {name:word.name};
-    try {
-      const j = await api(deleting ? "/api/wakeword/rec-del" : "/api/wakeword/retrain", body);
-      if (!j.ok) {
-        wwFeedback("wwWordFeedback", j.error || "操作失败", true);
-      } else if (j.pending && wwData) {
-        wwData.state = {status:"training", word:word.name};
-        wwStartPoll();
-      } else {
-        wwFeedback("wwWordFeedback", j.note || "已保存", !!j.note);
-      }
-    } catch {
-      wwFeedback("wwWordFeedback", "连接失败，请刷新录音列表。", true);
-    } finally {
-      wwRecordingRequest = false;
-      wwRefreshControls();
-      await wwLoad();
-    }
-  };
-  wwList.addEventListener("click", async (event) => {
-    const button = event.target.closest("button[data-act]");
-    const word = wwFind(button?.closest("[data-word]")?.dataset.word);
-    if (!button || !word) return;
-    const action = button.dataset.act;
-    if (action !== "open" && (wwBusy() || wwPlaying)) return;
-    if (action === "open") {
-      wwName = word.name;
-      const failure = wwData?.state;
-      const detail = failure?.status === "error" && failure.word === word.name ? failure.detail : "";
-      const hint = word.conflict ? "请用平时的语速重录，再测试。" :
-        word.reccount < wwMinRecordings ? "安静时说一遍，录 3–5 条。" :
-        wwQualified(word) && wwData.dispatch_ready === false ? "可测试录音匹配。实际唤醒暂不可用。" : "";
-      wwFeedback("wwWordFeedback", detail || hint, !!detail || !!word.conflict);
-      wwWordDialog.showModal();
-      wwRefreshControls();
-      return;
-    }
-    if (action === "enable" && !word.enabled && !wwQualified(word)) {
-      const message = word.reccount < wwMinRecordings ? "请先录入至少 3 条。" :
-        wwWordStatus(word) === "待训练" ? "请打开「配置」并点「训练」。" : "请打开「配置」查看录音。";
-      wwFeedback("wwFeedback", message, true);
-      return;
-    }
-    if (action === "del" && !confirm("删除「" + word.name + "」及其全部录音？")) return;
-    const deleting = action === "del";
-    button.disabled = true;
-    try {
-      const j = await api(deleting ? "/api/wakeword/del" : "/api/wakeword/update",
-        deleting ? {name:word.name} : {name:word.name, enabled:word.enabled ? "0" : "1"});
-      wwFeedback("wwFeedback", j.ok ? (deleting ? "已删除「" + word.name + "」" : "") : (j.error || "保存失败"), !j.ok);
-    } catch {
-      wwFeedback("wwFeedback", "连接失败，请重试", true);
-    } finally {
-      button.disabled = false;
-      wwLoad();
-    }
-  });
-  wwWordDialog.addEventListener("click", async (event) => {
-    const button = event.target.closest("button[data-act]");
-    const word = wwFind(wwName);
-    if (!button || !word) return;
-    const name = wwName, action = button.dataset.act, n = button.dataset.n;
-    if (action === "retrain") return wwTrainSaved(word);
-    if (action === "delete-recording") {
-      if (word.reccount > wwMinRecordings && word.samples?.some(sample => String(sample.n) === n))
-        return wwTrainSaved(word, n);
-      return;
-    }
-    if (action !== "play") {
-      if (action === "rerec" && !confirm("覆盖录音 " + n + "？")) return;
-      wwRecord(name, action === "test", n);
-      return;
-    }
-    if (wwPlaying) return;
-    wwPlaying = true;
-    wwRefreshControls();
-    try {
-      const j = await api("/api/wakeword/play", {name, n}, 12000);
-      if (wwName === name) wwFeedback("wwWordFeedback", j.ok ? "" : (j.error || "回放失败"), !j.ok);
-    } catch {
-      if (wwName === name) wwFeedback("wwWordFeedback", "回放失败", true);
-    } finally {
-      wwPlaying = false;
-      wwRefreshControls();
-    }
-  });
-  wwWordLink.addEventListener("change", async () => {
-    const word = wwFind(wwName);
-    if (!word || wwSavingLink) return;
-    const link = wwWordLink.value;
-    wwSavingLink = true;
-    wwWordLink.disabled = true;
-    try {
-      const j = await api("/api/wakeword/update", {name:word.name, link});
-      if (j.ok) word.link = link;
-      if (wwName === word.name) wwFeedback("wwWordFeedback", j.ok ? "绑定已保存" : (j.error || "绑定失败"), !j.ok);
-    } catch {
-      if (wwName === word.name) wwFeedback("wwWordFeedback", "绑定失败", true);
-    } finally {
-      wwSavingLink = false;
-      wwRender();
-      wwRefreshControls();
-      wwLoad();
-    }
-  });
-  wwAddBtn.addEventListener("click", async () => {
-    if (wwAddBtn.disabled) return;
-    const name = wwNameInput.value.trim();
-    if (!/^[\u4e00-\u9fff]{3,4}$/.test(name)) {
-      wwFeedback("wwFeedback", "请输入 3–4 个汉字。", true);
-      wwNameInput.focus();
-      return;
-    }
-    wwAddBtn.disabled = true;
-    try {
-      const check = await api("/api/wakeword/pinyin-check", {name});
-      if (!check.ok) { wwFeedback("wwFeedback", check.error || "读音检查失败", true); return; }
-      const similar = (check.hits || []).filter(hit => hit.score >= .6).map(hit => hit.name);
-      if (check.warn && !confirm("与「" + similar.join("、") + "」读音相近，仍要添加？")) return;
-      const j = await api("/api/wakeword/add", {name});
-      if (!j.ok) { wwFeedback("wwFeedback", j.error || "添加失败", true); return; }
-      wwNameInput.value = "";
-      wwFeedback("wwFeedback", "已添加「" + name + "」");
-      if (wwLoadingPromise) await wwLoadingPromise;
-      await wwLoad();
-      const row = [...wwList.querySelectorAll("[data-word]")].find(element => element.dataset.word === name);
-      if (row) {
-        wwFeedback("wwFeedback", "");
-        row.querySelector('[data-act="open"]').click();
-      } else {
-        wwFeedback("wwFeedback", "已添加「" + name + "」，请刷新列表。");
-      }
-    } catch {
-      wwFeedback("wwFeedback", "添加失败，请重试", true);
-    } finally {
-      wwAddBtn.disabled = false;
-    }
-  });
-  wwNameInput.addEventListener("keydown", e => {
-    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.repeat) return;
-    e.preventDefault();
-    wwAddBtn.click();
-  });
-  wwServiceBtn.addEventListener("click", async () => {
-    wwServiceBtn.disabled = true;
-    try {
-      const j = await api("/api/wakeword/service", {action:"start"});
-      wwFeedback("wwFeedback", j.ok ? "正在启动监听…" : (j.error || "启动失败"), !j.ok);
-      wwSchedule(2000);
-    } catch {
-      wwFeedback("wwFeedback", "启动失败", true);
-    } finally {
-      wwServiceBtn.disabled = false;
-    }
-  });
-  const wwToggle = async (input, path, body) => {
-    const value = input.checked;
+  wwOfficialChk.addEventListener("change", async () => {
+    if (wwOfficialChk.disabled) return;
+    const input = wwOfficialChk, on = Number(input.checked);
+    const feedback = "wwOfficialToggleFeedback";
     input.disabled = true;
+    wwFeedback(feedback, "");
     try {
-      const j = await api(path, body);
-      if (!j.ok) {
-        input.checked = !value;
-        wwFeedback("wwFeedback", j.error || "设置未保存", true);
-      } else {
-        wwFeedback("wwFeedback", "");
-      }
-    } catch {
-      input.checked = !value;
-      wwFeedback("wwFeedback", "设置未保存", true);
+      const result = await api("/api/wakeword/official", {on});
+      if (!result?.ok || (result.on !== 0 && result.on !== 1))
+        throw new Error(result?.error || "设置未保存");
+      input.checked = result.on === 1;
+    } catch (error) {
+      input.checked = !on;
+      wwFeedback(feedback, error.message || "设置未保存", true);
     } finally {
+      // A read started before this save can still contain the old value.
+      wwLoadingPromise = null;
+      cancelRead("/api/wakeword");
       input.disabled = false;
+      wwLoad();
     }
-  };
-  wwOfficialChk.addEventListener("change", () => wwToggle(wwOfficialChk, "/api/wakeword/official", {on:wwOfficialChk.checked ? 1 : 0}));
-  wwCloudChk.addEventListener("change", () => {
-    const on = wwCloudChk.checked;
-    if (on && !confirm("开启后，难以区分的唤醒录音会送至小米云端核对。确定开启？")) {
-      wwCloudChk.checked = false;
-      return;
-    }
-    wwToggle(wwCloudChk, "/api/wakeword/cloud-verify", {on:on ? "1" : "0", confirm:on ? "1" : "0"});
   });
   const wwPaintBinding = () => {
     const current = wwData?.official_bind || "";
     wwBindButton.dataset.bound = String(!!current);
-    $("wwOfficialBindMeta").textContent = current;
-    $("wwOfficialBindMeta").hidden = !current;
+    const binding = $("wwOfficialBindMeta");
+    binding.textContent = current || "连接官方";
+    binding.hidden = false;
     if (!wwBindSel.disabled) wwOptions(wwBindSel, wwData?.bindable, current, "不绑定");
   };
   wwBindButton.addEventListener("click", () => {
     wwPaintBinding();
     wwFeedback("wwOfficialFeedback", "");
     wwBindDialog.showModal();
+    if (!wwData) wwLoad();
   });
   wwBindSel.addEventListener("change", async () => {
     if (!wwData) return;
@@ -2937,6 +3218,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     } catch {
       wwFeedback("wwOfficialFeedback", "绑定失败", true);
     } finally {
+      wwLoadingPromise = null;
+      cancelRead("/api/wakeword");
       wwBindSel.disabled = false;
       wwPaintBinding();
       wwLoad();
@@ -2946,183 +3229,278 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     if (wwTimer) poller.cancel(wwTimer);
     wwTimer = poller.after(wwLoad, delay || (wwData ? 20000 : 5000));
   };
+  const owwPanel = $("owwPanel"), owwWords = $("owwWords");
+  const owwConfig = $("owwConfig"), owwTarget = $("owwTarget"), owwThreshold = $("owwThreshold");
+  const owwDefault = $("owwDefault"), owwDemo = $("owwDemo"), owwExamples = {"nihao_xiaozhi":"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","nihao_guanjia":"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"};
+  const owwNear = $("owwNear"), owwNearRow = $("owwNearRow");
+  const owwFields = [owwTarget, owwThreshold, owwDefault, owwNear];
+  const owwDestinations = new Map();
+  let owwSaving = false, owwDisplay = "", owwData = null, owwEditing = "";
+  const owwWord = () => owwData?.words?.find(word => word.id === owwEditing);
+  const owwDefaultTargets = [["disabled", "禁止唤醒"], ["official", "小米官方"]];
+  const owwTargetLabel = (target, scripts) => {
+    const preset = owwDefaultTargets.find(([value]) => value === target);
+    if (preset) return preset[1];
+    if (!target?.startsWith("script:")) return "禁止唤醒";
+    const name = target.slice(7);
+    return scripts?.includes(name) ? name : name + "（不可用）";
+  };
+  const owwFillConfig = () => {
+    const word = owwWord();
+    if (!word) return;
+    const targets = [...owwDefaultTargets];
+    for (const name of owwData.scripts || []) targets.push(["script:" + name, name]);
+    if (!targets.some(([value]) => value === word.target))
+      targets.push([word.target, owwTargetLabel(word.target, owwData.scripts)]);
+    owwTarget.replaceChildren(...targets.map(([value, label]) => new Option(label, value)));
+    owwTarget.value = word.target;
+    owwThreshold.value = (Number(word.threshold || 36) / 100).toFixed(2);
+    owwNearRow.hidden = typeof word.near !== "boolean";
+    const near = word.near === true;
+    owwNear.setAttribute("aria-checked", String(near));
+    $("owwNearState").textContent = near ? "已开启" : "已关闭";
+  };
+  const owwOpenConfig = id => {
+    owwEditing = id;
+    const word = owwWord();
+    if (!word || owwConfig.open) return;
+    $("owwConfigTitle").textContent = word.label + " · 配置";
+    wwFeedback("owwConfigFeedback", "");
+    owwFillConfig();
+    owwDemo.hidden = !owwExamples[id];
+    if (!owwDemo.hidden) owwDemo.src = "data:audio/mpeg;base64," + owwExamples[id];
+    owwConfig.showModal();
+  };
+  owwConfig.addEventListener("close", () => {
+    owwEditing = "";
+    owwDemo.pause();
+    owwDemo.removeAttribute("src");
+    owwDemo.load();
+  });
+  const owwSave = async update => {
+    const word = owwWord();
+    if (!word || owwSaving) return;
+    const editing = owwEditing;
+    owwSaving = true;
+    for (const field of owwFields) field.disabled = true;
+    wwFeedback("owwConfigFeedback", "正在保存…");
+    try {
+      const next = await api("/api/wakeword/openwakeword", {word:word.id, ...update});
+      if (!next?.ok || !next.openwakeword) throw new Error(next?.error || "保存失败");
+      wwLoadingPromise = null;
+      cancelRead("/api/wakeword");
+      owwRender(next);
+      if (owwEditing === editing) wwFeedback("owwConfigFeedback", "已保存");
+    } catch (error) {
+      if (owwEditing === editing) wwFeedback("owwConfigFeedback", error.message || "保存失败", true);
+    } finally {
+      owwSaving = false;
+      for (const field of owwFields) field.disabled = false;
+      owwFillConfig();
+    }
+  };
+  owwTarget.addEventListener("change", () => owwSave({target:owwTarget.value}));
+  owwNear.addEventListener("click", () => owwSave({near:owwWord()?.near ? 0 : 1}));
+  owwThreshold.addEventListener("change", () => {
+    if (!owwThreshold.value || !owwThreshold.checkValidity()) {
+      wwFeedback("owwConfigFeedback", "阈值请输入 0.01 到 0.99，精确到两位小数。", true);
+      owwFillConfig();
+      return;
+    }
+    const value = Math.round(owwThreshold.valueAsNumber * 100);
+    if (value !== owwWord()?.threshold) owwSave({threshold:value});
+  });
+  owwDefault.addEventListener("click", () => {
+    if (owwWord()?.threshold !== 46) owwSave({threshold:46});
+  });
+  const owwLogDialog = $("owwLog"), owwLogList = $("owwLogList");
+  const owwLogRefresh = $("owwLogRefresh"), owwLogAudio = $("owwLogAudio");
+  let owwLogRequest, owwAudioRequest, owwAudioURL = "";
+  const owwStopReplay = () => {
+    owwAudioRequest?.abort();
+    owwAudioRequest = null;
+    owwLogAudio.pause();
+    owwLogAudio.hidden = true;
+    owwLogAudio.removeAttribute("src");
+    owwLogAudio.load();
+    if (owwAudioURL) URL.revokeObjectURL(owwAudioURL);
+    owwAudioURL = "";
+  };
+  const owwReplay = async (event, row) => {
+    owwStopReplay();
+    const request = new AbortController();
+    owwAudioRequest = request;
+    wwFeedback("owwLogStatus", "正在加载录音…");
+    try {
+      const response = await fetch("/api/wakeword/log/audio?id=" + event.id, {
+        cache: "no-store", credentials: "same-origin", signal: request.signal,
+      });
+      if (response.status === 401) { showLoginPage(); return; }
+      if (!response.ok) throw new Error("录音不可用，请刷新日志。");
+      const data = await response.blob();
+      if (!owwLogDialog.open || request.signal.aborted) return;
+      owwAudioURL = URL.createObjectURL(data);
+      owwLogAudio.src = owwAudioURL;
+      row.append(owwLogAudio);
+      owwLogAudio.hidden = false;
+      wwFeedback("owwLogStatus", "");
+      // Some browsers require an additional tap after the network request.
+      owwLogAudio.play().catch(() => {});
+    } catch (error) {
+      if (owwLogDialog.open && !request.signal.aborted)
+        wwFeedback("owwLogStatus", error.message || "录音加载失败", true);
+    } finally {
+      if (owwAudioRequest === request) owwAudioRequest = null;
+    }
+  };
+  const owwMissReasons = new Map([
+    ["below_threshold", "低于阈值"],
+    ["confirmation", "连续确认不足"],
+    ["competing", "多个词同时得分"],
+    ["phrase", "整句校验未过"],
+    ["capture", "采集配对或会话校验未过"],
+  ]);
+  const owwScoreText = (event) => {
+    if (typeof event.score !== "number" || typeof event.threshold !== "number") return "得分和阈值未提供";
+    const reason = event.matched ? "" : owwMissReasons.get(event.reason);
+    return (event.matched ? "已触发" : "未唤醒") + " · 得分 " + event.score.toFixed(3) +
+      " · 当时阈值 " + event.threshold.toFixed(2) + (reason ? " · " + reason : "");
+  };
+  const owwLoadLog = async () => {
+    owwStopReplay();
+    owwLogRequest?.abort();
+    const request = new AbortController();
+    owwLogRequest = request;
+    owwLogRefresh.disabled = true;
+    wwFeedback("owwLogStatus", "正在读取唤醒日志…");
+    try {
+      const response = await api("/api/wakeword/log", undefined, 8000, undefined, request.signal);
+      if (!owwLogDialog.open || request.signal.aborted || response?.cancelled) return;
+      if (!response?.ok || !Array.isArray(response.events)) {
+        wwFeedback("owwLogStatus", response?.error || "唤醒日志读取失败", true);
+        return;
+      }
+      const events = response.events.slice(0, 20);
+      owwLogList.replaceChildren();
+      for (const event of events) {
+        const row = document.createElement("li");
+        row.className = "oww-log-row";
+        const details = document.createElement("div");
+        const word = document.createElement("strong");
+        word.textContent = event.word;
+        const time = document.createElement("time");
+        time.textContent = event.time;
+        time.dateTime = String(event.time || "").replace(" ", "T");
+        details.append(word, time);
+        const summary = document.createElement("span");
+        summary.className = "oww-log-score" + (event.matched === false ? " missed" : "");
+        summary.textContent = owwScoreText(event);
+        details.append(summary);
+        if (Array.isArray(event.alternatives)) {
+          for (const candidate of event.alternatives) {
+            const assessment = document.createElement("span");
+            assessment.className = "oww-log-score missed";
+            assessment.textContent = candidate.word + " · " + owwScoreText(candidate);
+            details.append(assessment);
+          }
+        }
+        row.append(details);
+        if (event.recording && Number.isSafeInteger(event.id) && event.id > 0) {
+          const replay = document.createElement("button");
+          replay.type = "button";
+          replay.className = "mini-btn";
+          replay.textContent = "回放";
+          replay.setAttribute("aria-label", "回放 " + event.word + " " + event.time);
+          replay.addEventListener("click", () => owwReplay(event, row));
+          row.append(replay);
+        } else {
+          const unavailable = document.createElement("span");
+          unavailable.className = "file-name";
+          unavailable.textContent = "暂无录音";
+          row.append(unavailable);
+        }
+        owwLogList.append(row);
+      }
+      wwFeedback("owwLogStatus", events.length ? "最近 " + events.length + " 条" : "暂无唤醒记录");
+    } finally {
+      if (owwLogRequest === request) {
+        owwLogRequest = null;
+        owwLogRefresh.disabled = false;
+      }
+    }
+  };
+  $("owwLogButton").addEventListener("click", () => {
+    owwLogDialog.showModal();
+    owwLoadLog();
+  });
+  owwLogRefresh.addEventListener("click", owwLoadLog);
+  owwLogDialog.addEventListener("close", () => {
+    owwLogRequest?.abort();
+    cancelRead("/api/wakeword/log");
+    owwStopReplay();
+    owwLogList.replaceChildren();
+  });
+  const owwRender = data => {
+    owwData = data;
+    owwPanel.hidden = false;
+    const words = data.words || [];
+    const snapshot = JSON.stringify(words.map(word => [word.id, word.label]));
+    if (snapshot !== owwDisplay) {
+      owwDisplay = snapshot;
+      owwWords.replaceChildren();
+      owwDestinations.clear();
+      for (const word of words) {
+        const row = document.createElement("div");
+        row.className = "app-row";
+        const identity = document.createElement("div");
+        identity.className = "app-id";
+        const title = document.createElement("div");
+        title.className = "app-name";
+        title.textContent = word.label;
+        const destination = document.createElement("div");
+        destination.className = "app-meta";
+        owwDestinations.set(word.id, destination);
+        identity.append(title, destination);
+        const configure = document.createElement("button");
+        configure.type = "button";
+        configure.className = "mini-btn";
+        configure.textContent = "配置";
+        configure.setAttribute("aria-label", "配置" + word.label);
+        configure.addEventListener("click", () => owwOpenConfig(word.id));
+        row.append(identity, configure);
+        owwWords.append(row);
+      }
+    }
+    for (const word of words) {
+      const destination = owwDestinations.get(word.id);
+      const label = owwTargetLabel(word.target, data.scripts);
+      if (destination.textContent !== label) destination.textContent = label;
+    }
+  };
   const wwLoad = async () => {
-    if (adminPage.hidden || document.hidden) return;
+    if (document.hidden || adminPage.hidden) return;
     if (wwLoadingPromise) return wwLoadingPromise;
     const request = api("/api/wakeword", undefined, 10000).catch(() => null);
     wwLoadingPromise = request;
-    const j = await request;
-    wwLoadingPromise = null;
-    if (adminPage.hidden || document.hidden || j?.cancelled) return;
-    if (j?.ok) {
-      const changed = j.dispatch_ready !== wwData?.dispatch_ready ||
-        JSON.stringify(j.words) !== JSON.stringify(wwData?.words);
-      // Only the dedicated state poll can finish a recording already in flight.
-      if (wwPollTimer && !["recording", "training"].includes(j.state?.status)) j.state = wwData?.state;
-      wwData = j;
-      if (changed) wwRender();
-      if (!wwOfficialChk.disabled) wwOfficialChk.checked = !!j.official;
-      if (!wwCloudChk.disabled) wwCloudChk.checked = !!j.cloud_verify;
-      wwPaintBinding();
-      wwRefreshControls();
-      if (wwBusy()) wwStartPoll();
-    } else {
-      wwServiceState.textContent = "加载失败";
-      if (!wwData) wwRender();
-    }
-    wwSchedule();
-  };
-  const wwAdvancedVisible = () => wwAdvanced.open && !adminPage.hidden && !document.hidden;
-  wwAdvanced.addEventListener("close", () => { if (!wwAdvanced.open) p05Stop(); });
-  $("wwAdvancedBtn").addEventListener("click", () => {
-    if (wwAdvanced.open) return;
-    $("wwDiagnostics").open = true;
-    $("p05Message").textContent = "";
-    wwAdvanced.showModal();
-    p05Start();
-  });
-
-  /* P0.5 wake-crosstalk BEGIN */
-  const p05List = $("p05List");
-  const p05Details = $("wwDiagnostics"), p05Capacity = $("p05Capacity");
-  const p05Path = "/api/wakeword/forensics";
-  const p05DetectionsPath = "/api/wakeword/diagnostics";
-  let p05Timer = null, p05Generation = 0, p05Busy = false;
-  const p05Rows = new Map();
-  const p05Visible = () => wwAdvancedVisible() && p05Details.open;
-  const p05CancelReads = () => {
-    ++p05Generation;
-    cancelRead(p05Path);
-    cancelRead(p05DetectionsPath);
-  };
-  const p05Stop = () => {
-    if (p05Timer !== null) poller.cancel(p05Timer);
-    p05Timer = null;
-    p05CancelReads();
-  };
-  const p05DetectionLabels = {dispatch:"检测命中", near_miss:"声学候选 · 未唤醒", ambiguous:"难以区分",
-    reassign:"改判记录", weak:"音量偏低", discard:"已排除 · 未唤醒", unpaired:"采集未确认 · 未唤醒"};
-  const p05CloudLabels = {match:"云端核对通过", reassign:"云端核对通过 · 改判", discard:"云端核对未通过",
-    fallback:"云端未确认", timeout:"云端核对超时", unavailable:"云端核对未返回", cancelled:"云端核对已取消"};
-  const p05CloudPassed = cloud => cloud?.sent === true && (cloud.verdict === "match" || cloud.verdict === "reassign");
-  const p05RenderEvents = (events, enabled) => {
-    const current = new Set(events.map(ev => ev.id));
-    for (const [id, row] of p05Rows) {
-      if (!current.has(id)) { row.remove(); p05Rows.delete(id); }
-    }
-    if (!events.length) {
-      const empty = enabled ? "暂无取证记录。" : "取证已关闭。";
-      if (p05List.textContent !== empty) p05List.innerHTML = '<div class="empty-note">' + empty + '</div>';
-      return;
-    }
-    if (!p05Rows.size) p05List.textContent = "";
-    let position = p05List.firstElementChild;
-    for (const ev of events) {
-      let row = p05Rows.get(ev.id);
-      if (!row) {
-        row = document.createElement("div");
-        row.className = "ww-diagnostic-entry";
-        row.dataset.id = ev.id;
-        row.innerHTML = '<div class="ww-advanced-heading"><strong></strong><time></time></div>' +
-          '<p class="ww-diagnostic-cloud" hidden></p>' +
-          '<details><summary>评分与录音</summary><div data-words></div><pre></pre>' +
-          '<audio controls preload="none" hidden></audio></details>';
-        p05Rows.set(ev.id, row);
-      }
-      const json = JSON.stringify(ev, null, 2), detail = row.querySelector("pre");
-      if (detail.textContent !== json) {
-        const title = row.querySelector("strong");
-        const label = Object.hasOwn(p05DetectionLabels, ev.result) ? p05DetectionLabels[ev.result] : "检测记录";
-        title.textContent = label + (ev.dispatched ? " · 候选词 " + ev.dispatched : "");
-        title.classList.toggle("p05-bad", ev.result === "discard" || ev.result === "ambiguous");
-        const cloud = row.querySelector(".ww-diagnostic-cloud");
-        cloud.textContent = ev.cloud?.sent === true && Object.hasOwn(p05CloudLabels, ev.cloud.verdict) ?
-          p05CloudLabels[ev.cloud.verdict] : "";
-        cloud.dataset.confirmed = String(p05CloudPassed(ev.cloud));
-        cloud.hidden = !cloud.textContent;
-        row.querySelector("time").textContent = new Date(ev.wall * 1000).toLocaleString();
-        row.querySelector("[data-words]").textContent = (ev.words || []).map(w => w.label + " " + Number(w.ratio).toFixed(3)).join(" · ");
-        const audio = row.querySelector("audio");
-        audio.hidden = !ev.audio;
-        if (ev.audio && !audio.hasAttribute("src")) audio.src = p05Path + "/audio?id=" + encodeURIComponent(ev.id);
-        else if (!ev.audio && audio.hasAttribute("src")) { audio.removeAttribute("src"); audio.load(); }
-        detail.textContent = json;
-      }
-      if (row !== position) p05List.insertBefore(row, position);
-      position = row.nextElementSibling;
-    }
-  };
-  const p05Load = async () => {
-    if (!p05Visible() || p05Busy) return;
-    const generation = p05Generation;
-    const j = await api(p05Path, undefined, 8000).catch(() => null);
-    if (generation !== p05Generation || !p05Visible() || j?.cancelled) return;
-    if (!j?.ok || !Array.isArray(j.events)) { p05Capacity.textContent = "暂时读不到取证记录，稍后重试。"; return; }
-    const events = j.events.filter(ev => typeof ev?.id === "string" && ev.id)
-      .sort((a, b) => b.wall - a.wall || b.id.localeCompare(a.id, undefined, {numeric:true}));
-    p05Capacity.textContent = Number.isSafeInteger(j.count) ? "已存 " + j.count + "/" + j.keep + " 条" +
-      (j.dropped ? " · 已丢弃 " + j.dropped + " 条" : "") : "";
-    p05RenderEvents(events, !!j.enabled);
-  };
-  const p05Outcomes = {detected:"检测命中", blocked:"已拦截", queued:"已提交唤醒"};
-  const p05Reasons = {capture:"采集未确认", session:"已有对话", official:"官方小爱处理中",
-    preview:"正在回放录音", window:"时间校验未通过", target:"派发目标不可用"};
-  const p05RecentLoad = async () => {
-    if (!p05Visible()) return;
-    const generation = p05Generation;
-    const response = await api(p05DetectionsPath, undefined, 8000).catch(() => null);
-    if (generation !== p05Generation || !p05Visible() || !response?.ok || !Array.isArray(response.events)) return;
-    const list = $("wwRecentDetectionList");
-    const next = response.events.filter(ev => typeof ev?.time === "string" && typeof ev.word === "string" &&
-      ev.word && Object.hasOwn(p05Outcomes, ev.outcome)).map(ev => {
-      const reason = Object.hasOwn(p05Reasons, ev.reason) ? " · " + p05Reasons[ev.reason] : "";
-      return ev.time.slice(5) + "  " + ev.word + " · " + p05Outcomes[ev.outcome] + reason +
-        (ev.cloud_confirmed === true ? " · 云端核对通过" : "");
-    }).join("\n") || "暂无检测记录";
-    if (next !== list.textContent) list.textContent = next;
-    $("wwRecentDetections").hidden = false;
-  };
-  const p05Poll = () => Promise.all([p05Load(), p05RecentLoad()]);
-  const p05Refresh = () => p05Poll();
-  const p05Start = () => {
-    if (!p05Visible()) return;
-    if (p05Timer === null) p05Timer = poller.every(p05Poll, 4000);
-    return p05Refresh();
-  };
-  p05Details.addEventListener("toggle", () => {
-    if (p05Details.open) return p05Start();
-    p05Stop();
-  });
-  const p05Mutate = async (path, body) => {
-    if (p05Busy) return null;
-    p05Busy = true;
-    p05CancelReads();
-    try { return await api(p05Path + path, body); }
-    finally { p05Busy = false; }
-  };
-  $("p05Refresh").addEventListener("click", p05Refresh);
-  $("p05Clear").addEventListener("click", async () => {
-    if (p05Busy || !confirm("清空诊断记录？")) return;
-    const button = $("p05Clear");
-    const message = $("p05Message");
-    button.disabled = true;
-    message.textContent = "";
     try {
-      const result = await p05Mutate("/clear", {});
-      if (result?.ok) {
-        message.textContent = "诊断记录已清空";
-        await p05Refresh();
+      const data = await request;
+      if (request !== wwLoadingPromise || adminPage.hidden) return;
+      if (data?.ok && data.openwakeword) {
+        wwData = data;
+        wwPaintOfficial(data);
+        wwPaintBinding();
+        if (!owwSaving) owwRender(data);
+        wwSchedule(data.ready ? 20000 : 2000);
       } else {
-        message.textContent = result?.error || "清空失败，请重试";
+        wwSchedule(2000);
       }
     } catch {
-      message.textContent = "清空失败，请重试";
+      if (request !== wwLoadingPromise || adminPage.hidden) return;
+      wwSchedule(2000);
     } finally {
-      button.disabled = false;
+      if (wwLoadingPromise === request) wwLoadingPromise = null;
     }
-  });
-  /* P0.5 wake-crosstalk END */
-
+  };
   const showAdminPage = () => {
     loginPage.hidden = true;
     adminPage.hidden = false;
@@ -3135,11 +3513,10 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     wwLoad(); // 唤醒技能面板加载
   };
   const showLoginPage = () => {
+    if (owwLogDialog.open) owwLogDialog.close();
     closeExtension();
-    if (wwWordDialog.open) wwWordDialog.close();
+    if (owwConfig.open) owwConfig.close();
     if (wwBindDialog.open) wwBindDialog.close();
-    if (wwAdvanced.open) wwAdvanced.close();
-    p05Stop();
     /* 会话失效（升级后重启等）：升级弹窗是 body 级兄弟元素，不随 adminPage
        隐藏，须一并关闭，否则会盖住登录框（2026-11-03 用户报障）。 */
     const upModal = $("upgradeModal");
@@ -3152,8 +3529,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     stopConsolePoll();
     stopLogPoll();
     stopSystemStats();
-    wwStopPoll();
     wwTimer = null;
+    wwLoadingPromise = null;
     storageRequest = null;
     logModal.hidden = true;
     passwordInput.value = "";
@@ -3172,18 +3549,17 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     stopSystemStats();
     storageRequest = null;
   };
+  const resumePage = () => {
+    if (adminPage.hidden || document.hidden) return;
+    poller.enable(true); poller.resume(); startSystemStats(); wwSchedule(1000);
+    if (!extensionModal.hidden && extensionRunning) extensionTick();
+  };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { pausePage(); return; }
-    if (adminPage.hidden) return;
-    poller.enable(true); poller.resume();
-    startSystemStats(); wwSchedule(1000);
+    if (document.hidden) pausePage();
+    else resumePage();
   });
   window.addEventListener("pagehide", pausePage);
-  window.addEventListener("pageshow", () => {
-    if (!adminPage.hidden && !document.hidden) {
-      poller.enable(true); poller.resume(); startSystemStats(); wwSchedule(1000);
-    }
-  });
+  window.addEventListener("pageshow", resumePage);
 
   let lastFocusedElement = null;
   const clearPasswordDialog = () => {
@@ -3447,10 +3823,13 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   const status = el('upgradeStatus'), progress = el('upgradeProgress');
   const slotInfo = el('upgradeSlotInfo'), wipeBox = el('upgradeWipe');
   const errorLog = el('upgradeLog'), logText = el('upgradeLogText');
+  const copyStatus = el('upgradeLogCopyStatus'), latestError = el('upgradeLogLatest');
   let active = null;        /* 上传中的 XHR */
+  let fileCheck = null;
   let statusTimer = null;   /* 安装状态轮询（worker 生命周期内持续，可关弹窗） */
   let versionTimer = null;  /* 重启后新版本生效确认 */
   let lostTries = 0;
+  let device = {}, lastSnapshot = '';
   const hasAttempt = id => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id);
   const hasBootId = id => typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
   function expectedBoot(version, slot, priorBoot) {
@@ -3470,25 +3849,121 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     rebooting: '正在重启…'
   };
   /* Keep diagnostics across refresh in this tab, without writing speaker DATA. */
-  const logKey = 'lx06-upgrade-errors';
-  let errors = [];
-  try { errors = (sessionStorage.getItem(logKey) || '').split('\n').filter(Boolean).slice(-16); } catch (_) {}
+  const logKey = 'lx06-upgrade-diagnostics-v2';
+  const pendingKey = 'lx06-upgrade-pending-v2';
+  const latestErrorKey = 'lx06-upgrade-last-error-v1';
+  const failureKeysKey = 'lx06-upgrade-failure-keys-v1';
+  const logLimit = 32;
+  const field = value =>
+    (typeof value === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(value)) ||
+    (Number.isSafeInteger(value) && value >= 0) ? value : '-';
+  let entries = [], pendingUpgrade = null, latestFailure = '', failureKeys = [];
+  try {
+    entries = (sessionStorage.getItem(logKey) || '').split('\n')
+      .filter(line => /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ \| /.test(line) && line.length < 1024)
+      .slice(-logLimit);
+    latestFailure = (sessionStorage.getItem(latestErrorKey) || '').slice(0, 256);
+    const keys = JSON.parse(sessionStorage.getItem(failureKeysKey) || '[]');
+    if (Array.isArray(keys)) failureKeys = keys.filter(key => typeof key === 'string' && key.length < 320).slice(-logLimit);
+  } catch (_) {}
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(pendingKey) || 'null');
+    if (hasAttempt(saved?.attempt) && field(saved?.version) !== '-') pendingUpgrade = saved;
+  } catch (_) {}
+  function savePending(value) {
+    pendingUpgrade = value;
+    try { sessionStorage.setItem(pendingKey, value ? JSON.stringify(value) : ''); } catch (_) {}
+  }
   function renderErrorLog() {
-    errorLog.hidden = !errors.length;
-    logText.value = errors.length ? '时间（UTC） | 阶段 | 错误码 | 目标版本 | 目标启动槽\n' + errors.join('\n') : '';
+    errorLog.hidden = !entries.length;
+    logText.value = entries.length ? '时间（UTC） | 阶段 | 事件或错误码 | 目标版本 | 目标槽 | 诊断明细\n' + entries.join('\n') : '';
+    latestError.hidden = !latestFailure;
+    latestError.textContent = latestFailure;
   }
   renderErrorLog();
-  function logUpgradeError(phase, code, version, slot, ts) {
-    const field = value => typeof value === 'string' && /^[0-9a-z._-]{1,64}$/i.test(value) ? value : '-';
+  el('upgradeLogCopy').addEventListener('click', async () => {
+    if (!logText.value) return;
+    let copied = false;
+    if (globalThis.isSecureContext && navigator.clipboard?.writeText) {
+      try { await navigator.clipboard.writeText(logText.value); copied = true; } catch (_) {}
+    }
+    if (!copied) {
+      logText.focus();
+      logText.select();
+      try { copied = document.execCommand('copy'); } catch (_) {}
+    }
+    copyStatus.textContent = copied ? '已复制' : '日志已选中，请复制。';
+  });
+  el('upgradeLogDownload').addEventListener('click', () => {
+    if (!logText.value) return;
+    const content = latestFailure ? latestFailure + '\n\n' + logText.value : logText.value;
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', content, '\n'], {type:'text/plain;charset=utf-8'}));
+    link.href = url;
+    link.download = 'LX06-upgrade-diagnostics.txt';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  function logUpgrade(phase, code, version, slot, details = {}, ts, failure = false, key = '') {
     const time = new Date(Number.isSafeInteger(ts) && ts > 0 && ts <= 253402300799 ? ts * 1000 : Date.now());
-    const line = [time.toISOString().slice(0, 19) + 'Z', field(phase), field(code), field(version), field(slot)].join(' | ');
-    if (errors.includes(line)) return;
-    errors = [...errors.slice(-15), line];
+    const summary = Object.entries(details).map(([key, value]) => key + '=' + field(value)).join(' ');
+    const line = [time.toISOString().slice(0, 19) + 'Z', field(phase), field(code), field(version), field(slot), summary || '-'].join(' | ');
+    if (failure) errorLog.open = true;
+    if (key ? failureKeys.includes(key) : entries.includes(line)) return;
+    if (failure) {
+      latestFailure = '最近失败 ' + [
+        field(device.run_version) + ' → ' + field(version), field(phase), field(code), field(slot),
+        ...(field(details.HTTP) === '-' ? [] : ['HTTP=' + field(details.HTTP)])
+      ].join(' | ');
+      if (key) failureKeys = [...failureKeys.slice(1 - logLimit), key];
+    }
+    entries = [...entries.slice(1 - logLimit), line];
+    copyStatus.textContent = '';
     renderErrorLog();
-    try { sessionStorage.setItem(logKey, errors.join('\n')); } catch (_) {}
+    try {
+      sessionStorage.setItem(logKey, entries.join('\n'));
+      if (failure) {
+        sessionStorage.setItem(latestErrorKey, latestFailure);
+        sessionStorage.setItem(failureKeysKey, JSON.stringify(failureKeys));
+      }
+    } catch (_) {}
   }
-  function logWorkerFailure(ota) {
-    logUpgradeError(ota.phase || 'install', ota.error || 'unknown_error', ota.version, ota.target, ota.ts);
+  function logUpgradeError(phase, code, version, slot, details, ts, key) {
+    logUpgrade(phase, code, version, slot, details, ts, true, key);
+  }
+  function failureKey(ota) {
+    const identity = hasAttempt(ota.attempt) ? ota.attempt :
+      [hasBootId(device.boot_id) ? device.boot_id : '', field(ota.ts), field(ota.phase)].join('.');
+    return [identity, field(ota.version), field(ota.target), field(ota.error)].join('|');
+  }
+  function slotCapacityDetails(item) {
+    return {
+      内核字节: item.kernel_size, 内核槽字节: item.kernel_slot_bytes,
+      系统镜像字节: item.rootfs_size, 系统槽字节: item.rootfs_slot_bytes,
+      boot0字节: item.boot0_bytes, boot1字节: item.boot1_bytes,
+      机型号: item.board_id, MTD条目数: item.mtd_count, MTD错误号: item.mtd_errno
+    };
+  }
+  function logWorkerFailure(ota, target) {
+    logUpgradeError(ota.phase || 'install', ota.error || 'unknown_error', ota.version, ota.target || target, {
+      来源: 'device', 状态: ota.state, 原槽: ota.source, HTTP: ota.http_status,
+      可用内存KiB: ota.mem_available_kb, 所需内存KiB: ota.mem_required_kb,
+      ...slotCapacityDetails(ota)
+    }, ota.ts, failureKey({...ota, target:ota.target || target}));
+  }
+  function recordDevice(d, ota, relation) {
+    device = d;
+    if (ota.state === 'failed' && failureKeys.includes(failureKey(ota))) return;
+    const snapshot = [d.run_version, d.running_slot, d.boot, ota.state, ota.phase, relation].join('|');
+    if (snapshot === lastSnapshot) return;
+    lastSnapshot = snapshot;
+    logUpgrade(ota.phase || 'status', 'device_status', ota.version, ota.target, {
+      当前版本: d.run_version, 实际运行槽: d.running_slot, 启动配置槽: d.boot,
+      可用内存KiB: d.mem_available_kb, DATA剩余字节: d.data_free,
+      设备任务状态: ota.state, 任务关联: relation
+    });
   }
   function loadSlotInfo() {
     fetch('/api/upgrade/status', { cache: 'no-store' })
@@ -3496,7 +3971,25 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       .then(d => {
         if (!d || !d.ok) throw new Error('bad');
         const ota = d.ota || {};
+        device = d;
         slotInfo.textContent = '当前版本 ' + d.run_version;
+        if (active) recordDevice(d, ota, 'snapshot');
+        if (pendingUpgrade && !active && !statusTimer && !versionTimer) {
+          const { version, slot, priorBoot } = pendingUpgrade;
+          status.textContent = '正在恢复上次升级的结果…';
+          startStatusPolling(expectedBoot(version, slot, priorBoot), pendingUpgrade);
+          return;
+        }
+        const rejection = d.rejection;
+        if (!active && !statusTimer && !versionTimer && rejection?.state === 'failed' &&
+            (ota.state === 'idle' || (ota.state === 'failed' && rejection.ts > ota.ts))) {
+          recordDevice(d, rejection, 'last_preflight');
+          logWorkerFailure(rejection);
+          if (!status.textContent) status.textContent = '上次安装未开始：' + (uploadErrors.get(rejection.error) || rejection.error || '原因未知');
+          return;
+        }
+        if ((ota.state === 'running' || ota.state === 'failed') && !active && !statusTimer && !versionTimer)
+          recordDevice(d, ota, 'latest');
         if (ota.state === 'running' && !active && !statusTimer && !versionTimer)
           startStatusPolling(expectedBoot(ota.version, ota.target, d.boot_id));
         else if (ota.state === 'failed' && !active && !statusTimer && !versionTimer) {
@@ -3526,7 +4019,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     if (statusTimer) return;
     busy(true);
     lostTries = 0;
-    let ticks = 0, pending = false;
+    let ticks = 0, pending = false, lastQuery = 'pending';
     function confirmBoot() {
       stopStatusPolling();
       startVersionPolling(expected);
@@ -3534,8 +4027,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     const tick = () => {
       if (recovery && ++ticks > 200) {
         stopStatusPolling();
+        savePending(null);
         busy(false);
-        logUpgradeError('status', 'upgrade_outcome_unknown', recovery.version, expected?.slot);
+        logUpgradeError('status', 'upgrade_outcome_unknown', recovery.version, expected?.slot, {
+          最近状态查询: lastQuery, 当前版本: device.run_version, 实际运行槽: device.running_slot
+        });
         status.textContent = '仍未确认升级结果，请重新连接设备查看当前版本。';
         return;
       }
@@ -3549,12 +4045,24 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           const ota = d.ota || {};
           const wasLost = lostTries > 0;
           lostTries = 0;
+          lastQuery = 'ok';
+          const matches = worker => recovery?.attempt && worker?.attempt === recovery.attempt && worker.version === recovery.version;
+          recordDevice(d, ota, !recovery ? 'latest' : matches(ota) ? 'matched' : 'unmatched');
           if (recovery) {
             if (expected && hasBootId(d.boot_id) && d.boot_id !== expected.priorBoot) {
               confirmBoot();
               return;
             }
-            if (!recovery.attempt || ota.attempt !== recovery.attempt || ota.version !== recovery.version) return;
+            if (!matches(ota)) {
+              if (matches(d.rejection) && d.rejection.state === 'failed') {
+                stopStatusPolling();
+                savePending(null);
+                busy(false);
+                logWorkerFailure(d.rejection, expected?.slot);
+                status.textContent = uploadFailure(d.rejection.error, '升级未开始。');
+              }
+              return;
+            }
             expected = expected || expectedBoot(ota.version, ota.target, d.boot_id);
           }
           if (ota.state === 'running') {
@@ -3567,6 +4075,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
             confirmBoot();
           } else if (ota.state === 'failed') {
             stopStatusPolling();
+            savePending(null);
             busy(false);
             logWorkerFailure(ota);
             status.textContent = uploadFailure(ota.error, '升级失败。');
@@ -3583,6 +4092,11 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         })
         .catch(error => {
           if (statusTimer !== timer) return;
+          const failure = /^[1-5][0-9]{2}$/.test(error.message) ? 'http_' + error.message : 'status_unavailable';
+          if (lastQuery !== failure) {
+            lastQuery = failure;
+            logUpgrade('status', 'query_interrupted', recovery?.version || expected?.version, expected?.slot, { 原因: lastQuery });
+          }
           if (error.message === '401' && expected) {
             confirmBoot();
             return;
@@ -3601,8 +4115,9 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           } else if (lostTries > 130) {
             /* 快 40 + 慢 90 ≈ 快 2 分钟 + 慢 7.5 分钟 ≈ 共 9.5 分钟仍不可达 */
             stopStatusPolling();
+            savePending(null);
             busy(false);
-            logUpgradeError('status', 'device_unreachable', expected?.version, expected?.slot);
+            logUpgradeError('status', 'device_unreachable', expected?.version, expected?.slot, { 最近状态查询: lastQuery });
             status.textContent = '设备暂未恢复连接，请稍后刷新查看。';
           }
         })
@@ -3615,6 +4130,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     if (versionTimer) return;
     progress.hidden = true;
     if (!expected) {
+      savePending(null);
       busy(false);
       logUpgradeError('boot', 'boot_identity_unavailable');
       status.textContent = '升级已受理，启动结果未确认。';
@@ -3623,16 +4139,18 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     busy(true);
     status.textContent = note;
     let tries = 0;
-    let busyRequest = false, observed = '';
+    let busyRequest = false, observed = '', bootQuery = 'waiting', lastBoot = {};
     function end(message) {
       clearInterval(versionTimer); versionTimer = null;
+      savePending(null);
       busy(false);
       status.textContent = message;
     }
     versionTimer = setInterval(() => {
       tries++;
       if (tries > 120) {
-        if (!observed) logUpgradeError('boot', 'boot_confirmation_timeout', expected.version, expected.slot);
+        if (!observed) logUpgradeError('boot', 'boot_confirmation_timeout', expected.version, expected.slot,
+          { 最近启动查询: bootQuery, ...lastBoot });
         end(observed || '等待超时，升级结果未确认。');
         return;
       }
@@ -3641,18 +4159,23 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       const timer = versionTimer;
       pollUpgrade('/api/version')
         .then(d => {
-          if (versionTimer !== timer || !d || !d.ok || !hasBootId(d.boot_id) || d.boot_id === expected.priorBoot) return;
+          if (versionTimer !== timer) return;
+          const newBoot = d?.ok && hasBootId(d.boot_id) ? d.boot_id !== expected.priorBoot : null;
+          bootQuery = newBoot === null ? 'boot_identity_unavailable' : newBoot ? 'new_boot' : 'same_boot';
+          if (d?.ok) lastBoot = { 当前版本: d.version, 实际运行槽: d.running_slot, 版本来源: d.source };
+          if (!newBoot) return;
           if (d.source === 'image' && d.version === expected.version && d.running_slot === expected.slot) {
+            logUpgrade('boot', 'upgrade_confirmed', expected.version, expected.slot, lastBoot);
             end('升级完成，当前版本：' + d.version);
             loadSlotInfo();
             setTimeout(() => { if (!statusTimer && !versionTimer) close(); }, 2500);
           } else {
-            if (!observed) logUpgradeError('boot', 'boot_target_mismatch', expected.version, expected.slot);
+            if (!observed) logUpgradeError('boot', 'boot_target_mismatch', expected.version, expected.slot, lastBoot);
             observed = '设备已重启，目标固件启动未确认。';
             status.textContent = observed;
           }
         })
-        .catch(() => {})
+        .catch(() => { bootQuery = 'unreachable'; })
         .finally(() => { busyRequest = false; });
     }, 5000);
   }
@@ -3663,8 +4186,14 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       el('firmwareUpgradeButton').focus();
       return;
     }
+    if (fileCheck) {
+      fileCheck = null;
+      busy(false);
+    }
     active = null;
     if (previous) {
+      previous.logCancelled();
+      savePending(null);
       previous.abort();
       if (!statusTimer && !versionTimer) {
         busy(false);
@@ -3700,15 +4229,23 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     ['board_id_unavailable', '暂时无法读取设备信息，请稍后重试。'],
     ['boot_part_unavailable', '暂时无法读取启动槽，请稍后重试。'],
     ['boot_slot_unavailable', '无法识别启动槽。'],
+    ['mtd_layout_unavailable', '暂时无法读取闪存分区表，请稍后重试。'],
     ['slot_names_unavailable', '无法识别升级分区。'],
     ['target_slot_unavailable', '升级分区不可用。'],
     ['device_model_unsupported', '此设备不支持该升级。'],
     ['image_too_large_for_slot', '升级包超过设备分区容量。'],
+    ['boot_geometry_unexpected', '设备的启动分区布局与此升级方式不兼容。'],
+    ['kernel_too_large_for_slot', '升级包内核超过目标启动分区容量。'],
+    ['rootfs_too_large_for_slot', '升级包系统镜像超过目标系统分区容量。'],
     ['upgrade_in_progress', '设备正在升级。'],
     ['fork_failed', '未能启动安装，请稍后重试。'],
     ['receipt_invalid', '升级包校验已失效，请重新上传。'],
     ['receipt_unavailable', '无法完成升级校验，请稍后重试。'],
+    ['session_expired', '登录已失效，请重新登录。'],
+    ['package_integrity_failed', '升级包格式或 SHA-256 完整性校验失败，请核对文件。'],
     ['upload_changed', '升级包内容已变化，请重新选择文件。'],
+    ['upload_in_progress', '已有升级包正在上传。'],
+    ['upload_length_mismatch', '上传长度与请求不符。'],
     ['upload_cancelled', '连接已中断，设备未完成升级。'],
     ['upload_unavailable', '设备暂时无法接收升级包，请稍后重试。'],
     ['kernel_write_failed', '内核写入失败。'],
@@ -3722,35 +4259,93 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   function uploadFailure(error, fallback) {
     return uploadErrors.get(error) || (error ? '升级失败：' + error : fallback);
   }
-  function upload(install) {
-    if (active || statusTimer || versionTimer) return;
+  async function upload(install) {
+    if (active || fileCheck || statusTimer || versionTimer) return;
     const file = input.files[0];
     if (!file) { status.textContent = '请选择 .lx06ota 升级包。'; return; }
     if (file.size < 4096 + 192 || file.size > 4096 + 46 * 1024 * 1024) {
+      logUpgradeError('verify', 'invalid_package_size', undefined, undefined, { 包字节: file.size });
       status.textContent = '升级包长度不合法。'; return;
     }
     const wipe = install && wipeBox.checked;
-    sendUpload(file, install ? 'prepare' : 'check', wipe);
+    const check = {};
+    fileCheck = check;
+    busy(true);
+    status.textContent = '正在检查升级包…';
+    let packageVersion, failure;
+    try {
+      const header = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+      const prefix = String.fromCharCode(...header.subarray(0, 9));
+      if (header[0] === 0x50 && header[1] === 0x4b &&
+          ((header[2] === 3 && header[3] === 4) || (header[2] === 5 && header[3] === 6) ||
+           (header[2] === 7 && header[3] === 8))) {
+        failure = ['archive_selected', '请先解压 ZIP，再选择其中的 .lx06ota 固件文件。'];
+      } else if (prefix !== 'LX06OTA1\n') {
+        failure = ['invalid_package_header', '文件格式不正确，请选择 .lx06ota 固件文件。'];
+      } else {
+        const metadata = new TextDecoder().decode(header);
+        const end = metadata.indexOf('\n\n', 9);
+        if (end < 0) {
+          failure = ['invalid_package_header', '升级包头部不完整，请重新获取 .lx06ota 固件文件。'];
+        } else {
+          const match = metadata.slice(0, end).match(/^version=([A-Za-z0-9_.-]{1,64})$/m);
+          packageVersion = match?.[1];
+        }
+      }
+    } catch (_) {
+      failure = ['package_read_failed', '无法读取升级包，请重新选择文件。'];
+    }
+    if (fileCheck !== check) return;
+    fileCheck = null;
+    if (failure) {
+      logUpgradeError('verify', failure[0], undefined, undefined, { 包字节: file.size, 已上传字节: 0 });
+      busy(false);
+      status.textContent = failure[1];
+      return;
+    }
+    lastSnapshot = '';
+    logUpgrade('verify', 'upload_started', packageVersion, undefined, {
+      操作: install ? 'install' : 'verify_only', 包字节: file.size, 清空DATA: Number(wipe),
+      当前版本: device.run_version, 实际运行槽: device.running_slot, 启动配置槽: device.boot,
+      可用内存KiB: device.mem_available_kb, DATA剩余字节: device.data_free
+    });
+    sendUpload(file, install ? 'prepare' : 'check', wipe, undefined, packageVersion);
   }
-  function sendUpload(file, phase, wipe, verified) {
+  function sendUpload(file, phase, wipe, verified, packageVersion) {
     const writing = phase === 'install';
     const preparing = phase === 'prepare';
     const uploadLabel = writing ? '上传固件' : '上传校验';
     const request = new XMLHttpRequest(); active = request; busy(true);
+    const stage = writing ? 'install' : 'verify';
+    const target = verified?.source === 'boot0' ? 'boot1' : verified?.source === 'boot1' ? 'boot0' : '';
+    const started = Date.now();
+    let sent = 0;
+    const transfer = () => ({
+      HTTP: request.status, 已上传字节: sent, 包字节: file.size, 耗时毫秒: Math.max(0, Date.now() - started),
+      上传完成: Number(sent === file.size), 清空DATA: Number(wipe)
+    });
+    request.logCancelled = () => logUpgrade(stage, 'upload_cancelled_by_user', verified?.version || packageVersion, target, transfer());
     progress.hidden = false; progress.value = 0;
     status.textContent = '正在' + uploadLabel + '…';
     const finish = message => {
       if (active !== request) return;
+      savePending(null);
       active = null; busy(false); progress.hidden = true; status.textContent = message;
     };
-    const interrupted = (code, message) => {
+    const interrupted = (code, message, response = {}) => {
       if (active !== request) return;
-      logUpgradeError(writing ? 'install' : 'verify', code, verified?.version);
-      if (!writing) { finish(message); return; }
+      if (!writing) {
+        logUpgradeError(stage, code, verified?.version || packageVersion, target, { ...transfer(), ...response });
+        finish(message);
+        return;
+      }
+      // A lost install response can be followed by a successful reboot.
+      // Report the worker error or the boot result once it is known.
       active = null;
       progress.hidden = true;
       status.textContent = '安装应答未收到，正在确认升级结果…';
-      const target = verified.source === 'boot0' ? 'boot1' : verified.source === 'boot1' ? 'boot0' : '';
+      logUpgrade(stage, 'awaiting_result', verified.version, target, { 原因: code, ...transfer(), ...response });
+      errorLog.open = true;
       startStatusPolling(expectedBoot(verified.version, target, verified.source_boot_id), {
         attempt: hasAttempt(verified.attempt) ? verified.attempt : '',
         version: verified.version
@@ -3766,37 +4361,59 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     }
     request.upload.onprogress = event => {
       if (active !== request || !event.lengthComputable) return;
+      sent = event.loaded;
       progress.value = Math.floor(event.loaded * 100 / event.total);
       status.textContent = uploadLabel + ' ' + progress.value + '%…';
     };
     request.upload.onload = () => {
-      if (active !== request || !writing) return;
+      if (active !== request) return;
+      sent = file.size;
+      if (!writing) return;
       request.readingBack = true;
+      logUpgrade(stage, 'upload_complete', verified.version, target, transfer());
       progress.hidden = true;
       status.textContent = '上传完成，设备正在处理固件…';
     };
     request.onload = () => {
       if (active !== request) return; // 已取消/已登出：迟到的响应不再影响界面
+      const raw = request.responseText;
+      const invalidResponse = (format) => {
+        const mime = request.getResponseHeader('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+        const type = mime === 'text/html' ? 'html' : mime === 'application/json' ? 'json' :
+          mime === 'text/plain' ? 'text' : mime ? 'other' : 'missing';
+        interrupted('invalid_response', '设备返回异常，校验结果未确认。', {
+          响应类型: type, 响应格式: format, 响应字符: raw.length
+        });
+      };
       let reply;
-      try { reply = JSON.parse(request.responseText); }
-      catch (_) { interrupted('invalid_response', '设备返回异常，校验结果未确认。'); return; }
+      try { reply = JSON.parse(raw); }
+      catch (_) { invalidResponse(raw.length ? 'invalid_json' : 'empty'); return; }
       /* 设备契约：响应必为 JSON 对象；非对象（null/数组/标量）= 协议异常 */
       if (typeof reply !== 'object' || reply === null || Array.isArray(reply)) {
-        interrupted('invalid_response', '设备返回异常，校验结果未确认。'); return;
+        invalidResponse('not_object'); return;
       }
       if (preparing && request.status === 200 && reply.ok && reply.verified) {
         if (!hasAttempt(reply.receipt) ||
             typeof reply.version !== 'string' || !reply.version) {
-          logUpgradeError('verify', 'receipt_unavailable', reply.version);
+          logUpgradeError('verify', 'receipt_unavailable', reply.version, undefined, transfer());
           finish(uploadErrors.get('receipt_unavailable'));
           return;
         }
-        sendUpload(file, 'install', wipe, reply);
+        logUpgrade('verify', 'package_verified', reply.version,
+          reply.source === 'boot0' ? 'boot1' : reply.source === 'boot1' ? 'boot0' : undefined,
+          { 原槽: reply.source, ...transfer() });
+        if (hasAttempt(reply.attempt)) savePending({
+          attempt: reply.attempt, version: reply.version, priorBoot: reply.source_boot_id,
+          slot: reply.source === 'boot0' ? 'boot1' : reply.source === 'boot1' ? 'boot0' : ''
+        });
+        sendUpload(file, 'install', wipe, reply, packageVersion);
       } else if (!writing && !preparing && request.status === 200 && reply.ok && reply.verified) {
+        logUpgrade('verify', 'package_verified', reply.version, undefined, transfer());
         finish('校验通过' + (reply.version ? ' · ' + reply.version : ''));
       } else if (writing && request.status === 200 && reply.ok && reply.install_accepted) {
         const expected = reply.version === verified.version && expectedBoot(reply.version, reply.target, reply.source_boot_id);
         if (!expected) { interrupted('invalid_install_ack'); return; }
+        logUpgrade(stage, 'install_accepted', expected.version, expected.slot, { 原槽: reply.source || verified.source, ...transfer() });
         active = null;
         startVersionPolling(expected, '升级已受理 · ' + reply.target +
           (reply.wipe === '1' ? '（清空用户数据）' : '（保留用户数据）'));
@@ -3805,13 +4422,23 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         if (writing && (request.status < 400 || reply.ok !== false || !error ||
             (request.status >= 500 && !uploadErrors.has(error)))) { interrupted('invalid_install_ack'); return; }
         const code = /^[a-z][a-z0-9_]{0,63}$/.test(error || '') ? error : 'http_' + request.status;
-        logUpgradeError(writing ? 'install' : 'verify', code, verified?.version);
+        logUpgradeError(reply.phase || stage, code, verified?.version || reply.version || packageVersion, reply.target || target, {
+          请求: stage, 原槽: reply.source || verified?.source,
+          可用内存KiB: reply.mem_available_kb, 所需内存KiB: reply.mem_required_kb,
+          ...slotCapacityDetails(reply), ...transfer()
+        }, undefined, writing && hasAttempt(verified?.attempt) ? failureKey({
+          attempt:verified.attempt, version:verified.version, target:reply.target || target, error:code
+        }) : '');
         finish(uploadErrors.get(error) || error || (writing ? '升级未完成。' : '校验失败。'));
       }
     };
     request.onerror = () => interrupted('connection_lost', '上传校验时连接中断，请重新上传。');
     request.ontimeout = () => interrupted('request_timeout', '上传校验超时，请重新上传。');
-    request.onabort = () => finish('上传已取消。');
+    request.onabort = () => {
+      if (active !== request) return;
+      request.logCancelled();
+      finish('上传已取消。');
+    };
     request.send(file); // 浏览器流式上传 File：不做整包 ArrayBuffer/Base64 拷贝
   }
   checkButton.addEventListener('click', () => upload(false));

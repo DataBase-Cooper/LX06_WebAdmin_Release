@@ -1,5 +1,4 @@
 #!/bin/sh
-REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 # Build-time merge: official stock root.squashfs + SSH hooks -> new root.squashfs.
 # Runs fully inside WSL Linux fs (proper symlinks/ownership for mksquashfs).
 # Args: $1=stock img (wsl path)  $2=out img (wsl path)
@@ -9,6 +8,7 @@ REPO=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 #   see docs/build-model-adapter.md. LX06_LIB uses the extracted stock /lib.
 set -e
 BUILD_SCRIPTS=$(cd "$(dirname "$0")" && pwd)
+LX06_SOURCE_ROOT=$(cd "$BUILD_SCRIPTS/.." && pwd)
 STOCK=$1; OUT=$2
 # Resolve explicit ABI inputs before this builder changes into the image tree.
 : "${LX06_LEGACY_LIB:?stock 2.25 ABI directory required; see docs/build-model-adapter.md}"
@@ -44,7 +44,7 @@ fi
 # 04-start：rc.local 末尾播种门控入口 init-launch.sh（与 S60 同一可信入口），
 # 随后 patch_user_boot.py 将其空操作——用户代码唯一活动入口 = S60；
 # 若未来取消空操作，铁律仍由 init-launch.sh 总开关守住。
-PATCHES=$REPO/patches
+PATCHES="$LX06_SOURCE_ROOT/patches"
 cd "$WORK"
 for P in "$PATCHES"/01-ssh.patch "$PATCHES"/03-ota.patch "$PATCHES"/04-start.patch; do
   echo "applying $(basename "$P")"
@@ -97,27 +97,28 @@ grep -q 'lx06def2' "$WORK/etc/shadow" || {
 # /lib/security/pam_lx06tty.so 不再安装；/etc/pam.d/sshd 保持 stock。
 # hook scripts (from /mnt/c/.../hooks)
 mkdir -p "$WORK/usr/lib/lx06"
-cp "$REPO/hooks/ssh-apply.sh" "$WORK/usr/lib/lx06/"
-cp "$REPO/hooks/ssh.sh" "$WORK/usr/lib/lx06/"
-cp "$REPO/hooks/log-seed.sh" "$WORK/usr/lib/lx06/"
-cp "$REPO/hooks/ssh-lan.sh" "$WORK/usr/lib/lx06/"
-cp "$REPO/hooks/ssh-diag.sh" "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/ssh-apply.sh"   "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/ssh.sh"         "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/log-seed.sh"    "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/ssh-lan.sh"     "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/ssh-diag.sh"    "$WORK/usr/lib/lx06/"
 cp "$BUILD_SCRIPTS/../hooks/dbwrap.sh" "$WORK/usr/sbin/lx06-db"
 chmod 755 "$WORK/usr/sbin/lx06-db"
 # PAM 探针（真机诊断 Permission denied 根因用）：直接跑 libpam 认证路径，
 # 返回码 0=成功 / 7=认证失败 / 21=拿不到 shadow 认证信息。ARM32 静态自包含。
-cp "$REPO/hooks/pamprobe" "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/pamprobe"  "$WORK/usr/lib/lx06/"
 chmod 755 "$WORK/usr/lib/lx06/pamprobe" 2>/dev/null || true
 arm-linux-gnueabihf-strip -s "$WORK/usr/lib/lx06/pamprobe" 2>/dev/null || true
-cp "$REPO/hooks/ssh-watch.sh" "$WORK/usr/lib/lx06/"
-cp "$REPO/hooks/init-launch.sh" "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/ssh-watch.sh"   "$WORK/usr/lib/lx06/"
+cp "$LX06_SOURCE_ROOT/hooks/init-launch.sh" "$WORK/usr/lib/lx06/"
 # V28.2: 「官方小爱同学」开关门控补丁（start.sh 接管时 bind mount 到 /bin/wakeup.sh）
-cp "$REPO/hooks/xiaoai/wakeup.sh" "$WORK/usr/lib/lx06/wakeup.sh"
+cp "$LX06_SOURCE_ROOT/hooks/xiaoai/wakeup.sh" "$WORK/usr/lib/lx06/wakeup.sh"
 chmod 755 "$WORK/usr/lib/lx06/wakeup.sh"
-cp "$REPO/hooks/xiaoai/wakeup.sh" "$WORK/bin/wakeup.sh"
+cp "$LX06_SOURCE_ROOT/hooks/xiaoai/wakeup.sh" "$WORK/bin/wakeup.sh"
 chmod 755 "$WORK/bin/wakeup.sh"
 chmod 755 "$WORK"/usr/lib/lx06/*.sh
 # 原生扩展监管器独立于 88/89；这里只定义将来构建时的集成，不操作在线设备。
+REPO="$LX06_SOURCE_ROOT"
 mkdir -p "$WORK/usr/bin" "$WORK/etc/init.d" "$WORK/etc/rc.d"
 bash "$BUILD_SCRIPTS/build_keeper.sh" "$WORK/usr/bin/lx06-keeper"
 chmod 755 "$WORK/usr/bin/lx06-keeper"
@@ -173,6 +174,7 @@ ln -sf ../init.d/xiaoai-recovery "$WORK/etc/rc.d/S71xiaoai-recovery"
 #   - SSH 每次认证读 /etc/shadow（ssh.sh 把 /data/etc/shadow bind 到 /etc/shadow）
 #   - HTTP 每次 /api/login 现读 /data/lx06-ssh.conf
 # LAN-only 由 ssh-lan.sh 在 DHCP bound 时按 ssh_lan_only 对 89 与 88 统一过滤。
+REPO="$LX06_SOURCE_ROOT"
 if command -v arm-linux-gnueabihf-gcc >/dev/null 2>&1; then
   mkdir -p "$WORK/usr/bin" "$WORK/usr/sbin" "$WORK/usr/lib/lx06/web" "$WORK/etc/init.d" "$WORK/etc/rc.d"
   # 对解包出的官方镜像 $WORK/lib 链接（设备 glibc 2.25，与运行库同源）
@@ -325,7 +327,7 @@ python3 "$REPO/scripts/stage_passive_wake.py" "$WORK" \
 # exits; on a cold boot with no key in /data, dropbear cannot start until
 # keygen finishes. A pre-baked key satisfies keygen() and the stock config's
 # rsakeyfile from the first second. ssh.sh copies it into /data once.
-KEYS=$REPO/keys
+KEYS="$LX06_SOURCE_ROOT/keys"
 if [ -s "$KEYS/dropbear_rsa_host_key" ]; then
   mkdir -p "$WORK/usr/lib/lx06/keys"
   cp "$KEYS/dropbear_rsa_host_key" "$WORK/usr/lib/lx06/keys/"
@@ -334,21 +336,21 @@ fi
 # unified boot-startup entry point template (.173 style): installed at
 # /lx06-init.sh; init-launch.sh seeds it to /data/init.sh on first flash
 # and /data persists across re-flash (user edits survive).
-cp "$REPO/hooks/init.sh" "$WORK/lx06-init.sh"
+cp "$LX06_SOURCE_ROOT/hooks/init.sh" "$WORK/lx06-init.sh"
 chmod 755 "$WORK/lx06-init.sh"
 # previous factory template (V9): lets init-launch.sh upgrade existing devices
 # whose /data/init.sh still holds the old factory file (user edits survive)
-cp "$REPO/hooks/init-legacy.sh" "$WORK/lx06-init-legacy.sh"
+cp "$LX06_SOURCE_ROOT/hooks/init-legacy.sh" "$WORK/lx06-init-legacy.sh"
 chmod 755 "$WORK/lx06-init-legacy.sh"
 # V10 factory template (buggy once-lock): lets init-launch.sh upgrade devices
 # flashed with V10 whose /data/init.sh holds that exact file (user edits survive)
-cp "$REPO/hooks/init-legacy-v10.sh" "$WORK/lx06-init-legacy-v10.sh"
+cp "$LX06_SOURCE_ROOT/hooks/init-legacy-v10.sh" "$WORK/lx06-init-legacy-v10.sh"
 chmod 755 "$WORK/lx06-init-legacy-v10.sh"
 # V11 factory template (door logic baked into the startup entry point): lets
 # init-launch.sh upgrade V11 devices to the V12 pure-SSH template. The door
 # business itself moves OUT of the image — it is deployed over SSH and re-
 # injects its own block into /data/init.sh (survives re-flash via /data).
-cp "$REPO/hooks/init-legacy-v11.sh" "$WORK/lx06-init-legacy-v11.sh"
+cp "$LX06_SOURCE_ROOT/hooks/init-legacy-v11.sh" "$WORK/lx06-init-legacy-v11.sh"
 chmod 755 "$WORK/lx06-init-legacy-v11.sh"
 # V12/V14.2 原厂模板仅按 cmp 字节相等升级，用户编辑过的文件绝不覆盖。
 cp "$REPO/hooks/init-legacy-v12.sh" "$WORK/lx06-init-legacy-v12.sh"
@@ -385,7 +387,7 @@ hook = ("    # lx06-oneclick-hook\n"
         "    # 镜像无该配置（纯官方路径）→ 不建文件，看门狗不发送。\n"
         "    [ -f /usr/lib/lx06/log-seed.sh ] && sh /usr/lib/lx06/log-seed.sh\n"
         "    # 用户扩展改由 S60 lx06-user 请求 keeper，不在 S10 提前启动。\n"
-        "    ( sleep 75; sh /usr/lib/lx06/ssh-diag.sh boot >/dev/null 2>&1 & )\n\n")
+        "\n")
 i = s.rfind('}')
 s = s[:i] + hook + s[i:]
 open(p, 'w', encoding='utf-8', errors='surrogateescape').write(s)
@@ -563,6 +565,8 @@ s = s[:i+len(anchor)] + hook + s[i+len(anchor):]
 open(p, 'w', encoding='utf-8', errors='surrogateescape').write(s)
 PYEOF
 }
+python3 "$REPO/scripts/patch_boot_network.py" "$WORK"
+
 # default one-click SSH config (DB_COOPER fallback when no valid user config exists)
 cat > "$WORK/lx06-ssh-default.conf" <<'CONF'
 # LX06Installer default SSH config (fallback).

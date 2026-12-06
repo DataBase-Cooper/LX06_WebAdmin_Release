@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const html = fs.readFileSync(__dirname + '/index.html', 'utf8');
+const html = fs.readFileSync(process.env.LX06_EXTENSION_TEST_PAGE || __dirname + '/index.html', 'utf8');
 class Element {
   set textContent(v) {this._text=v;this.children=[];}
   get textContent() {return this._text||'';}
@@ -12,7 +12,7 @@ class Element {
     if(this.tagName==='select')for(const option of this.children)option.selected=option.value===this._value;
   }
   get value() {return this.tagName==='select'?(this.children.find(o=>o.selected)?.value||''):this._value;}
-  constructor(tag='div') { this.tagName=tag;this.children=[];this.hidden=false;this._value='';this.events={};this.type='';this.style={};this.dataset={}; }
+  constructor(tag='div') { this.tagName=tag;this.children=[];this.hidden=false;this._value='';this.events={};this.type='';this.style={};this.dataset={};this.isConnected=true; }
   selectDefault() {
     if(this.tagName==='select'&&!this.children.some(o=>o.selected)) {
       const first=this.children.find(o=>!o.disabled);if(first)first.selected=true;
@@ -23,10 +23,20 @@ class Element {
   addEventListener(k,f) {this.events[k]=f;}
   removeAttribute(k) {delete this[k];}
   setAttribute(k,v) {this[k]=String(v);}
+  get firstElementChild() {return this.children[0] || null;}
+  get lastElementChild() {return this.children.at(-1) || null;}
+  get classList() {return {add:name=>{this.className=(this.className || '')+' '+name;}};}
   focus() {this.focused=true;}
+  after(node) { this.nextElementSibling=node; }
+  play() { this.played=true;return Promise.resolve(); }
+  pause() { this.played=false; }
+  remove() { this.isConnected=false; }
   reportValidity() {return true;}
+  querySelector(selector) {return this.querySelectorAll(selector)[0] || null;}
   querySelectorAll(selector) {
-    return this.children.flatMap(c=>[c,...c.querySelectorAll(selector)]).filter(c=>['button','details'].includes(selector)?c.tagName===selector:true);
+    const choices=selector.split(',');
+    return this.children.flatMap(c=>[c,...c.querySelectorAll(selector)]).filter(c=>
+      choices.some(item=>item[0]==='.' ? (c.className || '').split(/\s+/).includes(item.slice(1)) : item===c.tagName));
   }
 }
 function fixture() {
@@ -36,19 +46,373 @@ function fixture() {
     {name:'key',type:'password',label:'口令'},
     {name:'on',type:'checkbox',label:'启用',default:'true'}
   ],actions:[{id:'login',label:'登录',fields:[]},{id:'save',label:'保存',fields:['model','key','on']}]};
-  const ctx={codeCopyButton:()=>new Element('button'),URL,Map,Promise,TextEncoder,console,schema,urls,tasks,
+  const ctx={codeCopyButton:()=>new Element('button'),cancelRead:()=>{},URL,Map,Promise,TextEncoder,AbortController,console,schema,urls,tasks,
     document:{createElement:t=>new Element(t),addEventListener(){}},
     $:id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);},
     poller:{every(f){tasks.set(++seq,f);return seq;},cancel(id){tasks.delete(id);}},
     reply:{ok:true,running:false,exit:0,event:{message:'就绪'}},
   };
-  ctx.api=async (url,body)=>{urls.push({url,body});if(body)return ctx.actionReply || {ok:true};return url.includes('/state?')?ctx.reply:{ok:true,schema};};
+  ctx.api=async (url,body,timeout,headers)=>{urls.push({url,body,headers});if(body)return ctx.actionReply || {ok:true};return url.includes('/state?')?ctx.reply:{ok:true,schema};};
   vm.createContext(ctx);
   const code=html.slice(html.indexOf('  let tokenEntry ='),html.indexOf('  /* ---------- End script extension modal'));
   vm.runInContext(code+'\nglobalThis.ext={openExtension,closeExtension,extensionTick,extensionExecute,extensionRenderResult,inputs:extensionInputs};',ctx);
   return ctx;
 }
 const settle=()=>new Promise(setImmediate);
+
+test('Xiaozhi greeting repeat rows preview saved text and expose regeneration',async()=>{
+  const h=fixture(), name='XZ_WAKE_GREETINGS';
+  const saved=[{id:'row_1',fields:{text:'我在'}},{id:'row_2',fields:{text:'你说'}}];
+  h.schema.fields=[{name,type:'textarea',label:'唤醒后问候语',default:JSON.stringify(saved)}];
+  h.schema.row_types=[{id:'xz_greeting',fields:[{name:'text',label:'问候语',type:'text',required:true,maxBytes:120}]}];
+  h.schema.repeat_inputs=[{id:name,row_type:'xz_greeting',display_field:'text',maxRows:5}];
+  h.schema.actions=[{id:'save',label:'保存',fields:[name]},
+    {id:'xz-greeting-refresh',label:'重新生成问候',fields:[]},{id:'xz-greeting-preview',label:'试听',fields:[name]}];
+  h.schema.load='load';
+  h.schema.actions.push({id:'load',label:'读取',fields:[]});
+  h.reply={ok:true,running:false,exit:0,event:{values:{[name]:JSON.stringify(saved)}}};
+  await h.ext.openExtension('xz_watch.sh');
+  h.ext.extensionRenderResult(h.reply);
+  h.fetch=async (url,options)=>{
+    h.urls.push({url,options});
+    return {ok:true,blob:async()=>new Blob([new Uint8Array(80)],{type:'audio/wav'})};
+  };
+  const list=h.ext.inputs.get(name).extensionLabel.children.find(n=>n.className==='extension-repeat-list');
+  assert.equal(list.children.length,2);
+  const row=list.children[1];
+  const preview=row.querySelectorAll('button').find(b=>b.textContent==='试听');
+  assert.equal(preview.disabled,false);
+  assert.equal(h.$('extensionActions').children.filter(b=>b.textContent==='试听').length,0);
+  const refresh=h.$('extensionActions').children.find(b=>b.textContent==='重新生成问候');
+  assert.ok(refresh);
+  preview.events.click();
+  await settle();
+  const requested=h.urls.find(e=>e.url==='/api/apps/xz-greeting/audio').options;
+  assert.equal(requested.headers['X-LX06-Greeting-Preview'],'1');
+  assert.deepEqual(JSON.parse(JSON.parse(requested.body).row),[saved[1]]);
+  assert.equal(h.$('extensionMessage').nextElementSibling.played,true);
+  assert.ok(!h.urls.some(e=>e.body?.action==='xz-greeting-preview'));
+  h.ext.closeExtension();
+});
+
+function musicFixture() {
+  const h=fixture();
+  const script=fs.readFileSync(__dirname+'/../../runtime/model-adapter/online_music_mcp.sh','utf8');
+  Object.assign(h.schema,JSON.parse(script.match(/# LX06-EXTENSION-BEGIN\r?\n# ([^\r\n]+)/)[1]));
+  return h;
+}
+
+test('music sources submit all draft URLs from one header button and show both searches per catalogue', async()=>{
+  const h=musicFixture(), name='lx_source_urls';
+  const first={id:'row_1',fields:{url:'https://example.test/first.js'}};
+  const second={id:'row_2',fields:{url:'https://example.test/second.js'}};
+  h.reply={ok:true,running:false,exit:0,event:{values:{[name]:JSON.stringify([first,second]),
+    lx_source_checked:JSON.stringify({rows:[{url:first.fields.url,checked:1796556034}]})}}};
+  await h.ext.openExtension('online_music_mcp.sh'); await settle();
+  const field=h.ext.inputs.get(name).extensionLabel;
+  const list=field.children.find(n=>n.className==='extension-repeat-list');
+  const row=list.children[1];
+  assert.match(list.children[0].querySelector('.extension-source-updated').textContent,/^上次更新时间 /);
+  assert.equal(row.querySelector('.extension-source-updated').textContent,'尚未更新');
+  assert.deepEqual(row.querySelectorAll('button').map(b=>b.textContent),['移除']);
+  const head=field.children.find(n=>n.className==='extension-repeat-head');
+  const buttons=head.querySelectorAll('button');
+  assert.deepEqual(buttons.map(b=>b.textContent),['测试','＋ 添加']);
+  assert.ok(!h.$('extensionActions').children.some(b=>b.textContent==='测试'));
+  const input=row.querySelector('input');
+  second.fields.url='https://example.test/edited.js';
+  input.value=second.fields.url; input.events.input();
+  h.reply={ok:true,running:false,exit:0,event:{message:'LX06-CATALOG-1|/qs:A:3000:5000/tx:P:5001:T6010|/wy:S:230:F470/kw:U:U:U'}};
+  await buttons[0].events.click(); await settle();
+  const request=h.urls.find(call=>call.body?.action==='lx-source-test');
+  assert.deepEqual(JSON.parse(request.body.values[name]),[first,second]);
+  const result=field.children.find(n=>n.className==='extension-source-times');
+  assert.equal(result.children.length,2);
+  assert.deepEqual(result.children[0].querySelectorAll('th').map(n=>n.textContent),['曲库','周杰伦','枫']);
+  const samples=result.querySelectorAll('td').filter(n=>n.dataset.level!==undefined);
+  assert.deepEqual(samples.map(n=>n.dataset.level),['good','slow','bad','bad','good','bad','','']);
+  assert.deepEqual(samples.map(n=>n.textContent),['3.000 秒','5.000 秒','5.001 秒','超时 · 6.010 秒','0.230 秒','查询失败 · 0.470 秒','暂无测试接口','暂无测试接口']);
+  h.ext.closeExtension();
+});
+
+test('music account status clears loading with committed fields before and after sign-in',async()=>{
+  for (const message of ['哔哩哔哩未登录','哔哩哔哩已保存登录']) {
+    const h=musicFixture();
+    h.reply={ok:true,running:false,exit:0,values:{lx_source_urls:'[]'},event:{message}};
+    const open=h.ext.openExtension('online_music_mcp.sh');
+    assert.equal(h.$('extensionLoading').hidden,false);
+    await open; await settle();
+    assert.equal(h.$('extensionLoading').hidden,true);
+    assert.equal(h.$('extensionRetry').hidden,true);
+    assert.equal(h.$('extensionMessage').textContent,message);
+    assert.equal(h.$('extensionActions').children[1].disabled,false);
+    assert.equal(h.tasks.size,0);
+  }
+});
+
+test('failed probe skips submission and retry reads fresh account status',async()=>{
+  const h=musicFixture();
+  h.reply={ok:false,error:'网络异常'};
+  await h.ext.openExtension('music.sh');
+  assert.equal(h.urls.filter(r=>r.body).length,0);
+  assert.equal(h.$('extensionLoading').hidden,true);
+  assert.equal(h.$('extensionRetry').hidden,false);
+  h.reply={ok:true,running:false,exit:124,event:{message:'读取超时'}};
+  await h.$('extensionRetry').events.click(); await settle();
+  assert.match(h.$('extensionMessage').textContent,/124/);
+  assert.equal(h.$('extensionRetry').hidden,false);
+  h.reply={ok:true,running:false,exit:0,values:{lx_source_urls:'[]'},event:{message:'已保存登录'}};
+  await h.$('extensionRetry').events.click(); await settle();
+  assert.equal(h.$('extensionMessage').textContent,'已保存登录');
+  assert.equal(h.$('extensionRetry').hidden,true);
+});
+
+test('a successful load without declared form values cannot enable saving',async()=>{
+  const h=fixture();
+  h.schema.load='load'; h.schema.actions[0].id='load';
+  h.reply={ok:true,running:false,exit:0,values:{unrelated:'value'}};
+  await h.ext.openExtension('form.sh'); await settle();
+  assert.equal(h.$('extensionLoading').hidden,true);
+  assert.equal(h.$('extensionRetry').hidden,false);
+  assert.match(h.$('extensionMessage').textContent,/没有返回当前配置/);
+  await h.ext.extensionExecute(h.schema.actions[1]);
+  assert.deepEqual(h.urls.filter(r=>r.body).map(r=>r.body.action),['load']);
+  h.reply={ok:true,running:false,exit:0,values:{model:'auto'}};
+  await h.$('extensionRetry').events.click(); await settle();
+  assert.equal(h.ext.inputs.get('model').value,'auto');
+  assert.equal(h.$('extensionRetry').hidden,true);
+});
+
+test('timed out initial load exposes retry without duplicating a running action',async()=>{
+  const h=musicFixture(); let now=100000;
+  h.Date={now:()=>now};
+  const api=h.api;
+  h.api=(url,body)=>{
+    if(body?.action==='load') h.reply={ok:true,running:true};
+    return api(url,body);
+  };
+  await h.ext.openExtension('music.sh'); await settle();
+  assert.equal(h.$('extensionLoading').hidden,false);
+  now+=45001;
+  await h.ext.extensionTick();
+  assert.equal(h.$('extensionLoading').hidden,true);
+  assert.match(h.$('extensionMessage').textContent,/读取配置超时/);
+  assert.equal(h.tasks.size,0);
+  await h.$('extensionRetry').events.click(); await settle();
+  assert.deepEqual(h.urls.filter(r=>r.body).map(r=>r.body.action),['load']);
+});
+
+test('reopened authorization finishes before a fresh account read',async()=>{
+  const h=musicFixture();
+  h.reply={ok:true,running:true,event:{link:'https://auth.example.com/scan'}};
+  await h.ext.openExtension('music.sh');
+  assert.equal(h.$('extensionLoading').hidden,true);
+  assert.equal(h.$('extensionLink').hidden,false);
+  assert.equal(h.urls.filter(r=>r.body).length,0);
+  h.reply={ok:true,running:false,exit:0,values:{lx_source_urls:'[]'},event:{message:'已保存登录'}};
+  await h.ext.extensionTick(); await settle();
+  assert.deepEqual(h.urls.filter(r=>r.body).map(r=>r.body.action),['load']);
+  assert.equal(h.$('extensionMessage').textContent,'已保存登录');
+  assert.equal(h.$('extensionActions').children[1].disabled,false);
+});
+
+test('reopening cancels an old read and ignores its late response',async()=>{
+  const h=musicFixture(), cancelled=[];
+  h.cancelRead=path=>cancelled.push(path);
+  const api=h.api;
+  let first;
+  h.api=(url,body)=> !first && url.includes('/state?')
+    ? new Promise(resolve=>{first=resolve;}) : api(url,body);
+  const stale=h.ext.openExtension('music.sh'); await settle();
+  h.reply={ok:true,running:false,exit:0,values:{lx_source_urls:'[]'},event:{message:'当前状态'}};
+  await h.ext.openExtension('music.sh'); await settle();
+  first({ok:true,running:true,event:{message:'旧状态'}});
+  await stale;
+  assert.equal(cancelled.some(path=>path.includes('/state?')),true);
+  assert.equal(h.$('extensionMessage').textContent,'当前状态');
+  assert.equal(h.$('extensionLoading').hidden,true);
+});
+
+test('declared automatic selections and read-only catalogue paging use normal extension requests', async()=>{
+  const h=fixture();
+  h.schema.fields=[
+    {name:'family',label:'家庭',type:'select',dynamic:true,options:[],onChange:'choose'},
+    {name:'inventory',label:'清单',type:'select',dynamic:true,options:[],widget:'cards'},
+    {name:'page',label:'翻页',type:'select',dynamic:true,options:[],widget:'pager',onChange:'browse'}
+  ];
+  h.schema.actions=[{id:'choose',label:'选择家庭',fields:['family']},{id:'browse',label:'清单翻页',fields:['page']}];
+  await h.ext.openExtension('example.sh');
+  const fields=h.$('extensionFields').children;
+  assert.equal(fields[0],h.ext.inputs.get('family').extensionLabel);
+  assert.equal(h.$('extensionActions').children.length,0);
+  const before=h.urls.filter(x=>x.body).length;
+  h.ext.extensionRenderResult({running:false,exit:0,options:{
+    family:[{value:'a',label:'家庭 A'},{value:'b',label:'家庭 B'}],
+    inventory:[{value:'d1',label:'<灯> · 在线'}],page:[{value:'2',label:'下一页'}]
+  },event:{}});
+  assert.equal(h.urls.filter(x=>x.body).length,before);
+  assert.equal(h.ext.inputs.get('inventory').hidden,true);
+  assert.equal(fields[1].lastElementChild.firstElementChild.textContent,'<灯> · 在线');
+  const family=h.ext.inputs.get('family');
+  family.value='b'; await family.events.change(); await settle();
+  assert.equal(h.urls.filter(x=>x.body).at(-1).body.action,'choose');
+  assert.equal(h.urls.filter(x=>x.body).at(-1).body.values.family,'b');
+  await fields[2].lastElementChild.firstElementChild.events.click(); await settle();
+  assert.equal(h.urls.filter(x=>x.body).at(-1).body.action,'browse');
+  assert.equal(h.urls.filter(x=>x.body).at(-1).body.values.page,'2');
+});
+
+test('reopening a saved repeat list keeps rows when the last event only reports account fields',async()=>{
+  const h=fixture();
+  h.schema.load='load';
+  h.schema.fields=[
+    {name:'entries',type:'textarea',label:'手动添加设备',default:'[]'},
+    {name:'family',label:'家庭',type:'select',dynamic:true,options:[]}
+  ];
+  h.schema.actions=[{id:'load',label:'读取',fields:[]},{id:'save',label:'保存',fields:['entries']}];
+  h.schema.repeat_inputs=[{id:'entries',row_type:'device',display_field:'name',maxRows:8}];
+  h.schema.row_types=[{id:'device',fields:[{name:'name',type:'text',label:'设备',required:true}]}];
+  const entries=JSON.stringify([{id:'door',fields:{name:'玻璃门'}}]);
+  const family=[{value:'a',label:'家庭 A'}];
+  h.reply={ok:true,running:false,exit:0,options:{family},values:{entries,family:'a'},event:{values:{family:'a'}}};
+  for(let i=0;i<2;i++) {
+    await h.ext.openExtension('example.sh'); await settle();
+    const list=h.ext.inputs.get('entries');
+    assert.equal(list.value,entries);
+    assert.equal(list.extensionLabel.children.find(e=>e.className==='extension-repeat-list').children.length,1);
+    h.ext.closeExtension();
+  }
+});
+
+test('repeat pagination keeps edits and submits every row',async()=>{
+  const h=fixture();
+  h.schema.fields=[{name:'entries',type:'textarea',label:'手动设备',default:'[]'}];
+  h.schema.actions=[{id:'save',label:'保存',fields:['entries']}];
+  h.schema.repeat_inputs=[{id:'entries',row_type:'device',display_field:'name',maxRows:16}];
+  h.schema.row_types=[{id:'device',fields:[{name:'name',type:'text',label:'操作词',required:true}]}];
+  await h.ext.openExtension('example.sh');
+  const input=h.ext.inputs.get('entries');
+  const rows=Array.from({length:11},(_,i)=>({id:'row_'+i,fields:{name:'操作'+i}}));
+  input.value=JSON.stringify(rows); input.extensionSync();
+  const list=input.extensionLabel.children[3], pager=input.extensionLabel.lastElementChild;
+  assert.equal(list.children.length,10);
+  const edit=list.children[0].querySelector('input');
+  edit.value='新操作'; edit.events.input();
+  pager.lastElementChild.events.click();
+  assert.equal(list.children.length,1);
+  assert.equal(list.firstElementChild.querySelector('input').value,'操作10');
+  await h.ext.extensionExecute(h.schema.actions[0]);
+  const sent=JSON.parse(h.urls.find(r=>r.body).body.values.entries);
+  assert.equal(sent.length,11);
+  assert.equal(sent[0].fields.name,'新操作');
+  assert.equal(sent[10].fields.name,'操作10');
+});
+
+test('login QR is an inert PNG and is discarded when the action ends', async()=>{
+  const h=fixture();
+  const qr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==';
+  await h.ext.openExtension('example.sh');
+  h.ext.extensionRenderResult({running:true,event:{qr}});
+  assert.equal(h.$('extensionQr').src,'data:image/png;base64,'+qr);
+  assert.equal(h.$('extensionQr').hidden,false);
+  assert.equal(h.$('extensionPhase').textContent,'等待扫码');
+  h.ext.extensionRenderResult({running:true,event:{message:'已扫码，请在手机上确认。'}});
+  assert.equal(h.$('extensionQr').hidden,true);
+  assert.equal(h.$('extensionPhase').textContent,'处理中');
+  assert.equal(h.$('extensionMessage').textContent,'已扫码，请在手机上确认。');
+  h.ext.extensionRenderResult({running:true,event:{qr:'data:image/svg+xml,<svg onload=alert(1)>'}});
+  assert.equal(h.$('extensionQr').src,undefined);
+  h.ext.extensionRenderResult({running:false,exit:128,event:{qr}});
+  assert.equal(h.$('extensionQr').hidden,true);
+  assert.match(h.$('extensionMessage').textContent,/扫码授权已中断/);
+  h.ext.extensionRenderResult({running:true,event:{qr}});
+  h.ext.closeExtension();
+  assert.equal(h.$('extensionQr').src,undefined);
+});
+
+test('Bilibili login keeps a usable authorization link if the browser cannot display the QR', async()=>{
+  const h=fixture();
+  const qr='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==';
+  const link='https://account.bilibili.com/h5/account-h5/auth/scan-web?qrcode_key=fixture';
+  const revoked=[];
+  h.URL=class extends URL {
+    static createObjectURL(){return 'blob:qr-fixture';}
+    static revokeObjectURL(url){revoked.push(url);}
+  };
+  h.Blob=Blob;h.atob=atob;
+  await h.ext.openExtension('music.sh');
+  h.ext.extensionRenderResult({running:true,event:{qr,link}});
+  h.$('extensionQr').onerror();
+  assert.equal(h.$('extensionQr').src,'blob:qr-fixture');
+  h.$('extensionQr').onerror();
+  h.ext.extensionRenderResult({running:true,event:{qr,link}});
+  assert.equal(h.$('extensionQr').hidden,true);
+  assert.equal(h.$('extensionLink').href,link);
+  assert.equal(h.$('extensionPhase').textContent,'等待授权');
+  h.ext.closeExtension();
+  assert.deepEqual(revoked,['blob:qr-fixture']);
+});
+
+test('Bilibili QR polling bypasses stale status and reports when a QR never arrives',async()=>{
+  const h=fixture();let now=100000;
+  h.Date={now:()=>now};
+  h.schema.actions[0].id='bilibili-login';
+  await h.ext.openExtension('music.sh');
+  h.reply={ok:true,running:true,event:{message:'处理中…'}};
+  await h.ext.extensionExecute(h.schema.actions[0]);await settle();
+  now+=31000;
+  await h.ext.extensionTick();
+  assert.equal(h.$('extensionPhase').textContent,'获取二维码超时');
+  assert.ok(h.urls.at(-1).url.endsWith('/state?name=music.sh'));
+  assert.equal(h.urls.at(-1).headers['Cache-Control'],'no-cache');
+  h.reply={ok:true,running:false,exit:0,event:{message:'哔哩哔哩登录成功。'}};
+  await h.ext.extensionTick();
+  assert.equal(h.$('extensionPhase').textContent,'已就绪');
+});
+
+test('repeat selectors release choices on edit or removal and reject legacy duplicates',async()=>{
+  const h=fixture();
+  h.schema.fields=[
+    {name:'entries',type:'textarea',label:'MCP 扩展',default:'[]'},
+    {name:'catalog',type:'select',label:'目录',dynamic:true,options:[]}
+  ];
+  h.schema.actions=[{id:'save',label:'保存',fields:['entries']}];
+  h.schema.repeat_inputs=[{id:'entries',row_type:'skill',display_field:'script',maxRows:8}];
+  h.schema.row_types=[{id:'skill',fields:[{name:'script',type:'text',label:'脚本',options_source:'catalog',required:true}]}];
+  await h.ext.openExtension('example.sh');
+  const input=h.ext.inputs.get('entries'), label=input.extensionLabel;
+  const add=label.children[2].querySelector('button'), list=label.children[3];
+  const selector=i=>list.children[i].querySelector('select');
+  const options=i=>selector(i).children.map(option=>option.value);
+  const refresh=(...values)=>h.ext.extensionRenderResult({running:false,exit:0,
+    options:{catalog:values.map(value=>({value,label:value}))},event:{}});
+  const choose=(i,value)=>{selector(i).value=value;selector(i).events.change();};
+  const music='music.sh', home='home.sh', other='other.sh';
+  refresh(music,home,other);
+  add.events.click(); add.events.click();
+  choose(0,music);
+  assert.deepEqual(options(1),['',home,other]);
+  choose(1,home);
+  assert.deepEqual(options(0),[music,other]);
+  choose(0,other);
+  assert.deepEqual(options(1),[music,home]);
+  refresh(home,other,music);
+  assert.deepEqual(options(0),[other,music]);
+  assert.equal(selector(0).value,other);
+  list.children[0].querySelector('button').events.click();
+  assert.deepEqual(options(0),[home,other,music]);
+  input.value=JSON.stringify(['row_1','row_2'].map(id=>({id,fields:{script:home}})));
+  input.extensionSync();
+  assert.equal(selector(1).value,home);
+  await h.ext.extensionExecute(h.schema.actions[0]);
+  assert.equal(h.urls.filter(item=>item.body).length,0);
+  assert.match(h.$('extensionMessage').textContent,/只能选择一次/);
+  choose(1,music);
+  assert.equal(input.extensionValidate(),true);
+  await h.ext.extensionExecute(h.schema.actions[0]);
+  const posted=h.urls.find(item=>item.body);
+  assert.deepEqual(JSON.parse(posted.body.values.entries).map(row=>row.fields.script),[home,music]);
+});
 
 test('synthetic upload schedules greeting audio and the renderer exposes regeneration',async()=>{
   const {execFileSync}=require('node:child_process');
@@ -72,7 +436,9 @@ test('synthetic upload schedules greeting audio and the renderer exposes regener
     assert.equal(installed,script);
     const schema=JSON.parse(installed.split('# LX06-EXTENSION-BEGIN\n# ',2)[1].split('\n# LX06-EXTENSION-END',1)[0]);
     const h=fixture(); Object.assign(h.schema,schema);
-    h.reply={ok:true,running:false,exit:0,event:{values:{},step:'configure'}};
+    const greeting=schema.fields.find(f=>f.env==='MODEL_GREETING');
+    assert.ok(greeting);
+    h.reply={ok:true,running:false,exit:0,event:{values:{[greeting.name]:'你好，我准备好了。'},step:'configure'}};
     await h.ext.openExtension(provider+'.sh'); await settle(); await h.ext.extensionTick();
     const button=h.$('extensionActions').children.find(b=>b.extensionAction==='regenerate-greeting');
     assert.equal(button.textContent,'重新生成问候');
@@ -262,6 +628,21 @@ test('failed status fetch unlocks actions and manual refresh recovers',async()=>
   h.reply={ok:true,running:true,event:{link:'https://auth.example.com/login'}};
   await h.ext.extensionTick();assert.equal(h.$('extensionLink').hidden,false);
   assert.equal(h.tasks.size,1);
+});
+test('active scan recovers from a failed status fetch and can be dismissed immediately',async()=>{
+  const h=fixture();
+  h.reply={ok:true,running:true,event:{message:'等待扫码'}};
+  await h.ext.openExtension('music.sh'); await settle();
+  h.reply={ok:false,error:'network'};
+  await h.ext.extensionTick();
+  assert.equal(h.tasks.size,1);
+  assert.ok(h.$('extensionActions').children.every(b=>b.disabled));
+  h.reply={ok:true,running:true,event:{message:'手机已确认'}};
+  await h.ext.extensionTick();
+  assert.equal(h.$('extensionMessage').textContent,'手机已确认');
+  h.$('extensionClose').events.click();
+  assert.equal(h.$('extensionModal').hidden,true);
+  assert.equal(h.tasks.size,0);
 });
 test('authorization codes have copy while waiting; live script policy refreshes and completion clears code',async()=>{
   const h=fixture();
@@ -532,4 +913,45 @@ test('uninstall stops at deadline and ignores an in-flight result after logout',
   h.pending.shift()({ok:true,pending:true});await settle();assert.equal(h.tasks.length,0);assert.equal(h.remove.jobs.size,0);
   h.remove.uninstallScript('demo.sh');h.remove.jobs.clear();h.pending.shift()({ok:true,pending:true});await settle();
   assert.equal(h.tasks.length,0);
+});
+
+test('music control words and their own dialog switch share one outline',async()=>{
+  const h=fixture();
+  const keys=['next','previous','stop','single','cancel_single'];
+  const words=['next_words','previous_words','stop_words','single_words','cancel_single_words'];
+  const labels=['下一首歌切换词','上一首歌切换词','结束播放音乐词','单曲循环词','结束单曲循环词'];
+  h.schema.fields=[{name:'official_music',label:'小爱点歌',type:'checkbox',widget:'switch',default:'true'},
+    ...keys.flatMap((key,i)=>[
+      {name:words[i],label:labels[i],type:'text',default:'^测试'+i+'$'},
+      {name:'end_dialog_'+key,label:'命令后结束小智对话',type:'checkbox',widget:'switch',default:String(key!=='stop')}
+    ])];
+  h.schema.actions=[{id:'save',label:'保存',fields:h.schema.fields.map(f=>f.name)}];
+  const saved=Object.fromEntries(h.schema.fields.map(f=>[f.name,f.default]));
+  h.reply={ok:true,running:false,exit:0,event:{values:saved}};
+  await h.ext.openExtension('online_music_mcp.sh'); await settle();
+  const pairs=h.$('extensionFields').querySelectorAll('.extension-music-command');
+  assert.equal(pairs.length,5);
+  for(const [i,key] of keys.entries()){
+    const field='end_dialog_'+key;
+    const input=h.ext.inputs.get(field), rule=h.ext.inputs.get(words[i]);
+    assert.equal(pairs[i].tagName,'fieldset');
+    assert.equal(pairs[i]['aria-label'],rule.extensionLabel.children[0].textContent);
+    assert.deepEqual(pairs[i].children,[rule.extensionLabel,input.extensionLabel]);
+    assert.equal(pairs[i].hidden,false);
+    assert.match(input.extensionLabel.className,/extension-switch-only/);
+    assert.deepEqual(input.extensionToggle.children.map(n=>n.className),['extension-switch-track']);
+    assert.equal(input.extensionLabel.children[0].textContent,'命令后结束小智对话');
+    assert.equal(input.extensionToggle['aria-checked'],saved[field]);
+    input.extensionToggle.events.click({preventDefault(){}});
+    assert.equal(input.extensionToggle['aria-checked'],String(saved[field]!=='true'));
+  }
+  assert.match(h.ext.inputs.get('official_music').extensionLabel.className,/extension-switch-only/);
+  const save=h.schema.actions.find(action=>action.id==='save');
+  await h.ext.extensionExecute(save);
+  const values=h.urls.find(call=>call.body?.action==='save').body.values;
+  for(const [i,key] of keys.entries()){
+    assert.equal(values['end_dialog_'+key],String(saved['end_dialog_'+key]!=='true'));
+    assert.equal(values[words[i]],saved[words[i]]);
+  }
+  h.ext.closeExtension();
 });

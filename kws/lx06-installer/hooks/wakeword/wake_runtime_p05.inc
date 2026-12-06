@@ -165,8 +165,8 @@ static void p05_official_state(struct wake_official_view *view,int check_log) {
         view->native_recent = 1;
     if(check_log) {
         struct p05_instruction_cursor cursor;
-        if(!p05_log_snapshot(&cursor) || (cursor.exists && now-cursor.state.st_mtime<=WAKE_CLOUD_IDLE_SEC &&
-           !(p05_last_aux.exists && p05_same_log(&cursor.state,&p05_last_aux.state)))) view->router_busy=1;
+        if (!p05_log_snapshot(&cursor) || p05_recent_instruction_busy(&cursor, now))
+            view->router_busy = 1;
     }
     {
         FILE *file = fopen(router, "r");
@@ -220,12 +220,12 @@ static int p05_verify_clip(const int16_t *clip, int samples, char *text, int cap
     struct p05_instruction_cursor log;
     long long before_m = 0;
     int channel[2] = {-1, -1}, status = 0, done = 0, eof = 0, rc = -1;
+    int budget_ms = WAKE_CLOUD_BUDGET_MS;
     pid_t pid = -1;
     size_t sent = 0, received = 0;
-    char response[512];
+    char response[512], helper_budget[16], helper_samples[16];
     struct timespec start;
-    /* Reserve shutdown time inside the existing 800ms, never add a new wait
-     * after that deadline. This is a local helper lifecycle detail. */
+    /* Reserve shutdown time inside the deadline. */
     const int grace_ms = 10;
     if (elapsed_ms) *elapsed_ms = 0;
     if (!text || cap < 2) return -1;
@@ -233,6 +233,16 @@ static int p05_verify_clip(const int16_t *clip, int samples, char *text, int cap
     if (!clip || wake_cloud_clip_samples(samples, 0) < 0) return -1;
     p05_cloud_reap();
     if (p05_cloud_pending || clock_gettime(CLOCK_MONOTONIC, &start)) return -1;
+    if (paired) {
+        uint64_t now = pair_now_ms();
+        if (!pair_ticket_valid(&cloud_ticket) || now < cloud_ticket.stamp) return -3;
+        /* Leave time to validate and dispatch the original paired ticket. */
+        int remaining = PAIR_TICKET_MAX_AGE_MS - 100 - (int)(now - cloud_ticket.stamp);
+        if (remaining < 210) return -3;
+        if (budget_ms > remaining) budget_ms = remaining;
+    }
+    snprintf(helper_budget, sizeof(helper_budget), "%d", budget_ms - grace_ms);
+    snprintf(helper_samples, sizeof(helper_samples), "%d", samples);
     if (!helper || !*helper) helper = WAKE_CLOUD_HELPER;
     if (!sock || !*sock) sock = WAKE_CLOUD_SOCKET;
     if (!native || !*native) native = WAKE_NATIVE_EVENT;
@@ -253,7 +263,7 @@ static int p05_verify_clip(const int16_t *clip, int samples, char *text, int cap
     if (flags < 0 || fcntl(channel[0], F_SETFL, flags | O_NONBLOCK)) goto finish;
     int send_buffer = 4096;
     if (setsockopt(channel[0], SOL_SOCKET, SO_SNDBUF, &send_buffer, sizeof(send_buffer))) goto finish;
-    if (p05_cloud_elapsed(&start) >= WAKE_CLOUD_BUDGET_MS - grace_ms) { rc = -2; goto finish; }
+    if (p05_cloud_elapsed(&start) >= budget_ms - grace_ms) { rc = -2; goto finish; }
     pid = fork();
     if (pid < 0) goto finish;
     if (!pid) {
@@ -261,12 +271,12 @@ static int p05_verify_clip(const int16_t *clip, int samples, char *text, int cap
         if (dup2(channel[1], STDIN_FILENO) < 0 || dup2(channel[1], STDOUT_FILENO) < 0) _exit(127);
         close(channel[1]);
         if(setenv("LX06_WAKE_REPORT_DIALOG","1",1)) _exit(127);
-        execl(helper, helper, sock, (char *)NULL);
+        execl(helper, helper, sock, helper_budget, helper_samples, (char *)NULL);
         _exit(127);
     }
     close(channel[1]); channel[1] = -1;
     for (;;) {
-        int left = WAKE_CLOUD_BUDGET_MS - grace_ms - p05_cloud_elapsed(&start);
+        int left = budget_ms - grace_ms - p05_cloud_elapsed(&start);
         if (left <= 0) { rc = -2; break; }
         if (!done) {
             pid_t got = waitpid(pid, &status, WNOHANG);
@@ -321,11 +331,11 @@ static int p05_verify_clip(const int16_t *clip, int samples, char *text, int cap
             /* Complete output and successful exit alone do not authorize a
              * late or preempted result. Recheck before publishing any text. */
             if (p05_cloud_interrupted(native,before_serial,before_m,&log,owned_dialog)) { rc = -3; break; }
-            if (p05_cloud_elapsed(&start) >= WAKE_CLOUD_BUDGET_MS - grace_ms) { rc = -2; break; }
+            if (p05_cloud_elapsed(&start) >= budget_ms - grace_ms) { rc = -2; break; }
             memcpy(text, response, received); text[received] = 0;
             rc = received ? 1 : 0; break;
         }
-        left = WAKE_CLOUD_BUDGET_MS - grace_ms - p05_cloud_elapsed(&start);
+        left = budget_ms - grace_ms - p05_cloud_elapsed(&start);
         if (left <= 0) { rc = -2; break; }
         struct pollfd pfd = {.fd = channel[0], .events = (short)(eof ? 0 : POLLIN)};
         if (sent < (size_t)samples * 2) pfd.events |= POLLOUT;
@@ -337,9 +347,9 @@ static int p05_verify_clip(const int16_t *clip, int samples, char *text, int cap
 finish:
     for (int i = 0; i < 2; i++) if (channel[i] >= 0) close(channel[i]);
     if (pid > 0 && !done) {
-        kill(pid, SIGTERM); /* existing helper sends C; grace is inside 800ms */
+        kill(pid, SIGTERM); /* existing helper sends C */
         int stop_at = p05_cloud_elapsed(&start) + grace_ms;
-        if (stop_at > WAKE_CLOUD_BUDGET_MS) stop_at = WAKE_CLOUD_BUDGET_MS;
+        if (stop_at > budget_ms) stop_at = budget_ms;
         for (;;) {
             pid_t got = waitpid(pid, &status, WNOHANG);
             if (got == pid || (got < 0 && errno == ECHILD)) { done = 1; break; }
@@ -353,6 +363,9 @@ finish:
         }
     }
     if (rc < 0) text[0] = 0;
+    if (paired && (rc == -2 || rc == -1))
+        fprintf(stderr, "CLOUD_RESULT rc=%d phase=%s elapsed_ms=%d\n", rc,
+                owned_dialog[0] ? "after_ready" : "before_ready", p05_cloud_elapsed(&start));
     if (elapsed_ms) *elapsed_ms = p05_cloud_elapsed(&start);
     return rc;
 }
@@ -371,7 +384,10 @@ static void p05_flush_event(void) {
         p05_ev.dispatched[0]=0;
     }
     mem = wake_mem_available_kib(getenv("LX06_WAKE_MEMINFO"));
-    allow = p05_ev.audio && mem >= WAKE_FORENSICS_MEM_FLOOR_KIB && p05_capture_n > 0;
+    /* Unpaired audio only came from the scoring stream. Keep the failure
+     * evidence, but never archive that PCM as an independently captured clip. */
+    allow = p05_ev.audio && strcmp(p05_ev.result,"unpaired") &&
+            mem >= WAKE_FORENSICS_MEM_FLOOR_KIB && p05_capture_n > 0;
     p05_json_escape(p05_ev.text, escaped, sizeof(escaped));
     wake_pinyin_phrase(p05_ev.text, spelled, sizeof(spelled));
     p05_json_escape(spelled, p05_ev.pinyin, sizeof(p05_ev.pinyin));
@@ -435,9 +451,12 @@ static unsigned p05_ring_index(uint64_t sample) {
     return (p05_ring_pos + P05_HISTORY_SAMPLES - (unsigned)(p05_stream_end - sample)) % P05_HISTORY_SAMPLES;
 }
 static int16_t *p05_scored_copy(int samples,int end_ms) {
-    struct p05_span span;
-    if(!p05_candidate_span(samples,end_ms,&span)) return NULL;
-    unsigned start=p05_ring_index(span.end-(unsigned)samples);
+    if(samples<=0 || samples>MAX_UTT_SAMPLES || samples%BLOCK_SAMPLES ||
+       end_ms<=0 || end_ms%20) return NULL;
+    uint64_t end=(uint64_t)end_ms*(SAMPLE_RATE/1000);
+    if(end<(unsigned)samples || end>p05_stream_end ||
+        end-(unsigned)samples<p05_stream_end-p05_ring_have) return NULL;
+    unsigned start=p05_ring_index(end-(unsigned)samples);
     unsigned first=P05_HISTORY_SAMPLES-start;
     if(first>(unsigned)samples) first=(unsigned)samples;
     int16_t *clip=malloc((size_t)samples*sizeof(*clip));
@@ -452,6 +471,7 @@ static int16_t *p05_scored_copy(int samples,int end_ms) {
 static void pair_retry_finish(void) {
     int samples=pair_retry.samples;
     pair_retry.samples=0;
+    if(p05_cloud_on()) return;
     int16_t *clip=p05_scored_copy(samples,pair_retry.end_ms);
     if(!clip) return;
     struct pair_ticket ticket;
@@ -503,14 +523,25 @@ static int p05_emit_paired(const char *label,float score,int samples,int end_ms,
     return ok;
 }
 
+enum { P05_CLOUD_UNPAIRED = -5, P05_CLOUD_WAIT_TAIL = -6 };
+static struct {
+    uint64_t through, expires, floor;
+    unsigned char physical[16], idle[16];
+    float score[MAX_MODELS], rms[MAX_MODELS], gates[MAX_MODELS], trail[MAX_MODELS][3];
+    int window[MAX_MODELS], end_ms[MAX_MODELS];
+} p05_cloud_tail;
 /* Send exactly the winning scoring window, even after the arbitration wait. */
 static int p05_verify_scored_window(int samples, int end_ms, char *heard, size_t cap, int *elapsed) {
     cloud_attempted=paired!=NULL;
     int16_t *clip=p05_scored_copy(samples,end_ms);
-    if(!clip) return -1;
+    if(!clip) return paired ? P05_CLOUD_UNPAIRED : -1;
     int rc=-1,first=0;
     if(paired) {
-        if(!pair_prepare(&cloud_ticket,clip,samples,end_ms)) goto done;
+        rc = P05_CLOUD_UNPAIRED;
+        if(!pair_prepare(&cloud_ticket,clip,samples,end_ms)) {
+            if(cloud_ticket.wait_for_tail) rc=P05_CLOUD_WAIT_TAIL;
+            goto done;
+        }
         int lease=pair_ticket_lease(&cloud_ticket);
         if(lease<0) {memset(&cloud_ticket,0,sizeof(cloud_ticket));goto done;}
         unsigned at=(unsigned)(cloud_ticket.first-paired->first);
@@ -571,41 +602,31 @@ static void p05_begin_capture(const struct p05_span *span) {
     memcpy(p05_capture + first, p05_ring, ((unsigned)p05_capture_n - first) * sizeof(*p05_capture));
     p05_ev.audio = 1;
 }
-static int p05_normal_confirmations(int samples,int end_ms) {
-    struct p05_span span;
-    if(!p05_candidate_span(samples,end_ms,&span)) return 0;
-    for(unsigned j=0;j<3;j++) {
-        uint64_t first=span.first+j*WW_SCORE_HOP_BLOCKS*BLOCK_SAMPLES;
-        unsigned pos=p05_ring_index(first);
-        int64_t power=0;
-        for(int n=0;n<samples;n++) {
-            int x=p05_ring[pos];
-            power+=(int64_t)x*x;
-            if(++pos==P05_HISTORY_SAMPLES) pos=0;
-        }
-        if(power<=(int64_t)samples*(int)(WW_NORMAL_RMS*WW_NORMAL_RMS)) return 0;
-    }
-    return 1;
+static int p05_window_has_speech(int samples,int end_ms) {
+    int16_t *clip=p05_scored_copy(samples,end_ms);
+    int speech=ww_speech_evidence(clip,samples);
+    free(clip);
+    return speech;
 }
-static int p05_wide_candidate(float score,float ratio) {
-    return ratio>1.f+WAKE_NORM_BAND && ratio<=WAKE_LOCAL_STRONG_SEPARATION_RATIO &&
-           score<=WAKE_LOCAL_STRONG_SEPARATION_CEILING;
+static int p05_same_audio(int width,int end,int rival_width,int rival_end) {
+    if(width<=0 || rival_width<=0) return 0;
+    int64_t a=(int64_t)end*16,b=(int64_t)rival_end*16;
+    int64_t first=a-width>b-rival_width ? a-width : b-rival_width;
+    return 2*((a<b ? a : b)-first)>=(width>rival_width ? width : rival_width);
 }
 static void p05_decide_with_pair(Model *models, int count, const float *seen, const float *rms, const int *wins,
                        const float snapshots[][3], const int *trail_end_ms,
-                       const int *weak, const float *gates, int used,
+                       const float *gates, int used,
                        int blocks, int *cooldown, int *used_io, const struct pair_ticket *prepared) {
     cloud_attempted=0;
     memset(&cloud_ticket,0,sizeof(cloud_ticket));
     int cloud_on=p05_cloud_on();
-    int best = p05_raw_policy ? wake_candidate_select_raw030(seen, gates, count)
-                              : wake_candidate_select(seen, gates, count);
-    int local_best = best, nearest = -1;
-    int passers = 0, banded = 0, competitor = 0, gray = 0;
+    int best = -1, nearest = -1, own_match = -1;
+    int had_near = 0;
+    int speech[MAX_MODELS] = {0}, qualified[MAX_MODELS] = {0};
     float raw1 = 99.f, raw2 = 99.f, win_ratio = 99.f, second_ratio = 99.f;
     char heard[160] = "", label[48];
     struct wake_cloud_word words[MAX_MODELS];
-    struct wake_cloud_request request;
     enum wake_cloud_outcome outcome = WAKE_CLOUD_LOCAL;
     int asr_rc = 0, elapsed = 0;
     const char *result = "near_miss";
@@ -622,108 +643,127 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
         memcpy(next.trail[i], snapshots[i], sizeof(next.trail[i]));
         next.trail_end_ms[i] = trail_end_ms[i];
         snprintf(words[i].label, sizeof(words[i].label), "%s", models[i].label);
-        words[i].ratio = ratio;
-        if (gates[i] > 0.f && ratio <= 1.f) {
-            passers++;
+        words[i].ratio = 99.f;
+        if (p05_raw_policy || !(ratio <= 1.f + WAKE_GRAY_MARGIN)) continue;
+        if (ratio<=1.f+WAKE_NORM_BAND) had_near = 1;
+        /* Identical windows from multiple models share the speech check. */
+        int prior=0;
+        for (;prior<i;prior++)
+            if (next.ratio[prior]<=1.f+WAKE_GRAY_MARGIN &&
+                wins[prior]==wins[i] && trail_end_ms[prior]==trail_end_ms[i]) break;
+        speech[i]=prior<i ? speech[prior] : p05_window_has_speech(wins[i],trail_end_ms[i]);
+        if (!speech[i]) continue;
+        if (ratio<=1.f+WAKE_NORM_BAND && (nearest<0 || ratio<next.ratio[nearest])) nearest=i;
+        if (ratio <= (paired && rms[i]<=WW_NORMAL_RMS ? WW_FAR_RATIO : 1.f)) {
+            qualified[i]=1;
+            if (own_match<0 || ratio<next.ratio[own_match]) own_match=i;
             if (seen[i] < raw1) { raw2 = raw1; raw1 = seen[i]; }
             else if (seen[i] < raw2) raw2 = seen[i];
         }
-        if (ratio <= 1.f + WAKE_NORM_BAND ||
-            (paired && !p05_raw_policy && !cloud_on && p05_wide_candidate(seen[i],ratio))) {
-            banded++;
-            if (nearest < 0 || ratio < next.ratio[nearest]) nearest = i;
-        }
     }
-    /* With verification off, choose the lowest normalized score among the
-     * words that individually passed. Equal ratios retain configured order. */
-    if(!p05_raw_policy && !cloud_on && passers) best=nearest;
-    int local_near=0;
-    float near_rival=0;
-    if(paired && !p05_raw_policy && !cloud_on && !passers && nearest>=0) {
-        for(int i=0;i<count;i++) {
-            int wide=p05_wide_candidate(seen[i],next.ratio[i]);
-            if((next.ratio[i]>1.f+WAKE_NORM_BAND && !wide) || seen[i]>WAKE_LOCAL_SEPARATED_CEILING ||
-               (best>=0 && next.ratio[i]>=next.ratio[best]) || rms[i]<=WW_NORMAL_RMS) continue;
-            float rival=0;
-            if(wide || seen[i]>WAKE_LOCAL_NEAR_CEILING) {
-                if(count<2) continue;
-                rival=99.f;
-                for(int j=0;j<count;j++) if(j!=i) {
-                    int end=0;
-                    const struct p05_observation *o=p05_rival_window(j,trail_end_ms[i],wins[i],&end);
-                    if(!o || gates[j]<=0.f || o->score/gates[j]<next.ratio[i]) {rival=0;break;}
-                    rival=fminf(rival,o->score);
-                }
-                float margin=wide ? WAKE_LOCAL_STRONG_SEPARATION_MARGIN : WAKE_LOCAL_SEPARATED_MARGIN;
-                if(rival-seen[i]<margin) continue;
-            }
-            /* seen is the maximum of three consecutive same-duration scores.
-             * Verify the source audio of all three before a local near claim. */
-            if(p05_normal_confirmations(wins[i],trail_end_ms[i])) {best=i;near_rival=rival;}
-        }
-        next.local_near=local_near=best>=0;
-        if(best>=0 && near_rival>0) for(int j=0;j<count;j++) if(j!=best) {
-            int end=0;
-            const struct p05_observation *o=p05_rival_window(j,trail_end_ms[best],wins[best],&end);
-            next.score[j]=o->score;next.ratio[j]=o->score/gates[j];next.rms[j]=o->rms;
-            next.window[j]=o->width;next.trail_end_ms[j]=end;
-            memcpy(next.trail[j],o->trail,sizeof(o->trail));
-        }
+    if (!p05_raw_policy && had_near && nearest<0) {
+        puts("DECISION non_speech -");
+        fflush(stdout);
+        return;
     }
-    int scored_word = best >= 0 ? best : passers && !p05_raw_policy ? nearest : -1;
+    if (p05_raw_policy) own_match=wake_candidate_select_raw030(seen,gates,count);
+    /* The best distance cannot establish speech or confer eligibility on an
+     * out-of-gate word. Only compare candidates that describe the same audio. */
+    int rescue=paired && cloud_on && !p05_raw_policy && own_match<0 && nearest>=0 &&
+               seen[nearest]<=WAKE_CLOUD_NEAR_CEILING;
+    if (rescue && rms[nearest]<=WW_NORMAL_RMS) {
+        fputs("CLOUD_SKIP near-quiet\n",stderr);
+        return;
+    }
+    int scored_word = own_match>=0 ? own_match : rescue ? nearest : -1;
     if (scored_word >= 0) {
         win_ratio = next.ratio[scored_word];
+        words[scored_word].ratio=win_ratio;
+        float compare[MAX_MODELS];
+        for (int i=0;i<count;i++) compare[i]=99.f;
+        compare[scored_word]=seen[scored_word];
         for (int i = 0; i < count; i++) if (i != scored_word) {
-            if (next.ratio[i] < second_ratio) second_ratio = next.ratio[i];
-            if (next.ratio[i] <= 1.f + WAKE_NORM_BAND) competitor = 1;
+            if (!(gates[i]>0.f)) continue;
+            int aligned=p05_same_audio(wins[scored_word],trail_end_ms[scored_word],wins[i],trail_end_ms[i]);
+            if (aligned && speech[i]) {
+                compare[i]=next.score[i];
+                words[i].ratio=next.ratio[i];
+            }
+            else qualified[i]=0;
+            if (!prepared && paired && !p05_raw_policy) {
+                int end=0;
+                const struct p05_observation *o=p05_rival_window(i,trail_end_ms[scored_word],wins[scored_word],&end);
+                if(o && o->score/gates[i]<words[i].ratio && o->score/gates[i]<=1.f+WAKE_GRAY_MARGIN &&
+                   p05_window_has_speech(o->width,end)) {
+                    compare[i]=o->score;
+                    words[i].ratio=o->score/gates[i];
+                    next.score[i]=o->score;next.ratio[i]=words[i].ratio;next.rms[i]=o->rms;
+                    next.window[i]=o->width;next.trail_end_ms[i]=end;
+                    memcpy(next.trail[i],o->trail,sizeof(o->trail));
+                    qualified[i]=words[i].ratio<=(o->rms<=WW_NORMAL_RMS ? WW_FAR_RATIO : 1.f);
+                }
+            }
+            if (words[i].ratio < second_ratio) second_ratio=words[i].ratio;
         }
-        gray = best < 0 || competitor || gates[scored_word] > WAKE_AUTO_GATE_CEILING ||
-               (second_ratio < 90.f && second_ratio - win_ratio < WAKE_GRAY_MARGIN);
-        result = best >= 0 ? "dispatch" : "ambiguous";
-    } else if (passers > 0) result = "ambiguous";
-    else {
-        int any_weak = 0;
-        for (int i = 0; weak && i < count; i++) if (weak[i]) any_weak = 1;
-        /* A weak observation in a different window must not hide a normal
-         * level, independently confirmed candidate in the near band. */
-        if (banded && nearest >= 0 && rms[nearest] > WW_NORMAL_RMS) result = "near_miss";
-        else if (any_weak) result = "weak";
-        else if (banded) result = "near_miss";
-        else return;
-    }
-    int rescue = paired && cloud_on && !p05_raw_policy && !passers && nearest >= 0 &&
-                 !strcmp(result,"near_miss") && next.ratio[nearest] <= 1.f+WAKE_NORM_BAND &&
-                 seen[nearest] <= WAKE_CLOUD_NEAR_CEILING;
-    if(rescue) {
-        scored_word=nearest;
-        win_ratio=next.ratio[nearest];
-        gray=1;
+        if (rescue && second_ratio<=1.f+WAKE_GRAY_MARGIN &&
+            second_ratio-win_ratio<WAKE_NORM_MARGIN) {
+            fputs("CLOUD_SKIP near-ambiguous\n",stderr);
+            return;
+        }
+        if (own_match>=0 && (p05_raw_policy || wake_candidate_select(compare,gates,count)==own_match))
+            best=own_match;
+        result = best >= 0 ? "dispatch" : rescue ? "near_miss" : "ambiguous";
+    } else {
+        /* Classify only the stable, speech-verified window that supplied
+         * the recorded distance, never an earlier single hit. */
+        if (nearest<0) return;
+        if (rms[nearest]<=WW_NORMAL_RMS) result="weak";
     }
     next.raw_margin = raw2 < 90.f ? raw2 - raw1 : 99.f;
     next.norm_margin = second_ratio < 90.f ? second_ratio - win_ratio : 99.f;
     snprintf(next.verdict, sizeof(next.verdict), "%s",
              best < 0 && !strcmp(result, "near_miss") && cloud_on ? "not_eligible" : "off");
-    if (scored_word >= 0 && !p05_raw_policy) {
+    if (scored_word >= 0 && cloud_on) {
         int samples = wins[scored_word];
-        memset(&request, 0, sizeof(request));
-        request.enabled = cloud_on;
-        request.gray = gray;
-        request.clip_samples = samples;
-        request.winner_ratio = win_ratio;
-        if(request.enabled && request.gray) p05_official(&request.official);
-        if (!request.enabled) snprintf(next.verdict, sizeof(next.verdict), "off");
-        else if (!request.gray) snprintf(next.verdict, sizeof(next.verdict), "not_gray");
-        else if (wake_official_busy(&request.official))
+        struct wake_official_view official;
+        /* Local scores only decide which clip to verify. No local-only
+         * winner may be dispatched while verification is required. */
+        best = -1;
+        result = "discard";
+        p05_official(&official);
+        if (p05_raw_policy)
+            snprintf(next.verdict, sizeof(next.verdict), "not_eligible");
+        else if (wake_official_busy(&official)) {
             snprintf(next.verdict, sizeof(next.verdict), "official");
+            if (paired) fprintf(stderr, "CLOUD_SKIP official native=%d router=%d owner=%d\n",
+                                official.native_recent, official.router_busy, official.session_busy);
+        }
         else if (samples > 0 && used >= samples) {
             asr_rc = p05_verify_scored_window(samples, trail_end_ms[scored_word], heard, sizeof(heard), &elapsed);
-            next.sent = asr_rc != -1 && asr_rc != -4;
+            if (asr_rc == P05_CLOUD_WAIT_TAIL) {
+                if (!p05_cloud_tail.through && paired->next<=UINT64_MAX-2*BLOCK_SAMPLES) {
+                    p05_cloud_tail.through=paired->next+2*BLOCK_SAMPLES;
+                    p05_cloud_tail.expires=pair_now_ms()+120;
+                    p05_cloud_tail.floor=paired->stock_floor;
+                    memcpy(p05_cloud_tail.physical,paired->physical,sizeof(p05_cloud_tail.physical));
+                    memcpy(p05_cloud_tail.idle,paired->idle,sizeof(p05_cloud_tail.idle));
+                    memcpy(p05_cloud_tail.score,seen,(size_t)count*sizeof(*seen));
+                    memcpy(p05_cloud_tail.rms,rms,(size_t)count*sizeof(*rms));
+                    memcpy(p05_cloud_tail.gates,gates,(size_t)count*sizeof(*gates));
+                    memcpy(p05_cloud_tail.trail,snapshots,(size_t)count*sizeof(*snapshots));
+                    memcpy(p05_cloud_tail.window,wins,(size_t)count*sizeof(*wins));
+                    memcpy(p05_cloud_tail.end_ms,trail_end_ms,(size_t)count*sizeof(*trail_end_ms));
+                    fputs("PAIR_CLOUD wait-tail\n",stderr);
+                    return;
+                }
+                asr_rc=P05_CLOUD_UNPAIRED;
+            }
+            next.sent = asr_rc != -1 && asr_rc != -4 && asr_rc != P05_CLOUD_UNPAIRED;
             next.elapsed_ms = elapsed;
             next.delay_ms = elapsed;
             snprintf(next.text, sizeof(next.text), "%s", heard);
-            /* Sample pinyin is the only reference. The model label is a name.
-             * Loaded only after the switch, gray zone and official-idle checks
-             * have already allowed this one burst. */
+            /* Only the recorded pinyin, never the typed label, can confirm
+             * the phrase. Load references only for a recognized utterance. */
             if (asr_rc == 1) {
                 for (int i = 0; i < count; i++) {
                     char recdir[320];
@@ -735,7 +775,10 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
             next.winner_refs = words[scored_word].nsamples;
             next.winner_missing = words[scored_word].missing;
             outcome = wake_cloud_classify(asr_rc, heard, models[scored_word].label, words, count, label, sizeof(label));
-            if (asr_rc == -4) snprintf(next.verdict, sizeof(next.verdict), "too_long");
+            if (asr_rc == P05_CLOUD_UNPAIRED) {
+                result = "unpaired";
+                snprintf(next.verdict, sizeof(next.verdict), "unpaired");
+            } else if (asr_rc == -4) snprintf(next.verdict, sizeof(next.verdict), "too_long");
             else if (asr_rc == -3) snprintf(next.verdict, sizeof(next.verdict), "cancelled");
             else if (asr_rc < 0) snprintf(next.verdict, sizeof(next.verdict), asr_rc == -2 ? "timeout" : "unavailable");
             else if (outcome == WAKE_CLOUD_DISPATCH) {
@@ -750,7 +793,7 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
             } else if (outcome == WAKE_CLOUD_REASSIGN) {
                 best = -1;
                 for (int i = 0; i < count; i++) {
-                    if (!strcmp(models[i].label, label) && (!paired || next.ratio[i] <= 1.f))
+                    if (!strcmp(models[i].label, label) && qualified[i])
                         best = i;
                 }
                 result = best >= 0 ? "reassign" : "discard";
@@ -758,15 +801,20 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
             } else if (outcome == WAKE_CLOUD_DISCARD) {
                 snprintf(next.verdict, sizeof(next.verdict), "discard");
                 result = "discard"; best = -1;
-            } else snprintf(next.verdict, sizeof(next.verdict), "fallback");
-        }
+            } else snprintf(next.verdict, sizeof(next.verdict), "unconfirmed");
+        } else snprintf(next.verdict, sizeof(next.verdict), "unavailable");
+    }
+    if (best >= 0 && !cloud_on && p05_cloud_on()) {
+        best = -1;
+        result = "discard";
+        snprintf(next.verdict, sizeof(next.verdict), "cancelled");
     }
     snprintf(next.result, sizeof(next.result), "%s", result);
     if (best >= 0) snprintf(next.dispatched, sizeof(next.dispatched), "%s", models[best].label);
     if (best >= 0) {
-        int receipt=p05_emit_paired(models[best].label,seen[best],wins[scored_word],trail_end_ms[scored_word],local_near,near_rival,prepared);
+        int receipt=p05_emit_paired(models[best].label,next.score[best],wins[scored_word],trail_end_ms[scored_word],0,0,prepared);
         if(!paired && !receipt)
-            emit_wake(models[best].label, seen[best], wins[scored_word], trail_end_ms[scored_word]);
+            emit_wake(models[best].label, next.score[best], wins[scored_word], trail_end_ms[scored_word]);
         if(paired) {
             if(!receipt || pending_after || pair_retry.samples) {
                 result=receipt ? "pending" : "unpaired";
@@ -776,8 +824,8 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
                     next.dispatched[0]=0;
                 }
             }
-            fprintf(stderr,"DETECTED %s score=%.6f end_ms=%d\n",models[best].label,seen[best],blocks*20);
-        } else fprintf(stderr, "HIT %s score=%.6f end_ms=%d\n", models[best].label, seen[best], blocks * 20);
+            fprintf(stderr,"DETECTED %s score=%.6f end_ms=%d\n",models[best].label,next.score[best],blocks*20);
+        } else fprintf(stderr, "HIT %s score=%.6f end_ms=%d\n", models[best].label, next.score[best], blocks * 20);
         if (next.sent && (outcome == WAKE_CLOUD_DISPATCH || outcome == WAKE_CLOUD_REASSIGN)) {
             time_t now = time(NULL);
             struct tm local;
@@ -790,15 +838,18 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
     printf("DECISION %s %s\n", result, best >= 0 ? models[best].label : "-");
     fflush(stdout);
     if (!p05_forensics_on()) { if (p05_ev.live) p05_flush_event(); return; }
-    int word = scored_word >= 0 ? scored_word : local_best >= 0 ? local_best : nearest;
-    struct p05_span span;
+    int word = scored_word >= 0 ? scored_word : nearest;
+    struct p05_span span = {0};
     int has_span = word >= 0 && p05_candidate_span(wins[word], trail_end_ms[word], &span);
+    int unpaired = !strcmp(result,"unpaired");
     int near_evidence = !strcmp(result, "near_miss") || (rescue && !strcmp(result, "discard"));
-    if (near_evidence) {
+    /* An above-gate candidate rejected by recognition provides no wake
+     * evidence. The decision and transport status remain in the log. */
+    if (near_evidence && rescue && asr_rc>=0) return;
+    if (near_evidence || unpaired) {
         if (!has_span) return;
-        /* The relative band also collects candidates for comparing words.
-         * Store a near miss only when its raw distance can enter a rescue path. */
-        if (paired && !p05_raw_policy &&
+        /* Bound diagnostic captures; the band is never permission to wake. */
+        if (near_evidence && paired && !p05_raw_policy &&
             seen[word] > (cloud_on ? WAKE_CLOUD_NEAR_CEILING : WAKE_LOCAL_SEPARATED_CEILING)) return;
         if (p05_duplicate_near(&span)) return;
     }
@@ -815,7 +866,7 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
         if(same) p05_post_left=0;
         else p05_flush_event();
     }
-    if(near_evidence) {
+    if(near_evidence || unpaired) {
         next.near_episode=p05_span_episode(&span);
         next.near_first=span.first;
         next.near_end=span.end;
@@ -830,14 +881,35 @@ static void p05_decide_with_pair(Model *models, int count, const float *seen, co
     {
         int mem = wake_mem_available_kib(getenv("LX06_WAKE_MEMINFO"));
         p05_ev.live = 1;
-        if (has_span && mem >= WAKE_FORENSICS_MEM_FLOOR_KIB) p05_begin_capture(&span);
+        if (!unpaired && has_span && mem >= WAKE_FORENSICS_MEM_FLOOR_KIB) p05_begin_capture(&span);
         else if(!p05_receipt_pending()) p05_flush_event();
     }
 }
 
 static void p05_decide(Model *models, int count, const float *seen, const float *rms, const int *wins,
                        const float snapshots[][3], const int *trail_end_ms,
-                       const int *weak, const float *gates, int used,
+                       const float *gates, int used,
                        int blocks, int *cooldown, int *used_io) {
-    p05_decide_with_pair(models,count,seen,rms,wins,snapshots,trail_end_ms,weak,gates,used,blocks,cooldown,used_io,NULL);
+    p05_decide_with_pair(models,count,seen,rms,wins,snapshots,trail_end_ms,gates,used,blocks,cooldown,used_io,NULL);
+}
+
+/* Resume the same scored candidate after at most two live physical blocks.
+ * Neither source turnover nor an expired wait can supply the missing audio. */
+static int p05_wait_cloud_tail(Model *models,int count,int blocks,int *cooldown,int *used) {
+    if (!p05_cloud_tail.through) return 0;
+    if (!p05_cloud_on() || pair_now_ms()>p05_cloud_tail.expires || !paired->count ||
+        paired->stock_floor!=p05_cloud_tail.floor ||
+        memcmp(p05_cloud_tail.physical,paired->physical,sizeof(p05_cloud_tail.physical)) ||
+        memcmp(p05_cloud_tail.idle,paired->idle,sizeof(p05_cloud_tail.idle))) {
+        fputs("PAIR_CLOUD cancel-tail\n",stderr);
+    } else if (paired->next<p05_cloud_tail.through) {
+        return 1;
+    } else {
+        fputs("PAIR_CLOUD retry-tail\n",stderr);
+        p05_decide(models,count,p05_cloud_tail.score,p05_cloud_tail.rms,p05_cloud_tail.window,
+                   p05_cloud_tail.trail,p05_cloud_tail.end_ms,p05_cloud_tail.gates,*used,
+                   blocks,cooldown,used);
+    }
+    p05_cloud_tail.through=0;
+    return 0;
 }

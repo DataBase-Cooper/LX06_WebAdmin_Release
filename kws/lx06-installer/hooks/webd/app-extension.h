@@ -22,7 +22,7 @@
 #include "template-expression.h"
 #endif
 #define EXT_CAP 8192
-#define EXT_FIELDS 24
+#define EXT_FIELDS 28
 #define EXT_ACTIONS 12
 #define EXT_EVENT_CAP 8192
 #define EXT_DYNAMIC_OPTIONS 64
@@ -127,6 +127,7 @@ static int ext_number(const xz_json_doc*d,int o,const char*k,double*out) {
     memcpy(raw,d->source+d->tokens[t].start,n);raw[n]=0;return ext_decimal(raw,out);
 }
 static int ext_rows_value(const struct ext_schema*,int,const char*);
+static int ext_dynamic_allowed(const struct ext_schema*,int,const char*);
 static int ext_effective_value(const struct ext_schema*,int,char[2049]);
 /* The shipped tokenizer accepts an object root. Wrap the encoded array in a
  * local object; it is still parsed once by that tokenizer, never by a new one. */
@@ -333,7 +334,7 @@ static int ext_parse(struct ext_schema*s) {
     ar=xz_json_object_get(d,0,"fields");
     if(ar<0||d->tokens[ar].type!=XZ_JSON_ARRAY)return -1;
     for(v=d->tokens[ar].first_child;v>=0;v=d->tokens[v].next_sibling) {
-        if(s->nf>=EXT_FIELDS||!ext_keys(d,v,"|name||label||type||default||placeholder||options||optionLabels||dynamic||group||env||format||min||max||step||precision||center||unit||widget||maxBytes|"))return -1;
+        if(s->nf>=EXT_FIELDS||!ext_keys(d,v,"|name||label||type||default||placeholder||options||optionLabels||dynamic||group||env||format||min||max||step||precision||center||unit||widget||maxBytes||onChange|"))return -1;
         struct ext_field*f=&s->fields[s->nf]; f->token=v;f->dynamic=0;
         if(!ext_text(d,v,"name",f->name,sizeof(f->name),1)||!ext_ident(f->name)||ext_field_index(s,f->name)>=0||
            !ext_text(d,v,"label",b,161,1)||!ext_text(d,v,"type",f->type,sizeof(f->type),1)||
@@ -346,9 +347,9 @@ static int ext_parse(struct ext_schema*s) {
         int hasstep=xz_json_object_get(d,v,"step")>=0,hascenter=xz_json_object_get(d,v,"center")>=0;
         if((haslo&&(strcmp(f->type,"number")||!ext_number(d,v,"min",&lo)))||
            (hashi&&(strcmp(f->type,"number")||!ext_number(d,v,"max",&hi)))||(haslo&&hashi&&lo>hi))return -1;
-        char widget[17],unit[33];
-        if(!ext_text(d,v,"widget",widget,sizeof(widget),0)||(*widget&&strcmp(widget,"slider")&&strcmp(widget,"switch")&&strcmp(widget,"segments"))||
-           !ext_text(d,v,"unit",unit,sizeof(unit),0))return -1;
+        char widget[17],unit[33],onchange[33];
+        if(!ext_text(d,v,"widget",widget,sizeof(widget),0)||(*widget&&strcmp(widget,"slider")&&strcmp(widget,"switch")&&strcmp(widget,"segments")&&strcmp(widget,"cards")&&strcmp(widget,"pager"))||
+           !ext_text(d,v,"unit",unit,sizeof(unit),0)||!ext_text(d,v,"onChange",onchange,sizeof(onchange),0))return -1;
         if(hasstep&&(strcmp(f->type,"number")||!ext_number(d,v,"step",&increment)||increment<=0))return -1;
         if(xz_json_object_get(d,v,"precision")>=0&&(strcmp(f->type,"number")||xz_json_get_int(d,v,"precision",&precision)||precision<0||precision>4))return -1;
         if(hascenter&&(strcmp(widget,"slider")||!ext_number(d,v,"center",&center)||center<lo||center>hi))return -1;
@@ -366,6 +367,8 @@ static int ext_parse(struct ext_schema*s) {
                (!ext_raw_eq(d,dynamic,"true")&&!ext_raw_eq(d,dynamic,"false")))return -1;
             f->dynamic=ext_raw_eq(d,dynamic,"true");
         }
+        if((!strcmp(widget,"cards")||!strcmp(widget,"pager")||*onchange)&&!f->dynamic)return -1;
+        if((!strcmp(widget,"cards")&&*onchange)||(!strcmp(widget,"pager")&&!*onchange))return -1;
         if(!strcmp(f->type,"select")) {
             if(o<0||d->tokens[o].type!=XZ_JSON_ARRAY)return -1;
             for(int t=d->tokens[o].first_child;t>=0;t=d->tokens[t].next_sibling)
@@ -401,9 +404,17 @@ static int ext_parse(struct ext_schema*s) {
         if(fs<0||d->tokens[fs].type!=XZ_JSON_ARRAY)return -1;
         for(int t=d->tokens[fs].first_child;t>=0;t=d->tokens[t].next_sibling) {
             int f; if(decode_string(d,t,b,33)||(f=ext_field_index(s,b))<0||(seen&(1<<f)))return -1;
+            char widget[17];if(!ext_text(d,s->fields[f].token,"widget",widget,sizeof(widget),0)||!strcmp(widget,"cards"))return -1;
             seen|=1<<f;
         }
         s->na++;
+    }
+    for(int f=0;f<s->nf;f++) {
+        char action[33];if(!ext_text(d,s->fields[f].token,"onChange",action,sizeof(action),0))return -1;
+        if(!*action)continue;
+        int a=ext_action_index(s,action);if(a<0)return -1;
+        int fs=xz_json_object_get(d,s->actions[a].token,"fields"),t=d->tokens[fs].first_child;
+        if(t<0||d->tokens[t].next_sibling>=0||!ext_raw_eq(d,t,s->fields[f].name))return -1;
     }
     if(!ext_text(d,0,"load",b,33,0))return -1;
     if(*b) {
@@ -452,12 +463,12 @@ static int ext_type_schema(const struct ext_schema*s,int type,struct ext_schema*
     if(!ext_buf(r->json,sizeof(r->json),&used,head,strlen(head)))return 0;
     int count=0;
     for(int f=d->tokens[fields].first_child;f>=0;f=d->tokens[f].next_sibling) {
-        if(!ext_keys(d,f,"|name||label||type||default||placeholder||options||optionLabels||group||format||min||max||step||precision||center||maxBytes||widget||unit||required||display_only||conditions|"))return 0;
+        if(!ext_keys(d,f,"|name||label||type||default||placeholder||options||optionLabels||group||format||min||max||step||precision||center||maxBytes||widget||unit||required||display_only||conditions||options_source|"))return 0;
         if((count++&&!ext_buf(r->json,sizeof(r->json),&used,",",1))||!ext_buf(r->json,sizeof(r->json),&used,"{",1))return 0;
         int members=0;
         for(int k=d->tokens[f].first_child;k>=0;) {
             int v=d->tokens[k].next_sibling;
-            if(!ext_raw_eq(d,k,"required")&&!ext_raw_eq(d,k,"display_only")&&!ext_raw_eq(d,k,"conditions")) {
+            if(!ext_raw_eq(d,k,"required")&&!ext_raw_eq(d,k,"display_only")&&!ext_raw_eq(d,k,"conditions")&&!ext_raw_eq(d,k,"options_source")) {
                 size_t begin=d->tokens[k].start-1,end=d->tokens[v].end+(d->tokens[v].type==XZ_JSON_STRING);
                 if((members++&&!ext_buf(r->json,sizeof(r->json),&used,",",1))||!ext_buf(r->json,sizeof(r->json),&used,d->source+begin,end-begin))return 0;
             }k=d->tokens[v].next_sibling;
@@ -466,7 +477,16 @@ static int ext_type_schema(const struct ext_schema*s,int type,struct ext_schema*
     }
     const char*tail="],\"actions\":[{\"id\":\"save\",\"label\":\"save\",\"fields\":[]}]}";
     if(!ext_buf(r->json,sizeof(r->json),&used,tail,strlen(tail)))return 0;
-    return ext_parse(r)==1&&r->nf<=EXT_ROW_FIELDS;
+    if(ext_parse(r)!=1||r->nf>EXT_ROW_FIELDS)return 0;
+    int i=0;
+    for(int f=d->tokens[fields].first_child;f>=0;f=d->tokens[f].next_sibling,i++) {
+        char name[33];
+        if(!ext_text(d,f,"options_source",name,sizeof(name),0))return 0;
+        if(!*name)continue;
+        int source=ext_field_index(s,name);
+        if(source<0||!s->fields[source].dynamic||strcmp(r->fields[i].type,"text"))return 0;
+    }
+    return 1;
 }
 static int ext_row_schema(const struct ext_schema*s,int repeat,struct ext_schema*r) {
     char id[33];if(!ext_text(&s->doc,repeat,"row_type",id,sizeof(id),1))return 0;
@@ -589,15 +609,22 @@ static int ext_rows_edit(const struct ext_schema*s,int f,const char*value,char o
     int rep=ext_repeat(s,f);if(rep<0){strcpy(out,value);return ext_value(s,f,out);}
     char wrapped[2060],oldwrapped[2060],old[2049];xz_json_doc d,previous;
     int a=ext_rows_parse(value,wrapped,&d),pa=-1;
-    if(ext_effective_value(s,f,old))pa=ext_rows_parse(old,oldwrapped,&previous);
+    if(s->saved_mask&(1U<<f))pa=ext_rows_parse(s->saved_values[f],oldwrapped,&previous);
+    else if(s->current_json[0]&&!xz_json_parse(&previous,s->current_json,strlen(s->current_json))&&
+            ext_text(&previous,xz_json_object_get(&previous,0,"values"),s->fields[f].name,old,sizeof(old),1))
+        pa=ext_rows_parse(old,oldwrapped,&previous);
+    if(pa<0&&ext_effective_value(s,f,old))pa=ext_rows_parse(old,oldwrapped,&previous);
     struct ext_schema*r=calloc(1,sizeof(*r));int ok=0,count=0;size_t used=0;
     if(a<0||!r||!ext_row_schema(s,rep,r)||!ext_buf(out,2049,&used,"[",1))goto done;
+    char type[33];
+    if(!ext_text(&s->doc,rep,"row_type",type,sizeof(type),1))goto done;
+    int rt=ext_registry_find(s,"row_types",type),rf=xz_json_object_get(&s->doc,rt,"fields");
     char ids[EXT_ROWS][33];int seen=0;
     for(int t=d.tokens[a].first_child;t>=0;t=d.tokens[t].next_sibling) {
         char id[33],fields[EXT_ROW_FIELDS][2049];unsigned supplied=0;int any=0,exists=0;
         if(seen>=EXT_ROWS||!ext_keys(&d,t,"|id||fields|")||!ext_text(&d,t,"id",id,sizeof(id),1)||!ext_ident(id))goto done;
         for(int i=0;i<seen;i++)if(!strcmp(ids[i],id))goto done;strcpy(ids[seen++],id);
-        int fs=xz_json_object_get(&d,t,"fields");if(fs<0||d.tokens[fs].type!=XZ_JSON_OBJECT)goto done;
+        int fs=xz_json_object_get(&d,t,"fields"), prior_fields=-1;if(fs<0||d.tokens[fs].type!=XZ_JSON_OBJECT)goto done;
         for(int k=d.tokens[fs].first_child;k>=0;) {
             char key[33];if(decode_string(&d,k,key,sizeof(key))||!ext_raw_eq(&d,k,key))goto done;
             int j=ext_field_index(r,key);if(j<0||(supplied&(1U<<j)))goto done;supplied|=1U<<j;k=d.tokens[d.tokens[k].next_sibling].next_sibling;
@@ -608,9 +635,21 @@ static int ext_rows_edit(const struct ext_schema*s,int f,const char*value,char o
             if(fields[i][0])any=1;
         }
         for(int p=pa<0?-1:previous.tokens[pa].first_child;p>=0;p=previous.tokens[p].next_sibling) {
-            char prior[33];if(ext_text(&previous,p,"id",prior,sizeof(prior),1)&&!strcmp(id,prior))exists=1;
+            char prior[33];if(ext_text(&previous,p,"id",prior,sizeof(prior),1)&&!strcmp(id,prior)) {
+                exists=1;prior_fields=xz_json_object_get(&previous,p,"fields");break;
+            }
         }
         if(!any&&!exists)continue;
+        int i=0;
+        for(int q=s->doc.tokens[rf].first_child;q>=0;q=s->doc.tokens[q].next_sibling,i++) {
+            char source[33],prior[2049];
+            if(!ext_text(&s->doc,q,"options_source",source,sizeof(source),0))goto done;
+            if(!*source||!fields[i][0])continue;
+            int index=ext_field_index(s,source);
+            if(index<0||(!ext_dynamic_allowed(s,index,fields[i])&&
+                (prior_fields<0||!ext_text(&previous,prior_fields,r->fields[i].name,prior,sizeof(prior),1)||
+                 strcmp(prior,fields[i]))))goto done;
+        }
         if((count++&&!ext_buf(out,2049,&used,",",1))||!ext_buf(out,2049,&used,"{\"id\":",6)||!ext_quote(out,2049,&used,id)||!ext_buf(out,2049,&used,",\"fields\":{",11))goto done;
         int n=0;for(int i=0;i<r->nf;i++)if((supplied&(1U<<i))||fields[i][0]) {
             if((n++&&!ext_buf(out,2049,&used,",",1))||!ext_quote(out,2049,&used,r->fields[i].name)||!ext_buf(out,2049,&used,":",1)||!ext_quote(out,2049,&used,fields[i]))goto done;
@@ -977,9 +1016,14 @@ static int ext_request(const struct ext_schema*s,const char*body,char*action) {
 /* Only explicitly public UI fields survive. stderr and arbitrary script output
  * never become browser output. Scripts must not emit tokens as public fields. */
 static int ext_public_schema(const char*line,const struct ext_schema*s) {
-    xz_json_doc d; char b[2049];
+    xz_json_doc d; char b[2049],qr[6145];
     if(strlen(line)>EXT_EVENT_CAP||xz_json_parse(&d,line,strlen(line))||
-       !ext_keys(&d,0,"|message||link||linkLabel||code||values||options||step|"))return 0;
+       !ext_keys(&d,0,"|message||link||linkLabel||code||qr||values||options||step|"))return 0;
+    if(!ext_text(&d,0,"qr",qr,sizeof(qr),0))return 0;
+    if(qr[0]) {
+        size_t n=strlen(qr),clean=strspn(qr,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/");
+        if(n%4||n<24||strncmp(qr,"iVBORw0KGgo",11)||n-clean>2||strspn(qr+clean,"=")!=n-clean)return 0;
+    }
     if(!ext_text(&d,0,"step",b,33,0)||(*b&&(!s||ext_step_index(s,b)<0))||
        !ext_text(&d,0,"linkLabel",b,161,0))return 0;
     if(!ext_text(&d,0,"message",b,sizeof(b),0)||!ext_text(&d,0,"code",b,129,0)||

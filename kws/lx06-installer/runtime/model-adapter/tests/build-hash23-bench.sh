@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=${1:?output path required}
-legacy=${LX06_LEGACY_LIB:-/opt/lx06/legacy}
+legacy=${LX06_LEGACY_LIB:-/mnt/c/root}
 crt=/usr/arm-linux-gnueabihf/lib
 gccdir=$(dirname "$(arm-linux-gnueabihf-gcc -print-file-name=crtbeginS.o)")
 obj=$(mktemp -d)

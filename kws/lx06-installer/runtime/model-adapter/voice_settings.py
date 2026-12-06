@@ -35,7 +35,7 @@ def xiaozhi_pause_field():
                                '3 秒', '4 秒', '5 秒', '8 秒'])
 
 def xiaozhi_end_word_field():
-    return field('XZ_LISTEN_END_WORD', '换气结束词', '发送', placeholder='留空关闭', maxBytes=64)
+    return field('XZ_LISTEN_END_WORD', '换气结束词', '请回答', placeholder='留空关闭', maxBytes=64)
 
 def xiaozhi_keepalive_field():
     return number('XZ_KEEPALIVE_MINUTES', '长任务连接保留（分钟，0 关闭）', 0, 0, 120)
@@ -50,25 +50,41 @@ def xiaozhi_mcp_auto_field():
 
 def xiaozhi_home_mcp_fields():
     return [
-        switch('XZ_HOME_MCP', '智能家居控制', 0, advanced=False),
-        field('XZ_HOME_MCP_SCRIPT', '智能家居 MCP 脚本', 'none', 'select',
+        field('XZ_HOME_MCP', '旧版米家启用值', 0, 'select', options=['0', '1']),
+        field('XZ_HOME_MCP_SCRIPT', '旧版米家脚本', 'none', 'select',
               options=['none'], dynamic=True, maxBytes=80),
     ]
 
 def xiaozhi_home_mcp_visibility(schema):
-    condition = dict(id='home-mcp-on', source='settings.XZ_HOME_MCP', equals='1')
-    visibility = dict(target='fields.XZ_HOME_MCP_SCRIPT', conditions=['home-mcp-on'])
-    for key, prop, item in (('conditions', 'id', condition), ('visibility', 'target', visibility)):
-        schema[key] = [old for old in schema.get(key, []) if old[prop] != item[prop]] + [item]
+    # Keep the old keys readable for existing installations. Their controls
+    # are replaced by the same repeat widget used by other script extensions.
+    schema['visibility'] += [
+        dict(target='fields.' + key, conditions=['keyword-mode', 'human-mode'])
+        for key in ('XZ_HOME_MCP', 'XZ_HOME_MCP_SCRIPT', 'XZ_MCP_CATALOG')
+    ]
+    schema['row_types'] = [dict(id='local_mcp', fields=[
+        dict(name='script', label='已上传的脚本', type='text', required=True,
+             maxBytes=64, options_source='XZ_MCP_CATALOG'),
+    ])]
+    schema['repeat_inputs'] = [dict(id='XZ_MCP_SCRIPTS', row_type='local_mcp',
+                                   minRows=0, maxRows=8, display_field='script')]
 
 def xiaozhi_home_mcp_catalog(text):
     helper = (Path(__file__).resolve().parents[2] / 'scripts/xz_home_mcp_options.sh').read_text('utf8')
     action = '    load) binding_web_load; exit $?;;'
-    replacement = '    load) home_mcp_options; binding_web_load; exit $?;;'
+    replacement = '    load) local_mcp_options; local_mcp_migrate; binding_web_load; exit $?;;'
+    text = re.sub(r'(?ms)^# Show deployed scripts declaring the local home MCP interface\.\n'
+                  r'home_mcp_options\(\) \{.*?^\}\n\n', '', text, count=1)
+    text = text.replace('    load) home_mcp_options; binding_web_load; exit $?;;', action, 1)
+    text = text.replace('    bind) binding_web_event; exit $?;;',
+                        '    bind) local_mcp_migrate; binding_web_event; exit $?;;', 1)
     if helper.rstrip() in text and replacement in text:
         return text
     if text.count(action) != 1:
-        raise ValueError('Expected one Xiaozhi Web load action')
+        action = '    load) exec "$SETTINGS" show "$0";;'
+        if text.count(action) != 1:
+            raise ValueError('Expected one Xiaozhi Web load action')
+        replacement = '    load) local_mcp_options; local_mcp_migrate; exec "$SETTINGS" show "$0";;'
     entry = 'if [ "${1:-}" = --web-action ]; then'
     if text.count(entry) != 1:
         raise ValueError('Expected one Xiaozhi Web action dispatcher')
@@ -92,7 +108,7 @@ def schema(provider):
         field(prefix+'_BARGE_RMS', '打断音量门槛', barge_default, 'number',
               widget='slider', min=400, max=8000, step=20, precision=0, center=barge_default),
         field(interrupt_field, '打断词', WORDS, format='aliases' if db else 'words'),
-        field('DB_GOODBYE' if db else 'XZ_GOODBYE_TEXT', '结束词', title+'再见,再见'+title+',拜拜了哦', format='words'),
+        field('DB_GOODBYE' if db else 'XZ_GOODBYE_TEXT', '结束词', title+'再见,再见'+title+',拜拜了哦,结束对话', format='words'),
         field('official_wake', '小爱通道词（留空关闭）', title+'出来,召唤'+title, format='aliases'),
     ]
     if db:
@@ -120,6 +136,9 @@ def schema(provider):
             xiaozhi_pause_field(),
             xiaozhi_end_word_field(),
             *xiaozhi_home_mcp_fields(),
+            field('XZ_MCP_SCRIPTS', 'MCP 扩展', '[]', 'textarea'),
+            dict(name='XZ_MCP_CATALOG', label='可用的 MCP 脚本', type='select',
+                 default='none', options=[], dynamic=True, maxBytes=64),
             field('XZ_INPUT_GAIN_DB','声音增益（0.00 dB 无增益）','0.00','number',
                   widget='slider',min=-12,max=12,step=.01,precision=2,center=0,unit='dB'),
             field('XZ_ACCESS_TOKEN', '连接令牌（留空保留原值）', type='password', maxBytes=512),

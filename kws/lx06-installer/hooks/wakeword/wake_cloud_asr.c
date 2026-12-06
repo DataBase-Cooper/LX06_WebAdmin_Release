@@ -17,9 +17,10 @@
  * Stdin is s16le 16 kHz mono. Stdout is one line of final text, or empty.
  * Exit 0 = final, 2 = probe/socket/codec unavailable, 3 = cancelled, 4 = budget.
  *
- * Optional argv: socket [budget_ms] [max_samples]. Defaults stay 800ms and
- * 1.8s for the wake path, which passes only the socket. Enrollment passes
- * 2500 and 40000; that does not change the wake-time call.
+ * Optional argv: socket [budget_ms] [max_samples]. The live detector supplies
+ * its remaining budget and the exact clip length, up to 2.5s. Standalone
+ * callers default to 800ms and 1.8s of audio.
+ * Enrollment passes 2500 and 40000.
  */
 #define _GNU_SOURCE
 #include <errno.h>

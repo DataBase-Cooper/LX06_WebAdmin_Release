@@ -8,13 +8,15 @@ extern int mkostemp(char *name,int flags);
 #include <time.h>
 enum { PAIR_BLOCKS=250 };
 /* Observed DNN completion bursts reached 294 ms. Bound recovery to 320 ms. */
-enum { PAIR_STOCK_STAMPS=640, PAIR_CLOCK_TOLERANCE_MS=60, PAIR_DNN_BATCH_MAX_MS=320 };
+enum { PAIR_STOCK_STAMPS=640, PAIR_CLOCK_TOLERANCE_MS=60, PAIR_DNN_BATCH_MAX_MS=320,
+       PAIR_TICKET_MAX_AGE_MS=3000 };
 static struct {
     unsigned char stock[16],physical[16],idle[16];
     uint64_t stock_base,stock_next,stock_floor,first,next,last_claim,stamp[PAIR_BLOCKS];
     uint64_t stock_stamp[PAIR_STOCK_STAMPS];
     unsigned count,start;
-    int have_stock;
+    int have_stock, reset_source, reset_idle;
+    uint64_t reset_gap;
     int16_t pcm[PAIR_BLOCKS][BLOCK_SAMPLES];
 } *paired;
 struct pair_ticket {
@@ -74,7 +76,9 @@ static void pair_observe(const unsigned char *p) {
         if(pending_after) fputs("PAIR_POST invalid-frame\n",stderr);
         paired->count=0;pending_after=0;pair_retry.samples=0;return;
     }
-    int changed=memcmp(paired->physical,p+4,16) || memcmp(paired->idle,p+20,16);
+    int source_changed=memcmp(paired->physical,p+4,16)!=0;
+    int idle_changed=memcmp(paired->idle,p+20,16)!=0;
+    int changed=source_changed || idle_changed;
     if(!changed && first<paired->next) {
         if(pending_after) fputs("PAIR_POST backward-frame\n",stderr);
         paired->count=0;pending_after=0;pair_retry.samples=0;return;
@@ -87,6 +91,9 @@ static void pair_observe(const unsigned char *p) {
         pair_retry.samples=0;
         paired->count=0;paired->start=0;paired->first=first;
         paired->stock_floor=paired->stock_next;
+        paired->reset_source=source_changed;
+        paired->reset_idle=idle_changed;
+        paired->reset_gap=!changed && first>=paired->next ? first-paired->next : 0;
         if(changed) paired->last_claim=0;
         memcpy(paired->physical,p+4,16);memcpy(paired->idle,p+20,16);
     } else if(stamp<paired->stamp[(paired->start+paired->count-1)%PAIR_BLOCKS]) {
@@ -106,7 +113,7 @@ static void pair_observe(const unsigned char *p) {
     if(pair_retry.samples && paired->next>=pair_retry.through) pair_retry_finish();
 }
 static int read_paired_block(int16_t *block) {
-    int half=0;
+    int half=0, result=1;
     if(pair_retry.samples && pair_now_ms()>pair_retry.expires) pair_retry.samples=0;
     while(half<2) {
         unsigned char p[LX06_WAKE_FRAME_BYTES],zero[16]={0};
@@ -133,17 +140,38 @@ static int read_paired_block(int16_t *block) {
             paired->stock_base=paired->stock_next=seq*160;
             paired->have_stock=1;
         }
-        if(memcmp(paired->stock,p+4,16) || paired->stock_next!=seq*160) {
-            fprintf(stderr,"PAIR_STREAM stock-discontinuity source=%d frames=%lld\n",
-                    memcmp(paired->stock,p+4,16)!=0,(long long)seq-(long long)(paired->stock_next/160));
-            return -1;
+        int source_changed=memcmp(paired->stock,p+4,16)!=0;
+        uint64_t expected=paired->stock_next/160;
+        if(source_changed || expected!=seq) {
+#ifdef LX06_OWW_RESYNC_SMALL_GAPS
+            enum { MAX_STOCK_GAP_FRAMES=4, MAX_STOCK_GAP_AGE_MS=600 };
+            if(!source_changed && seq>expected && seq-expected<=MAX_STOCK_GAP_FRAMES &&
+               pair_now_ms()-stamp<MAX_STOCK_GAP_AGE_MS &&
+               (paired->stock_next==paired->stock_base || stamp>=paired->stock_stamp[(expected-1)%PAIR_STOCK_STAMPS])) {
+                /* Start at a fresh 20ms boundary. No embedding, pending
+                 * handoff or stock clock history may span the missing PCM. */
+                fprintf(stderr,"PAIR_STREAM stock-resync lost=%llu\n",(unsigned long long)(seq-expected));
+                paired->stock_base=paired->stock_next=paired->stock_floor=(seq+(seq&1))*160;
+                pair_retry.samples=0;
+                pending_after=0;
+                memset(&cloud_ticket,0,sizeof(cloud_ticket));
+                result=2;
+                half=0;
+                if(seq&1) continue;
+            } else
+#endif
+            {
+                fprintf(stderr,"PAIR_STREAM stock-discontinuity source=%d frames=%lld\n",
+                        source_changed,(long long)seq-(long long)expected);
+                return -1;
+            }
         }
         if(paired->stock_next>paired->stock_base && stamp<paired->stock_stamp[(seq-1)%PAIR_STOCK_STAMPS]) return -1;
         paired->stock_stamp[seq%PAIR_STOCK_STAMPS]=stamp;
         memcpy(block+half*160,p+36,320);
         paired->stock_next+=160;++half;
     }
-    return 1;
+    return result;
 }
 static int pair_times_ok(uint64_t a,uint64_t b,unsigned tolerance) {
     return (a>b ? a-b : b-a)<=tolerance;
@@ -201,8 +229,11 @@ static int pair_prepare(struct pair_ticket *ticket,const int16_t *clip,int sampl
     if(offset<(unsigned)samples || offset>paired->stock_next-paired->stock_base)
         return pair_reject("stock-window",offset,paired->stock_next-paired->stock_base);
     uint64_t stock_end=paired->stock_base+offset,stock_first=stock_end-samples;
-    if(stock_first<paired->stock_floor)
+    if(stock_first<paired->stock_floor) {
+        fprintf(stderr,"PAIR_BOUNDARY source=%d idle=%d missing_samples=%llu\n",
+                paired->reset_source,paired->reset_idle,(unsigned long long)paired->reset_gap);
         return pair_reject("discontinuity",paired->stock_floor-stock_first,paired->count);
+    }
     unsigned total=paired->count*BLOCK_SAMPLES;
     if(total<(unsigned)samples) return pair_reject("physical-short",total,samples);
     int16_t *pcm=malloc(total*sizeof(*pcm));
@@ -227,7 +258,7 @@ static int pair_prepare(struct pair_ticket *ticket,const int16_t *clip,int sampl
     if(first<paired->last_claim) return pair_reject("overlap",paired->last_claim-first,samples);
     unsigned last=((unsigned)match.offset+samples-1)/BLOCK_SAMPLES;
     uint64_t stamp=paired->stamp[(paired->start+last)%PAIR_BLOCKS],now=pair_now_ms();
-    if(stamp>now || now-stamp>=3000) return pair_reject("age",(long long)now-(long long)stamp,samples);
+    if(stamp>now || now-stamp>=PAIR_TICKET_MAX_AGE_MS) return pair_reject("age",(long long)now-(long long)stamp,samples);
     memcpy(ticket->stock,paired->stock,16);memcpy(ticket->physical,paired->physical,16);
     memcpy(ticket->idle,paired->idle,16);
     ticket->stock_first=stock_first;ticket->stock_end=stock_end;
@@ -242,7 +273,7 @@ static int pair_ticket_valid(const struct pair_ticket *t) {
     uint64_t now=pair_now_ms();
     unsigned last=(unsigned)((t->end-1-paired->first)/BLOCK_SAMPLES);
     return last<paired->count && t->stamp==paired->stamp[(paired->start+last)%PAIR_BLOCKS] &&
-           now>=t->stamp && now-t->stamp<3000;
+           now>=t->stamp && now-t->stamp<PAIR_TICKET_MAX_AGE_MS;
 }
 static int pair_ticket_lease(const struct pair_ticket *t) {
     return pair_ticket_valid(t) ? lx06_idle_epoch_observe(t->idle) : -1;

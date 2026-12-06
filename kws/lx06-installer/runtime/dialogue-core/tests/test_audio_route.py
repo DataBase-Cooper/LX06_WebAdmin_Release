@@ -18,7 +18,7 @@ def main():
  objects=[]
  for i,path in enumerate([*c,ROOT/'hooks/webd/shim225.c']):
   obj=output/(str(i)+'.o');run(['arm-linux-gnueabihf-gcc','-std=c11','-Wall','-Wextra','-Werror','-D_POSIX_C_SOURCE=200809L','-O2','-fPIE','-D_TIME_BITS=32','-c',path,'-o',obj]);objects.append(obj)
- legacy=Path(os.environ.get('LX06_LEGACY_LIB','/opt/lx06/legacy'));crt=Path('/usr/arm-linux-gnueabihf/lib')
+ legacy=Path(os.environ.get('LX06_LEGACY_LIB','/mnt/c/root'));crt=Path('/usr/arm-linux-gnueabihf/lib')
  gcc=Path(run(['arm-linux-gnueabihf-gcc','-print-file-name=crtbeginS.o']).strip()).parent;arm=output/'route-arm'
  run(['arm-linux-gnueabihf-gcc','-nostdlib','-pie','-Wl,--dynamic-linker,/lib/ld-linux-armhf.so.3','-Wl,-z,relro,-z,now',crt/'Scrt1.o',crt/'crti.o',gcc/'crtbeginS.o',*objects,legacy/'sysarm-libc-2.25.so',legacy/'sysarm-libgcc_s.so.1','-lgcc',gcc/'crtendS.o',crt/'crtn.o','-o',arm])
  with tempfile.TemporaryDirectory(prefix='dc-route-') as temporary:

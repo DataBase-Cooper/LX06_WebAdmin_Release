@@ -21,6 +21,48 @@ static int p05_log_snapshot(struct p05_instruction_cursor *cursor) {
     cursor->exists=1;
     return S_ISREG(cursor->state.st_mode);
 }
+/* A completed stock turn and trailing auxiliary ASR results do not keep
+ * the official assistant busy. Unknown or changing records remain busy. */
+static int p05_recent_instruction_busy(const struct p05_instruction_cursor *cursor, time_t now) {
+    if (!cursor->exists) return 0;
+    if (cursor->state.st_mtime > now) return 1;
+    if (now - cursor->state.st_mtime > WAKE_CLOUD_IDLE_SEC ||
+        (p05_last_aux.exists && p05_same_log(&cursor->state, &p05_last_aux.state))) return 0;
+    char tail[8192];
+    off_t end = cursor->state.st_size;
+    if (!end) return 0;
+    off_t start = end > (off_t)sizeof(tail) ? end - sizeof(tail) : 0;
+    size_t size = (size_t)(end - start);
+    int fd = open(p05_instruction_path(), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+    if (fd < 0) return 1;
+    struct stat st;
+    int ok = pread(fd, tail, size, start) == (ssize_t)size &&
+             !fstat(fd, &st) && p05_same_log(&st, &cursor->state);
+    close(fd);
+    if (!ok || tail[size - 1] != '\n') return 1;
+
+    /* Only the latest complete native instruction can close the preflight
+     * guard. Once a request starts, p05_check_instructions still rejects any
+     * instruction outside that request's exact dialog. */
+    while (size) {
+        size_t line = size - 1;
+        while (line && tail[line - 1] != '\n') --line;
+        if (!line && start) return 1;
+        xz_json_doc doc;
+        if (xz_json_parse(&doc, tail + line, size - line - 1)) return 1;
+        int header = xz_json_object_get(&doc, doc.root, "header");
+        char id[96], ns[64], name[64];
+        if (xz_json_get_string(&doc, header, "dialog_id", id, sizeof(id)) || !id[0]) return 1;
+        if (strncmp(id, "lx06-ctrl-", 10)) {
+            return now - cursor->state.st_mtime < 2 ||
+                   xz_json_get_string(&doc, header, "namespace", ns, sizeof(ns)) ||
+                   xz_json_get_string(&doc, header, "name", name, sizeof(name)) ||
+                   strcmp(ns, "Dialog") || strcmp(name, "Finish");
+        }
+        size = line;
+    }
+    return 0;
+}
 static int p05_aux_instruction(const char *line,size_t size,const char *owned) {
     xz_json_doc doc;
     if(xz_json_parse(&doc,line,size)) return 0;

@@ -1,0 +1,20 @@
+{
+  "active": [
+    "nihao_xiaozhi",
+    "nihao_guanjia"
+  ],
+  "components": {
+    "openwakeword-detect": {
+      "sha256": "ff99921a90acf2b7ccefad4d1896113737b1f167c23b4feed84bd1c28690236a",
+      "bytes": 329208
+    },
+    "weights.bin": {
+      "sha256": "5e61191555d1b0e36bd82257ea91123ca6ae0b673e6437469d0187ced0545e1b",
+      "bytes": 736288
+    },
+    "additional-weights.bin": {
+      "sha256": "e5a0bb8083ecae2f73eb97dd6c34c4e4c8752781245d5f203861bcc42d6c7882",
+      "bytes": 206476
+    }
+  }
+}

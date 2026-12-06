@@ -44,6 +44,28 @@ static long long tick_ms(void) {
     return (long long)ts.sec*1000+ts.nsec/1000000;
 }
 
+/* Reuse the stock player's temporary wake gain. The saved volume belongs to
+ * the player, and the session owner releases the duck before handing off. */
+static int music_wake_gain(const char *operation) {
+#if defined(__arm__)
+    pid_t child=fork();
+    if(child==0) {
+        int null=open("/dev/null",O_WRONLY|O_CLOEXEC);
+        if(null>=0){dup2(null,1);dup2(null,2);close(null);}
+        execl("/bin/wakeup.sh","wakeup.sh",operation,(char *)NULL);
+        _exit(127);
+    }
+    if(child<0)return 0;
+    int status;
+    pid_t done;
+    do{done=waitpid(child,&status,0);}while(done<0&&errno==EINTR);
+    return done==child&&WIFEXITED(status)&&WEXITSTATUS(status)==0;
+#else
+    (void)operation;
+    return 0;
+#endif
+}
+
 static int local_ticket(const char *hex,const char *expiry,unsigned char epoch[LX06_IDLE_EPOCH_BYTES],uint64_t *expires) {
     if(lx06_idle_epoch_parse(hex,epoch) || !*expiry || strlen(expiry)>17 || strspn(expiry,"0123456789")!=strlen(expiry))
         return -1;
@@ -54,6 +76,24 @@ static int local_ticket_live(uint64_t expires) {
     uint64_t now=lx06_idle_epoch_now_ms();
     return now>0 && expires>now && expires-now<=3000;
 }
+
+static int take_local_ticket(const unsigned char epoch[LX06_IDLE_EPOCH_BYTES], uint64_t expires) {
+    const uint64_t retry_until=lx06_idle_epoch_now_ms()+80;
+    while(local_ticket_live(expires)) {
+        int lock=lx06_idle_epoch_take(epoch);
+        if(lock>=0 || errno!=EWOULDBLOCK) return lock;
+        /* A capture observer may still hold a shared lease. Retry briefly
+         * with the same epoch, but leave real audio ownership alone. */
+        if(lx06_session_busy() || lx06_idle_epoch_now_ms()>=retry_until) {
+            errno=EWOULDBLOCK;
+            return -1;
+        }
+        usleep(5000);
+    }
+    errno=ETIMEDOUT;
+    return -1;
+}
+
 #include "dialog-light-owner.h"
 #include "session-resource-proof-issuer.inc"
 #ifdef LX06_SESSION_PHONE_RUNTIME
@@ -101,14 +141,20 @@ int main(int argc,char **argv) {
     if(!lx06_session_name_valid(argv[2])) return 2;
     unsigned char epoch[LX06_IDLE_EPOCH_BYTES]; uint64_t expires=0;
     if(local && (argc<6 || local_ticket(argv[3],argv[4],epoch,&expires))) return 2;
-    if(local && !local_ticket_live(expires)) return 75;
+    if(local && !local_ticket_live(expires)) {
+        fprintf(stderr,"session-owner: local admission expired name=%s\n",argv[2]);
+        return 75;
+    }
     int command_at=local ? 5 : 3;
 #ifdef LX06_SESSION_PHONE_RUNTIME
     struct phone_sender phone;
     if(phone_prepare(&phone,argv[2],argc-command_at,argv+command_at))return 2;
 #endif
     struct lx06_resource_issuer proof;if(resource_issuer_open(&proof))return 2;
-    if(lx06_session_busy()) return 75;
+    if(lx06_session_busy()) {
+        if(local) fprintf(stderr,"session-owner: local admission busy name=%s\n",argv[2]);
+        return 75;
+    }
     /* tmpfs recordings also consume the speaker's 128 MiB RAM. Refuse a new
      * cloud/player group without headroom, and shed only that group if pressure
      * rises. Do not wait for the kernel to kill the official audio engine. */
@@ -122,9 +168,15 @@ int main(int argc,char **argv) {
         fprintf(stderr,"session-owner: refused name=%s available_kb=%ld free_kb=%ld minimum_kb=20480 reserve_free_kb=8192 reserve_below_available_kb=24576\n",argv[2],memory,free_kb);
         return 125;
     }
-    int lock=local ? lx06_idle_epoch_take(epoch) : lx06_session_take_idle();
-    if(lock<0) return 75;
-    if((local && !local_ticket_live(expires)) || lx06_idle_epoch_changed(lock)) {
+    int lock=local ? take_local_ticket(epoch,expires) : lx06_session_take_idle();
+    if(lock<0) {
+        if(local) fprintf(stderr,"session-owner: local admission lease name=%s errno=%d\n",argv[2],errno);
+        return 75;
+    }
+    const int expired=local && !local_ticket_live(expires);
+    if(expired || lx06_idle_epoch_changed(lock)) {
+        if(local) fprintf(stderr,"session-owner: local admission name=%s reason=%s\n",
+                          argv[2],expired ? "expired_after_lease" : "epoch_update_failed");
         close(lock);
         return 75;
     }
@@ -184,6 +236,8 @@ int main(int argc,char **argv) {
     if(!stopping&&!phone_send(&phone))stopping=SIGTERM;
     if(phone.active)close(phone.fd[0]);
 #endif
+    const char *music_levels="/tmp/lx06-music-duck/levels";
+    int music_ducked=!stopping&&music_wake_gain("--lx06-music-start");
     if(!stopping) (void)write(gate[1],"1",1);
     close(gate[1]);
     fprintf(stderr,"session-owner: start name=%s supervisor=%d group=%d\n",argv[2],supervisor,child);
@@ -193,6 +247,8 @@ int main(int argc,char **argv) {
     if(seconds<1 || seconds>86400) seconds=900;
     int root_done=0, root_status=0, requested=0, timed_out=0, memory_pressure=0;
     long long next_memory=started;
+    long long low_reserve_since=-1;
+    long long next_music_check=started+350;
     for(;;) {
         resource_issuer_tick(&proof,lock);
         int status;
@@ -207,12 +263,22 @@ int main(int argc,char **argv) {
         else if(root_done && kill(-child,0)<0 && errno==ESRCH && lx06_orphan_signal(&record,0)==0) break;
         long long now=tick_ms();
         if(!terminate_at && !stopping && !root_done) light_tick(&light,lock,now);
+        if(!terminate_at && !stopping && !root_done && now>=next_music_check) {
+            next_music_check=now+350;
+            if(access(music_levels,F_OK)==0)(void)music_wake_gain("--lx06-music-refresh");
+        }
         if(!terminate_at && !stopping && !root_done && now>=next_memory) {
             next_memory=now+250;
             memory=available_kb(&free_kb);
-            if(memory<12288 || free_kb<0 || (memory<24576 && free_kb<6144)) {
+            /* Give brief dips near the reserve boundary time to recover.
+             * Keep the hard available-memory floor and admission unchanged. */
+            int low_reserve=memory<24576 && free_kb<6144;
+            if(!low_reserve) low_reserve_since=-1;
+            else if(low_reserve_since<0) low_reserve_since=now;
+            if(memory<12288 || free_kb<0 || (memory<24576 && free_kb<4096) ||
+               (low_reserve && now-low_reserve_since>=1000)) {
                 memory_pressure=1;
-                fprintf(stderr,"session-owner: memory pressure name=%s available_kb=%ld free_kb=%ld minimum_kb=12288 reserve_free_kb=6144 reserve_below_available_kb=24576\n",argv[2],memory,free_kb);
+                fprintf(stderr,"session-owner: memory pressure name=%s available_kb=%ld free_kb=%ld minimum_kb=12288 hard_free_kb=4096 reserve_free_kb=6144 reserve_below_available_kb=24576 reserve_grace_ms=1000\n",argv[2],memory,free_kb);
             }
         }
         if(!terminate_at && (stopping || root_done || memory_pressure || now-started>=seconds*1000LL)) {
@@ -233,6 +299,7 @@ int main(int argc,char **argv) {
         usleep(10000);
     }
     light_close(&light,lock);
+    if(music_ducked||access(music_levels,F_OK)==0)(void)music_wake_gain("--lx06-music-stop");
     /* Zero metadata while the lock is still held; a stale PID can never target
      * a later process after normal exit. Keep the inode for other contenders. */
     if(proof.fd<0){(void)ftruncate(lock,0);close(lock);} /* unchanged legacy */

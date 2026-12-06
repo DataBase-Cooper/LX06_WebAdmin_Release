@@ -43,10 +43,14 @@ int xz_json_get_string(const xz_json_doc *doc, int object, const char *key,
 int xz_json_get_int(const xz_json_doc *doc, int object, const char *key, int *out);
 
 #ifdef XZ_JSON_ENABLE_EVENTS
+#ifndef XZ_JSON_EVENT_MAX_TOKENS
+#define XZ_JSON_EVENT_MAX_TOKENS XZ_JSON_MAX_TOKENS
+#endif
 /* Serial, allocation-free view of this SAME tokenizer. No alternate grammar.
  * byte returns [0,255] or -1 on source failure. token/close return 0 to accept,
  * otherwise abort immediately. Container token end equals start until close.
- * Indices, parentage, ordering, depth and token limit match xz_json_parse.
+ * Indices, parentage, ordering and depth match xz_json_parse. The event token
+ * limit defaults to the buffered limit, with an independent opt-in override.
  * Events are provisional until the whole parse returns 0; callers must stage
  * effects. Callbacks may not mutate/reenter the reader/parser. This entry
  * validates syntax only; original caller schema/UTF-8/primitive rules remain.

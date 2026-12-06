@@ -11,7 +11,7 @@ static void *fixture_dlsym(void *, const char *);
 
 static const unsigned char source[16]={0x51}, other_source[16]={0x52};
 static unsigned char issued[16];
-static unsigned calls, expected_count, asr_calls;
+static unsigned calls, expected_count, asr_calls, suspect_calls;
 static int native_asr, stock_transition;
 static const unsigned char live_audio[320]={99};
 
@@ -21,8 +21,18 @@ static void assert_owned(void) {
     unsigned char current[16];
     assert(!lx06_idle_epoch_read(current) && memcmp(current,issued,sizeof(current)));
 }
+static void assert_suspect_does_not_claim(void) {
+    unsigned char current[16];
+    assert(!lx06_idle_epoch_snapshot(current) && !memcmp(current,issued,sizeof(current)));
+    assert(!lx06_session_busy());
+    ++suspect_calls;
+}
 static void consumer_wake(void *context,unsigned event,float angle) {
     (void)context; (void)angle;
+    if(event==0x101 && !calls && !expected_count) {
+        assert_suspect_does_not_claim();
+        return;
+    }
     assert_owned();
     if(stock_transition) assert(event==1 && calls==0);
     else assert((calls==0 && event==0x101) || (calls==1 && event==1));
@@ -30,6 +40,11 @@ static void consumer_wake(void *context,unsigned event,float angle) {
 }
 static void consumer_wuw(unsigned flags,const void *data,int bytes,unsigned offset,void *extra) {
     const unsigned char *pcm=data;
+    if(flags==0x101) {
+        assert(bytes==sizeof(live_audio) && !memcmp(pcm,live_audio,sizeof(live_audio)));
+        assert_suspect_does_not_claim();
+        return;
+    }
     assert_owned();
     if(stock_transition) {
         assert(flags==1 && bytes==sizeof(live_audio) && !memcmp(pcm,live_audio,sizeof(live_audio)));
@@ -102,6 +117,10 @@ int main(void) {
     unsigned char observed[16];
     assert(!lx06_idle_epoch_snapshot(observed) && !memcmp(observed, issued, 16));
     assert(lx06_session_take_idle() < 0);
+    stream_allowed=0;
+    forward_wake(NULL,0x101,0);
+    forward_wuw(0x101,live_audio,sizeof(live_audio),0,NULL);
+    assert(suspect_calls==2 && !calls && !stream_allowed && !official_pending);
     close(monitor);
     uint64_t now=lx06_idle_epoch_now_ms();
     assert(now>0);
@@ -119,9 +138,36 @@ int main(void) {
     request(source,first,end,now+3000); assert(!calls); close(lease);
 
     expected_count=end-first;
-    request(source,first,end,now+3000); assert(calls==4);
+    monitor=lx06_idle_epoch_observe(issued);
+    assert(monitor>=0);
+    request(source,first,end,now+3000);
+    assert(!calls && admission_retry_count==1);
+    close(monitor);
+    for(unsigned i=0;i<5;i++) lx06_native_poll();
+    assert(calls==4 && !admission_retry_count);
     forward_asr(NULL,live_audio,sizeof(live_audio)); assert(asr_calls==1);
     request(source,first,end,now+3000); assert(calls==4); /* previous epoch is retired */
+
+    new_epoch(); calls=0;
+    frames(source,0,160,now);
+    monitor=lx06_idle_epoch_observe(issued);
+    assert(monitor>=0);
+    request(source,first,end,now+3000);
+    assert(!calls && admission_retry_count==1);
+    close(monitor);
+    new_epoch();
+    for(unsigned i=0;i<5;i++) lx06_native_poll();
+    assert(!calls && !admission_retry_count);
+
+    frames(source,0,160,now);
+    monitor=lx06_idle_epoch_observe(issued);
+    assert(monitor>=0);
+    request(source,first,end,now+3000);
+    for(unsigned i=0;i<10;i++) lx06_native_poll();
+    assert(!calls && !admission_retry_count);
+    close(monitor);
+
+
 
     /* A full-length word can still be claimed near the end of its lease.
      * Later live frames wrap the ring while the claimed range remains valid. */

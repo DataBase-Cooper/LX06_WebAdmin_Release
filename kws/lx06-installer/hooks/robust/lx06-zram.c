@@ -14,7 +14,13 @@
 #define ZRAM "/sys/block/zram0/"
 #define DEVICE "/dev/zram0"
 #define SWAP_BYTES (24u * 1024u * 1024u)
-#define RAM_LIMIT "8388608\n"
+#define RAM_LIMIT "12582912\n"
+#define SWAPPINESS "/proc/sys/vm/swappiness"
+#define MIN_FREE "/proc/sys/vm/min_free_kbytes"
+#define WATERMARK_SCALE "/proc/sys/vm/watermark_scale_factor"
+#define PAGE_CLUSTER "/proc/sys/vm/page-cluster"
+#define AUDIO_MIN_FREE_KIB 3072ul
+#define MANAGED_SWAPPINESS 5ul
 
 static int set_value(const char *path, const char *value) {
     int fd = open(path, O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -33,6 +39,67 @@ static int read_value(const char *path, unsigned long *value) {
     return ok ? 0 : -1;
 }
 
+static int primary_swap_active(void) {
+    FILE *file = fopen("/proc/swaps", "r");
+    if (!file) return 0;
+    char line[256], path[80];
+    int active = 0;
+    while (fgets(line, sizeof line, file)) {
+        if (sscanf(line, "%79s", path) == 1 && !strcmp(path, DEVICE)) {
+            active = 1;
+            break;
+        }
+    }
+    fclose(file);
+    return active;
+}
+
+static int configure_reclaim(void) {
+    unsigned long policy;
+    if (read_value(SWAPPINESS, &policy)) return 1;
+    /* Migrate the stock and previous firmware defaults. Prefer dropping
+     * reclaimable file pages before swapping the live voice working set, while
+     * keeping anonymous reclaim available for kernel stack allocations. */
+    if ((policy == 0 || policy == 30 || policy == 60) &&
+        (set_value(SWAPPINESS, "5\n") || read_value(SWAPPINESS, &policy) ||
+         policy != MANAGED_SWAPPINESS)) {
+        fputs("lx06-zram: cannot configure audio reclaim policy\n", stderr);
+        return 1;
+    }
+    /* Give background reclaim time to preserve contiguous pages for the
+     * vendor kernel's 16 KiB thread stacks. Keep its minimum watermark and
+     * any manually adjusted scale. Some stock kernels lack this control. */
+    unsigned long scale;
+    if (!read_value(WATERMARK_SCALE, &scale) && scale == 10 &&
+        (set_value(WATERMARK_SCALE, "100\n") || read_value(WATERMARK_SCALE, &scale) || scale != 100)) {
+        fputs("lx06-zram: cannot configure audio reclaim watermarks\n", stderr);
+        return 1;
+    }
+    /* Swap can retain plenty of logical space while the normal zone cannot
+     * allocate a contiguous vendor kernel stack. Raise the stock minimum
+     * before voice/audio starts and keep larger administrator values.
+     * Background reclaim starts above this minimum via the scale above. */
+    unsigned long min_free;
+    if (read_value(MIN_FREE, &min_free) ||
+        (min_free < AUDIO_MIN_FREE_KIB &&
+         (set_value(MIN_FREE, "3072\n") || read_value(MIN_FREE, &min_free) ||
+          min_free < AUDIO_MIN_FREE_KIB))) {
+        fputs("lx06-zram: cannot reserve free pages for audio stacks\n", stderr);
+        return 1;
+    }
+    /* The managed swap device is compressed RAM. Its single-page reads have
+     * no seek penalty, so avoid faulting adjacent cold pages back into RAM.
+     * Leave an administrator's non-default read-ahead setting in place. */
+    unsigned long cluster;
+    if (!read_value(PAGE_CLUSTER, &cluster) && cluster == 3 &&
+        (set_value(PAGE_CLUSTER, "0\n") ||
+         read_value(PAGE_CLUSTER, &cluster) || cluster != 0)) {
+        fputs("lx06-zram: cannot disable stock swap read-ahead\n", stderr);
+        return 1;
+    }
+    return 0;
+}
+
 int main(void) {
     int lock = open("/tmp/lx06-zram.lock", O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) return 1;
@@ -47,7 +114,13 @@ int main(void) {
 
     unsigned long size, limit;
     if (read_value(ZRAM "disksize", &size) || read_value(ZRAM "mem_limit", &limit)) return 1;
-    if (size != 0) return 0;
+    if (size != 0) {
+        if (size != SWAP_BYTES || (limit != 8388608ul && limit != 12582912ul) ||
+            !primary_swap_active()) return 0;
+        if (limit == 8388608ul && (set_value(ZRAM "mem_limit", RAM_LIMIT) ||
+            read_value(ZRAM "mem_limit", &limit) || limit != 12582912ul)) return 1;
+        return configure_reclaim();
+    }
 
     long page = sysconf(_SC_PAGESIZE);
     if (page < 4096 || page > 65536 || SWAP_BYTES % page) return 1;
@@ -63,7 +136,7 @@ int main(void) {
 
     int ready = 0;
     if (!set_value(ZRAM "mem_limit", RAM_LIMIT) &&
-        !read_value(ZRAM "mem_limit", &limit) && limit == 8388608ul) {
+        !read_value(ZRAM "mem_limit", &limit) && limit == 12582912ul) {
         int fd = open(DEVICE, O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
         if (fd >= 0) {
             ready = !fstat(fd, &st) && S_ISBLK(st.st_mode) &&
@@ -79,5 +152,5 @@ int main(void) {
         fputs("lx06-zram: compressed swap unavailable\n", stderr);
         return 1;
     }
-    return 0;
+    return configure_reclaim();
 }

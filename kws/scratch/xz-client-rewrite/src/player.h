@@ -30,12 +30,16 @@ typedef struct {
     size_t head;
     size_t tail;
     size_t used;
+    size_t pcm_queued_total;
+    size_t pcm_written_total;
 } xz_player;
 
 int xz_player_init(xz_player *player);
 int xz_player_start(xz_player *player, const char *program, const char *device, int sample_rate);
 int xz_player_write(xz_player *player, const void *data, size_t length);
 size_t xz_player_queued(xz_player *player);
+size_t xz_player_pcm_queued_total(xz_player *player);
+size_t xz_player_pcm_written_total(xz_player *player);
 int xz_player_finish(xz_player *player);
 int xz_player_poll(xz_player *player, int *exit_code);
 int xz_player_abort(xz_player *player);

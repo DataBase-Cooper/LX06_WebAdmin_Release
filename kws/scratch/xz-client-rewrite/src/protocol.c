@@ -45,6 +45,11 @@ static int append_string(char *out, size_t capacity, size_t *used, const char *t
     return append(out, capacity, used, "\"");
 }
 
+int xz_protocol_quote(char *out, size_t capacity, const char *text) {
+    size_t used = 0;
+    return append_string(out, capacity, &used, text);
+}
+
 static int valid_mode(const char *mode) {
     return mode && (strcmp(mode, "auto") == 0 || strcmp(mode, "manual") == 0 ||
                     strcmp(mode, "realtime") == 0);
@@ -57,7 +62,8 @@ static int valid_state(const char *state) {
 int xz_protocol_build_hello(char *out, size_t capacity, int aec_enabled, int mcp_enabled) {
     if (!out || capacity == 0) return -1;
     const char *features = mcp_enabled
-        ? (aec_enabled ? "\"features\":{\"aec\":true,\"mcp\":true}," : "\"features\":{\"mcp\":true},")
+        ? (aec_enabled ? "\"features\":{\"aec\":true,\"mcp\":true,\"mcp_20260728\":true,\"glyph_push\":false},"
+                       : "\"features\":{\"aec\":false,\"mcp\":true,\"mcp_20260728\":true,\"glyph_push\":false},")
         : (aec_enabled ? "\"features\":{\"aec\":true}," : "");
     int length = snprintf(out, capacity,
         "{\"type\":\"hello\",\"version\":1,\"transport\":\"websocket\",%s"

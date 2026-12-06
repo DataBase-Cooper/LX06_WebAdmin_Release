@@ -10,9 +10,6 @@ import subprocess
 import tempfile
 import time
 import unittest
-
-# Loopback-only fixture used by the mocked login endpoint.
-FAKE_PHONE = '138' + '0' * 8
 from build_deepseek_login import build
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import serialization
@@ -157,7 +154,7 @@ class DeepSeekLoginTest(unittest.TestCase):
         r=self.action('login',dict(account='+8613800000000',password=password,area_code='+86'))
         self.assertEqual(r.returncode,0,r.stdout+r.stderr)
         body=json.loads(json.loads((self.p/'calls').read_text().splitlines()[0])['body'])
-        self.assertEqual(body['password'],password);self.assertEqual(body['mobile'],FAKE_PHONE);self.assertEqual(body['area_code'],'+86')
+        self.assertEqual(body['password'],password);self.assertEqual(body['mobile'],'13800000000');self.assertEqual(body['area_code'],'+86')
         self.assertNotIn('password',self.record.read_text());self.assertFalse((self.p/'NEVER').exists())
     def test_failed_relogin_preserves_existing_record(self):
         self.assertEqual(self.action('login').returncode,0);before=self.record.read_bytes()
@@ -200,7 +197,7 @@ class DeepSeekLoginTest(unittest.TestCase):
         self.assertEqual((other/'credentials.json').read_text(),'keep')
 
     def test_sms_send_cooldown_and_existing_account_code_one(self):
-        values=dict(account=FAKE_PHONE,area_code='+86',sms_code='123456')
+        values=dict(account='13800000000',area_code='+86',sms_code='123456')
         self.assertEqual(self.action('send_sms',values).returncode,0)
         device=(self.record.parent/'device-id').read_text().strip()
         self.assertNotEqual(self.action('send_sms',values).returncode,0)
@@ -210,14 +207,14 @@ class DeepSeekLoginTest(unittest.TestCase):
         calls=[json.loads(s) for s in (self.p/'calls').read_text().splitlines()]
         self.assertEqual(len(calls),5)
         sent=json.loads(calls[1]['body']);logged=json.loads(calls[3]['body'])
-        self.assertEqual(sent['scenario'],'login');self.assertEqual(sent['mobile_number'],FAKE_PHONE)
+        self.assertEqual(sent['scenario'],'login');self.assertEqual(sent['mobile_number'],'13800000000')
         self.assertEqual(sent['device_id'],device);self.assertEqual(logged['device_id'],device)
         self.assertEqual(logged['sms_verification_code'],'123456')
         self.assertNotIn('123456',self.record.read_text())
         self.assertNotIn('sms_verification_code',self.record.read_text())
 
     def test_sms_captcha_and_wrong_expired_codes_never_save(self):
-        values=dict(account=FAKE_PHONE,area_code='+86',sms_code='123456')
+        values=dict(account='13800000000',area_code='+86',sms_code='123456')
         self.fixture['sms']['data']['biz_code']=2
         r=self.action('send_sms',values)
         self.assertNotEqual(r.returncode,0);self.assertIn('https://chat.deepseek.com/sign_in',r.stdout)
@@ -230,13 +227,13 @@ class DeepSeekLoginTest(unittest.TestCase):
             self.assertNotEqual(self.action('sms_login',dict(values,sms_code=bad)).returncode,0)
 
     def test_legacy_sms_scenario_rejected_and_only_safe_diagnostics_kept(self):
-        values=dict(account=FAKE_PHONE,area_code='+86')
+        values=dict(account='13800000000',area_code='+86')
         self.script.write_text(self.script.read_text().replace('ds_device;put scenario login','ds_device;put scenario mobileLogin'))
         r=self.action('send_sms',values)
         self.assertNotEqual(r.returncode,0);self.assertIn('请求格式',r.stdout)
         diag=json.loads((self.p/'diagnostic.json').read_text())
         self.assertEqual(diag,dict(http='400',route='/api/v0/users/create_sms_verification_code',stage='request',code='40000',biz_code=''))
-        self.assertNotIn(FAKE_PHONE,json.dumps(diag))
+        self.assertNotIn('13800000000',json.dumps(diag))
 
     def test_hash_official_vectors_solver_and_budget(self):
         vectors={
@@ -257,7 +254,7 @@ class DeepSeekLoginTest(unittest.TestCase):
         self.assertEqual(subprocess.check_output([str(self.sealer),'--base64'],input=b'{"salt":"test","answer":42}'),base64.b64encode(b'{"salt":"test","answer":42}'))
 
     def test_guest_refusal_expiry_and_http200_diagnostic(self):
-        values=dict(account=FAKE_PHONE,area_code='+86',sms_code='123456')
+        values=dict(account='13800000000',area_code='+86',sms_code='123456')
         puzzle=self.fixture['guest']['data']['biz_data']['guest_challenge']
         for name,value in [('algorithm','UnknownV2'),('difficulty',200001),('expire_at',1700000000000)]:
             old=puzzle[name];puzzle[name]=value
@@ -268,7 +265,7 @@ class DeepSeekLoginTest(unittest.TestCase):
         self.assertNotEqual(r.returncode,0);self.assertIn('访客校验',r.stdout)
         diag=json.loads((self.p/'diagnostic.json').read_text())
         self.assertEqual(diag['code'],'40301');self.assertEqual(diag['http'],'200')
-        self.assertNotIn(FAKE_PHONE,json.dumps(diag));self.assertFalse(self.record.exists())
+        self.assertNotIn('13800000000',json.dumps(diag));self.assertFalse(self.record.exists())
 
 
 if __name__=='__main__':unittest.main()

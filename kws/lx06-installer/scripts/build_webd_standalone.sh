@@ -67,10 +67,34 @@ NATIVE_SOURCES=(
   "$REPO/runtime/dialogue-core/adapters/support/xiaozhi/ws_frame.c"
 )
 NATIVE_OBJECTS=()
+WAKE_FLAGS=()
+if [ "$LX06_OWW_ROM_ONLY" = 1 ]; then
+  WAKE_FLAGS+=(-DLX06_OWW_ROM_ONLY -ffunction-sections -fdata-sections)
+fi
+if [ "$LX06_OWW_NEAR_SWITCH" = 1 ]; then
+  WAKE_FLAGS+=(-DLX06_OWW_NEAR_SWITCH)
+fi
+if [ "$LX06_OWW_EXTRA" = 1 ]; then
+  WAKE_FLAGS+=(-DLX06_OWW_EXTRA)
+  if [ "$LX06_OWW_EXTENDED" = 1 ]; then
+    WAKE_FLAGS+=(-DLX06_OWW_EXTENDED)
+  fi
+  if [ "$LX06_OWW_EXTRA_VERIFIERS" = 1 ]; then
+    WAKE_FLAGS+=(-DLX06_OWW_EXTRA_VERIFIERS)
+  fi
+fi
+if [ "${LX06_OWW_TWO_CHINESE:-0}" = 1 ]; then
+  WAKE_FLAGS+=(-DLX06_OWW_TWO_CHINESE)
+fi
+if [ "$LX06_OWW_NIHAO_TRIAL" = 1 ]; then
+  WAKE_FLAGS+=(-DOWW_NIHAO -DLX06_OWW_NIHAO_TRIAL)
+elif [ "$LX06_OWW_NIHAO" = 1 ]; then
+  WAKE_FLAGS+=(-DOWW_NIHAO)
+fi
 
 echo "=== [1/2] 编译 webd + 原生联合设置/caps + standalone main + 原 ABI shims ==="
 FWV=${LX06_FW_VERSION:-unknown}
-$CC $T32 -c -O2 -fPIE "${NATIVE_FLAGS[@]}" $XINC -I"$REPO/hooks/robust" -DLX06_WEBD_STANDALONE -DLX06_FW_VERSION="\"$FWV\"" \
+$CC $T32 -c -O2 -fPIE "${WAKE_FLAGS[@]}" "${NATIVE_FLAGS[@]}" $XINC -I"$REPO/hooks/robust" -DLX06_WEBD_STANDALONE -DLX06_FW_VERSION="\"$FWV\"" \
   -o "$OBJDIR/webd.o" "$W/webd.c"
 $CC $T32 -c -O2 -fPIE -o "$OBJDIR/webd_standalone.o" "$W/webd_standalone.c"
 # Numeric and stat wrappers must keep POSIX/native time32/off32 declarations;
@@ -92,6 +116,9 @@ echo "=== [2/2] 动态链接（设备 glibc 2.25）==="
 [ -f "$SYSROOT_LIB/libc.so.6" ] || { echo "SYSROOT_LIB $SYSROOT_LIB 无 libc.so.6"; exit 1; }
 # 解释器 = stock /lib/ld-linux-armhf.so.3（与 dropbear 同档，真机验证）
 LDFLAGS="-pie -Wl,-z,now -Wl,-z,relro -Wl,--as-needed -L$SYSROOT_LIB -Wl,-rpath-link,$SYSROOT_LIB -Wl,--dynamic-linker=/lib/ld-linux-armhf.so.3"
+if [ "$LX06_OWW_ROM_ONLY" = 1 ]; then
+  LDFLAGS="$LDFLAGS -Wl,--gc-sections"
+fi
 SO="-l:libc.so.6 -l:libm.so.6 -l:libpthread.so.0 -l:libutil.so.1 -l:libgcc_s.so.1"
 $CC $T32 $LDFLAGS -o "$OUT" \
   "$OBJDIR/webd_standalone.o" "$OBJDIR/webd.o" "$OBJDIR/shim225.o" "$OBJDIR/stat225_shim.o" \

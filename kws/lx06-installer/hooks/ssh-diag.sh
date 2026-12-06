@@ -3,7 +3,6 @@
 #
 # 触发点（由 build_ssh_base.sh 注入，非本脚本自决）：
 #   1) simple_dhcp.sh bound 分支 —— wlan0 刚拿到 IP 的瞬间（权威网络事件）
-#   2) boot S10 钩子内 sleep 75s 后台跑（post-S50 时机，兜底 bound 已过的场景）
 #
 # 行为：采集 SSH/网络/防火墙运行时快照 → 用 stock wget-ssl --post-file 推给
 # 【默认网关】的 9876 端口（刷机电脑上的 diag_listen 监听）。推给网关而非硬编码

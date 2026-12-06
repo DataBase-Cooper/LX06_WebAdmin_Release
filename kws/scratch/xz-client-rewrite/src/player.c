@@ -46,11 +46,16 @@ static int wait_child_nonblocking(xz_player *player) {
     return 1;
 }
 
-static int write_pipe_all(xz_player *player, int fd, const unsigned char *data, size_t length) {
+static int write_pipe_all(xz_player *player, int fd, const unsigned char *data, size_t length, int silence) {
     size_t offset = 0;
     while (offset < length) {
         ssize_t n = write(fd, data + offset, length - offset);
         if (n > 0) {
+            if (!silence) {
+                pthread_mutex_lock(&player->mutex);
+                player->pcm_written_total += (size_t)n;
+                pthread_mutex_unlock(&player->mutex);
+            }
             if (player->observe_pcm)
                 player->observe_pcm(player->observe_context, data + offset, (size_t)n,
                                     player->sample_rate);
@@ -146,7 +151,7 @@ static void *player_worker(void *arg) {
         pthread_cond_broadcast(&player->cond);
         pthread_mutex_unlock(&player->mutex);
 
-        if (fd < 0 || write_pipe_all(player, fd, chunk, length) != 0) {
+        if (fd < 0 || write_pipe_all(player, fd, chunk, length, silence) != 0) {
             pthread_mutex_lock(&player->mutex);
             /* The pipe closes when an explicit abort kills its reader. */
             if (!player->aborting) {
@@ -270,6 +275,7 @@ int xz_player_write(xz_player *player, const void *data, size_t length) {
     if (length > first) memcpy(player->queue, (const unsigned char *)data + first, length - first);
     player->head = (player->head + length) % XZ_PLAYER_QUEUE_CAPACITY;
     player->used += length;
+    player->pcm_queued_total += length;
     pthread_cond_signal(&player->cond);
     pthread_mutex_unlock(&player->mutex);
     return 0;
@@ -282,6 +288,18 @@ int xz_player_finish(xz_player *player) {
     pthread_cond_broadcast(&player->cond);
     pthread_mutex_unlock(&player->mutex);
     return 0;
+}
+
+/* Only the producer thread queues PCM. The worker publishes pipe progress. */
+size_t xz_player_pcm_queued_total(xz_player *player) {
+    return player->pcm_queued_total;
+}
+
+size_t xz_player_pcm_written_total(xz_player *player) {
+    pthread_mutex_lock(&player->mutex);
+    size_t written = player->pcm_written_total;
+    pthread_mutex_unlock(&player->mutex);
+    return written;
 }
 
 size_t xz_player_queued(xz_player *player) {

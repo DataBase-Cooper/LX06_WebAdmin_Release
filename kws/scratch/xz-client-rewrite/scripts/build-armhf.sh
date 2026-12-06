@@ -6,8 +6,8 @@ ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 CC="${CC:-arm-linux-gnueabihf-gcc}"
 READELF="${READELF:-arm-linux-gnueabihf-readelf}"
 NM="${NM:-arm-linux-gnueabihf-nm}"
-LEGACY_LIB_DIR="${LEGACY_LIB_DIR:-$ROOT/build/arm-libs}"
-OPUS_LIBRARY="${OPUS_LIBRARY:-$LEGACY_LIB_DIR/libopus.so.0.6.1}"
+LEGACY_LIB_DIR="${LEGACY_LIB_DIR:-/mnt/c/root}"
+OPUS_LIBRARY="${OPUS_LIBRARY:-/opt/lx06/armhf/libopus.so.0.6.1}"
 GCC_LIB_DIR="${GCC_LIB_DIR:-/usr/lib/gcc-cross/arm-linux-gnueabihf/12}"
 CRT_DIR="${CRT_DIR:-/usr/arm-linux-gnueabihf/lib}"
 BUILD_DIR="${BUILD_DIR:-$ROOT/build/armhf}"
@@ -32,7 +32,7 @@ rm -rf "$OBJECT_DIR"
 mkdir -p "$OBJECT_DIR"
 
 SOURCES=(
-    src/aec.c src/event.c src/home_mcp.c src/identity.c src/json.c src/main.c src/opus_codec.c src/player.c
+    src/aec.c src/event.c src/greeting.c src/home_mcp.c src/identity.c src/json.c src/main.c src/opus_codec.c src/player.c
     src/protocol.c src/session.c src/talk.c src/task_poll.c src/text_match.c src/timeline.c src/ws.c src/ws_frame.c
     ../../lx06-installer/runtime/common/control_asr.c
     ../../lx06-installer/runtime/doubao/src/echo.c

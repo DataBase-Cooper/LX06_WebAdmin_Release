@@ -24,7 +24,7 @@ def main():
  for i,p in enumerate([*source,ROOT/'hooks/webd/shim225.c']):
   obj=out/(str(i)+'.o');extra=['-D_POSIX_C_SOURCE=200809L'] if p.name=='shim225.c' else []
   run(['arm-linux-gnueabihf-gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pthread','-D_TIME_BITS=32','-fPIE',*extra,'-c',p,'-o',obj]);objects.append(obj)
- legacy=Path(os.environ.get('LX06_LEGACY_LIB','/opt/lx06/legacy'));crt=Path('/usr/arm-linux-gnueabihf/lib');gcc=Path(run(['arm-linux-gnueabihf-gcc','-print-file-name=crtbeginS.o']).strip()).parent
+ legacy=Path(os.environ.get('LX06_LEGACY_LIB','/mnt/c/root'));crt=Path('/usr/arm-linux-gnueabihf/lib');gcc=Path(run(['arm-linux-gnueabihf-gcc','-print-file-name=crtbeginS.o']).strip()).parent
  arm=out/'bootstrap-arm';run(['arm-linux-gnueabihf-gcc','-nostdlib','-pie','-Wl,--dynamic-linker,/lib/ld-linux-armhf.so.3','-Wl,-z,relro,-z,now','-Wl,--unresolved-symbols=ignore-in-shared-libs',crt/'Scrt1.o',crt/'crti.o',gcc/'crtbeginS.o',*objects,legacy/'sysarm-libpthread.so.0',legacy/'sysarm-libc-2.25.so',legacy/'sysarm-libgcc_s.so.1','-lgcc',gcc/'crtendS.o',crt/'crtn.o','-o',arm])
  assert os.readlink('/proc/self/ns/mnt')!=os.readlink('/proc/1/ns/mnt'),'run in unshare --mount --net'
  run(['mount','--make-rprivate','/'])

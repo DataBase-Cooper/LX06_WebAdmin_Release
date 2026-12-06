@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/prctl.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -14,9 +15,15 @@
 static volatile sig_atomic_t stopping;
 static void on_stop(int sig) { (void)sig; stopping = 1; }
 
+static int tie_to_parent(pid_t parent) {
+    return prctl(PR_SET_PDEATHSIG, SIGKILL) == 0 && getppid() == parent;
+}
+
 static pid_t spawn(char **argv, int source, int sink, int fds[2]) {
+    pid_t parent = getpid();
     pid_t pid = fork();
     if (pid != 0) return pid;
+    if (!tie_to_parent(parent)) _exit(125);
     if ((source >= 0 && dup2(source, STDIN_FILENO) < 0) ||
         (sink >= 0 && dup2(sink, STDOUT_FILENO) < 0)) _exit(126);
     if (source < 0) {
@@ -35,6 +42,14 @@ int main(int argc, char **argv) {
     struct sigaction sa;
     struct pollfd control = { STDIN_FILENO, POLLIN | POLLHUP, 0 };
     if (argc == 2 && !strcmp(argv[1], "--epoch-drain-supported")) return 0;
+    if (argc > 3 && !strcmp(argv[1], "--watch-parent")) {
+        char *end;
+        long parent = strtol(argv[2], &end, 10);
+        if (*end || parent <= 1 || getppid() != parent || !tie_to_parent((pid_t)parent))
+            return 2;
+        argc -= 2;
+        argv += 2;
+    }
     for (i = 1; i < argc && strcmp(argv[i], "--"); ++i) {}
     if (i <= 1 || i >= argc - 1) {
         fprintf(stderr, "usage: kws-supervisor reader [args...] -- detector [args...]\n");

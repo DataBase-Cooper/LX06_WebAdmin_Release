@@ -1,8 +1,8 @@
 # LX06 dialogue light lease
-# Keep native cleanup for every other effect. The managed session clears
-# effects 1–3 itself while it still owns the light lease.
+# The managed session clears its dialogue effects and suspends the music
+# pattern while it owns the light lease.
 case "$0:${1:-}" in
-    */shut_led:1|*/shut_led:2|*/shut_led:3)
+    */shut_led:1|*/shut_led:2|*/shut_led:3|*/show_led:14|*/shut_led:14)
         _lx06_led_dir=/tmp/lx06-dialog-led
         if [ -x /usr/bin/flock ]; then
             (umask 077; mkdir "$_lx06_led_dir") 2>/dev/null || :

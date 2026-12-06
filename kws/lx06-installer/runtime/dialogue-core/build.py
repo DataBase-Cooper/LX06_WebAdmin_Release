@@ -194,8 +194,8 @@ def build(output, arm=False, fixture=False, sanitize=False):
             run([cc, *flags, *obj, '-ldl', '-lopus', '-lm', '-lssl', '-lcrypto', '-o', binary])
             report['protocol'] = run([binary, '--protocol']).strip()
         else:
-            legacy = Path(os.environ.get('LX06_LEGACY_LIB', '/opt/lx06/legacy'))
-            opus = Path(os.environ.get('OPUS_LIBRARY', '/opt/lx06/legacy/libopus.so.0.6.1'))
+            legacy = Path(os.environ.get('LX06_LEGACY_LIB', '/mnt/c/root'))
+            opus = Path(os.environ.get('OPUS_LIBRARY', '/opt/lx06/armhf/libopus.so.0.6.1'))
             libs = [opus] + [legacy / ('sysarm-' + name) for name in
                 ('libpthread.so.0', 'libm-2.25.so', 'libdl.so.2', 'libc-2.25.so', 'libgcc_s.so.1')]
             report['libraries'] = {p.name: sha(p) for p in libs}

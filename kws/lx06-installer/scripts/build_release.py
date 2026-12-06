@@ -26,7 +26,10 @@ def run(cmd: list[str], **kw) -> None:
 
 
 def find_go() -> str:
-    return shutil.which("go") or "go"
+    cand = r"C:\Users\YUII\toolchains\go\bin\go.exe"
+    if os.path.exists(cand):
+        return cand
+    return "go"
 
 
 def find_rsrc() -> str:

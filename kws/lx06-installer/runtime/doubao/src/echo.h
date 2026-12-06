@@ -32,6 +32,7 @@ void db_echo_reference_rate(db_echo *, const unsigned char *, size_t bytes,
                             uint64_t now, unsigned sample_rate);
 int db_echo_keyword_filter(db_echo *, const unsigned char *pcm, uint64_t now,
                            unsigned char *clean);
+double db_echo_playback_fit(db_echo *, const unsigned char *pcm, uint64_t now);
 int db_echo_filter(db_echo *, const unsigned char *pcm, int playing, uint64_t now,
                    unsigned char *uplink);
 

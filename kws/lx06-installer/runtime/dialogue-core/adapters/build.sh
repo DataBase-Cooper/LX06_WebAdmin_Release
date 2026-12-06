@@ -17,8 +17,8 @@ fi
 if [ "$mode" = host ]; then
  gcc "${flags[@]}" "${sources[@]}" -o "$out/lx06-transport-adapter" -lssl -lcrypto -lopus
 else
- legacy=${LX06_LEGACY_LIB:-/opt/lx06/legacy}
- opus=${OPUS_LIBRARY:-/opt/lx06/legacy/libopus.so.0.6.1}
+ legacy=${LX06_LEGACY_LIB:-/mnt/c/root}
+ opus=${OPUS_LIBRARY:-/opt/lx06/armhf/libopus.so.0.6.1}
  crt=/usr/arm-linux-gnueabihf/lib
  gccdir=$(dirname "$(arm-linux-gnueabihf-gcc -print-file-name=crtbeginS.o)")
  sources+=(../../../hooks/webd/shim225.c)

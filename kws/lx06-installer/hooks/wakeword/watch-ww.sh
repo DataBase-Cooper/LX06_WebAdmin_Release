@@ -163,6 +163,9 @@ drain_for_handoff() {
     rm -f "$work"/*.lwt
 }
 idle=0
+oww=/tmp/lx06-openwakeword
+oww_failures=0
+oww_failure_since=0
 while :; do
     if [ "$detect" != detect ] && [ -x "$session_run" ] && "$session_run" busy; then
         sleep 2 6>&-
@@ -174,7 +177,18 @@ while :; do
     # Never auto-train, migrate, or write markers in the persistent store.
     rm -f "$work"/*.lwt
     set --
-    if [ -r "$conf" ]; then
+    active_detect=$detect
+    if [ "$detect" = detect-paired ] && [ -f "$oww/enabled" ] &&
+       [ ! -e "$oww/suspended" ] && [ -r "$oww/weights.bin" ] &&
+       [ "$(cat "$data/cloud-verify" 2>/dev/null)" != on ] &&
+       [ "${LX06_WAKE_CLOUD_VERIFY:-off}" != on ] &&
+       [ "${LX06_WAKE_CLOUD_VERIFY:-off}" != 1 ]; then
+        active_detect=openwakeword-paired
+        set -- alexa hey_jarvis hey_mycroft hey_rhasspy
+    elif [ "$detect" = detect-paired ] && [ -f "$oww/managed" ]; then
+        sleep 2 6>&-
+        continue
+    elif [ -r "$conf" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
             case "$line" in word=*) ;; *) continue ;; esac
             name=; th=0.18; enabled=1; calibrated_feature=; calibrated_model=
@@ -212,7 +226,7 @@ while :; do
         continue
     fi
     idle=0
-    note "listen: $# model(s), independent processed stream"
+    note "listen: $# model(s), independent processed stream, detector=$active_detect"
     mkfifo "$work/control" || exit 1
     exec 9<>"$work/control"
     # Hold an events reader across asynchronous redirection startup. Otherwise
@@ -221,7 +235,10 @@ while :; do
     # Defer traps until $! is saved; otherwise a signal between launch and
     # assignment can orphan the background process.
     launching=1
-    ( printf 'KWS_READY\n'; GLIBC_TUNABLES=glibc.pthread.rseq=0 exec "$supervisor" "$reader" --name kws "$capture" -- "$tpl" "$detect" "$@" ) <&9 9>&- 8>&- > "$work/events" 2>&6 6>&- &
+    ( printf 'KWS_READY\n'
+      if [ "$active_detect" = openwakeword-paired ]; then set --; fi
+      GLIBC_TUNABLES=glibc.pthread.rseq=0 exec "$supervisor" "$reader" --name kws "$capture" -- "$tpl" "$active_detect" "$@"
+    ) <&9 9>&- 8>&- > "$work/events" 2>&6 6>&- &
     supervisor_pid=$!
     launching=0
     [ "$shutdown_pending" = 0 ] || exit 0
@@ -229,8 +246,9 @@ while :; do
     IFS= read -r ready <&7
     exec 8>&-
     [ "$ready" = KWS_READY ] || { stop_children; exit 1; }
+    handed_off=0
     while read -r kind label score source epoch first end available extra pair_end pair_stamp trailing; do
-        case "$detect:$kind" in detect:WAKE|detect-paired:WAKE_PAIRED|detect-paired:WAKE_PAIRED_CLOUD|detect-paired:WAKE_PAIRED_LOCAL_NEAR|detect-paired:WAKE_PAIRED_LOCAL_NEAR_SEPARATED|detect-epoch:WAKE_EPOCH) ;; *) continue ;; esac
+        case "$active_detect:$kind" in openwakeword-paired:WAKE_PAIRED) ;; detect:WAKE|detect-paired:WAKE_PAIRED|detect-paired:WAKE_PAIRED_CLOUD|detect-paired:WAKE_PAIRED_LOCAL_NEAR|detect-paired:WAKE_PAIRED_LOCAL_NEAR_SEPARATED|detect-epoch:WAKE_EPOCH) ;; *) continue ;; esac
         # The detector's label must exactly match one of the validated model
         # arguments used for this detector instance, not the current config.
         loaded=0
@@ -244,6 +262,7 @@ while :; do
         if [ "$detect" = detect-paired ]; then
             [ -n "$pair_stamp" ] || continue
             suffix=
+            [ "$active_detect" != openwakeword-paired ] || suffix=' openwakeword'
             if [ "$kind" = WAKE_PAIRED_LOCAL_NEAR_SEPARATED ]; then
                 case "$trailing" in ''|*[!0-9.]*) continue ;; esac
                 suffix=" local-near-separated $trailing"
@@ -255,7 +274,8 @@ while :; do
             (umask 077; printf '%s %s %s %s %s %s %s %s %s %s%s\n' "$label" "$score" "$source" "$epoch" "$first" "$end" "$available" "$extra" "$pair_end" "$pair_stamp" "$suffix" > "$work/epoch-event") || continue
             drain_for_handoff || break
             mv -f "$work/epoch-event" "$event.paired"
-            note "wake label=$label score=$score paired=1"
+            handed_off=1
+            note "wake label=$label score=$score paired=1 detector=$active_detect"
         elif [ "$detect" = detect-epoch ]; then
             [ -n "$available" ] && [ -z "$extra" ] || continue
             ( umask 077; printf '%s %s %s %s %s %s %s\n' "$label" "$score" "$source" "$epoch" "$first" "$end" "$available" > "$work/epoch-event" ) || continue
@@ -269,6 +289,28 @@ while :; do
     done <&7
     exec 7<&-
     stop_children
+    if [ "$active_detect" = openwakeword-paired ]; then
+        if [ "$handed_off" != 0 ]; then
+            oww_failures=0
+        elif [ -f "$oww/enabled" ] && [ ! -e "$oww/suspended" ] &&
+             [ "$(cat "$data/cloud-verify" 2>/dev/null)" != on ]; then
+            # A brief vendor capture reset is recoverable. Bound repeated
+            # failures without removing the detector's resource-limit marker.
+            read -r oww_clock _ < /proc/uptime || oww_clock=0
+            oww_now=${oww_clock%%.*}
+            if [ "$oww_failures" -eq 0 ] || [ "$((oww_now-oww_failure_since))" -ge 20 ]; then
+                oww_failure_since=$oww_now
+                oww_failures=0
+            fi
+            oww_failures=$((oww_failures+1))
+            if [ "$oww_failures" -ge 4 ]; then
+                (umask 077; printf '%s\n' 'repeated stream interruptions' > "$oww/suspended")
+                note 'openWakeWord paused after repeated capture failures'
+            else
+                note "openWakeWord reconnecting after stream interruption ($oww_failures/4)"
+            fi
+        fi
+    fi
     note 'listen: stream ended; retry in 2s'
     sleep 2 6>&-
 done

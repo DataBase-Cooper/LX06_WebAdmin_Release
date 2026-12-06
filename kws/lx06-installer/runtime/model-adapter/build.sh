@@ -6,7 +6,7 @@ out=${1:?output path required}
 source=${2:-model-tool.c}
 case "$source" in model-tool.c|model-audio.c|model-asr.c|model-voice.c|model-http.c|script-settings.c|deepseek-stream.c|account-wait.c) ;; *) echo 'Unknown helper source' >&2; exit 2;; esac
 mkdir -p "$(dirname "$out")"
-legacy=${LX06_LEGACY_LIB:-/opt/lx06/legacy}
+legacy=${LX06_LEGACY_LIB:-/mnt/c/root}
 crt=/usr/arm-linux-gnueabihf/lib
 gccdir=$(dirname "$(arm-linux-gnueabihf-gcc -print-file-name=crtbeginS.o)")
 obj=$(mktemp -d)
@@ -21,7 +21,7 @@ if [ "$source" = model-asr.c ] || [ "$source" = model-voice.c ]; then
     arm-linux-gnueabihf-gcc -D_TIME_BITS=32 -D_FILE_OFFSET_BITS=32 -O2 -fPIE -c "$item" -o "$obj/$name.o"
     extra+=("$obj/$name.o")
   done
-  extra+=("${OPUS_LIBRARY:-/opt/lx06/legacy/libopus.so.0.6.1}" "$legacy/sysarm-libm-2.25.so")
+  extra+=("${OPUS_LIBRARY:-/opt/lx06/armhf/libopus.so.0.6.1}" "$legacy/sysarm-libm-2.25.so")
 fi
 support=()
 libraries=()

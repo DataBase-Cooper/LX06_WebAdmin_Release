@@ -21,12 +21,12 @@ int wake_cloud_clip_samples(int winner_samples, int forensics_samples) {
 const char *wake_cloud_send_mode(void) { return "burst"; }
 
 int wake_cloud_scored_clip(const int16_t *pcm, int samples, int *offset) {
-    enum { frame = 320, pad = 3 * frame, longest_window = 40000 };
+    enum { frame = 320, pad = 3 * frame, trim_above = 28800 };
     int first = -1, end = 0, voiced = 0;
     if (!offset) return -1;
     *offset = 0;
-    if (!pcm || samples > longest_window) return -1;
-    if (samples <= WAKE_CLOUD_MAX_SAMPLES) return wake_cloud_clip_samples(samples, 0);
+    if (!pcm || samples > WAKE_CLOUD_MAX_SAMPLES) return -1;
+    if (samples <= trim_above) return wake_cloud_clip_samples(samples, 0);
     if (samples % frame) return -1;
 
     /* Keep every nonquiet block, even isolated peaks and the gaps between

@@ -2,6 +2,7 @@
 # 小爱通道指令=运行后台测试
 # LX06-SETTINGS: official_command
 # LX06-RUN: root
+# LX06-EXTENSION-SKILL: on
 # WEBD-UNINSTALL-TIMEOUT: 5
 # LX06-EXTENSION-BEGIN
 # {"version":1,"title":"后台 MCP 任务","load":"load","fields":[{"name":"official_command","env":"LX06_MCP_COMMAND","label":"小爱通道词（留空关闭）","type":"text","format":"aliases","default":"运行后台测试","maxBytes":240},{"name":"endpoint","env":"LX06_MCP_ENDPOINT","label":"MCP 服务地址","type":"text","maxBytes":512},{"name":"token","env":"LX06_MCP_TOKEN","label":"访问令牌（可选）","type":"password","maxBytes":512},{"name":"tool","env":"LX06_MCP_TOOL","label":"工具名称","type":"text","maxBytes":96},{"name":"arguments","env":"LX06_MCP_ARGUMENTS","label":"工具参数（JSON）","type":"text","default":"{}","maxBytes":1024},{"name":"timeout","env":"LX06_MCP_TIMEOUT","label":"最长执行时间（秒）","type":"number","format":"integer","min":10,"max":600,"default":"180"}],"actions":[{"id":"load","label":"读取配置","fields":[]},{"id":"save","label":"保存","fields":["official_command","endpoint","token","tool","arguments","timeout"]}]}

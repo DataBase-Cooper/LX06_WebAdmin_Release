@@ -19,8 +19,8 @@
 #define WAKE_ENROLL_MIN 3
 #define WAKE_ENROLL_MAX 5
 #define WAKE_ENROLL_LEGACY_MAX 10     /* existing user recordings are retained */
-#define WAKE_CLOUD_MAX_SAMPLES 28800  /* 1.8s at 16 kHz; longer clips are not verified */
-#define WAKE_CLOUD_BUDGET_MS 800      /* firmware constant, includes encode time */
+#define WAKE_CLOUD_MAX_SAMPLES 40000  /* 2.5s at 16 kHz; matches the paired window and ASR helper cap */
+#define WAKE_CLOUD_BUDGET_MS 1600     /* end-to-end cap, includes encode and helper cleanup */
 #define WAKE_CLOUD_IDLE_SEC 10        /* official-idle window before a verify send */
 #define WAKE_PINYIN_WARN 0.60f        /* text pronunciation warning, not an acoustic gate */
 #define WAKE_FORENSICS_KEEP_DEFAULT 20

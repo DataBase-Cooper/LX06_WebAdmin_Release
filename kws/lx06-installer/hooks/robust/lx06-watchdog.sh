@@ -21,11 +21,57 @@
 #   （刷机期默认=刷机机内网 IP:87，WebAdmin X×5 弹窗可改；log_enabled=0 关）。
 #   88/89 任一活着就不重启也不发送。发送 5s 封顶，失败不阻塞重启。
 #   独立于 /data/init.sh（本脚本是 S70 系统服务），删 init.sh 不影响本功能。
+#   本地唤醒看门狗只恢复 lx06wakeword/local-kws，不计入 88/89 重启条件。
 
 FLAG=/data/lx06/autostart
 LOGCONF=/data/lx06-log.conf
 LIMIT=12
 STEP=10
+OWW_STATE=/tmp/lx06-openwakeword
+OWW_DETECTOR=/usr/lib/lx06/wakeword/openwakeword-detect
+OWW_SERVICE='{"name":"lx06wakeword","instance":"local-kws","signal":9}'
+oww_misses=0
+oww_retry_at=0
+
+oww_healthy() {
+  read -r oww_pid oww_deadline <"$OWW_STATE/health" || return 1
+  case "$oww_deadline" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$oww_deadline" -ge "$oww_now" ]
+} 2>/dev/null
+
+watch_openwakeword() {
+  local uptime service running
+  [ -x "$OWW_DETECTOR" ] || return 0
+  read -r uptime _ </proc/uptime || return 0
+  oww_now=${uptime%%.*}
+  if oww_healthy; then
+    oww_misses=0
+    return 0
+  fi
+  [ "$oww_misses" -ge 2 ] || oww_misses=$((oww_misses + 1))
+  [ "$oww_misses" -ge 2 ] && [ "$oww_now" -ge "$oww_retry_at" ] || return 0
+
+  # An explicit init stop removes the instance from procd. Leave it stopped.
+  service=$(ubus -t 2 call service list '{"name":"lx06wakeword"}') || return 0
+  running=$(jsonfilter -s "$service" -e '@.lx06wakeword.instances["local-kws"].running')
+  case "$running" in true|false) ;; *) return 0 ;; esac
+  [ "$("$OWW_DETECTOR" --available-memory)" -ge 20000 ] 2>/dev/null || return 0
+  "$OWW_DETECTOR" --enabled || return 0
+  timeout -t 2 /usr/lib/lx06/xiaoai/session-run busy
+  [ "$?" -eq 1 ] || return 0
+  oww_healthy && return 0
+  oww_retry_at=$((oww_now + 90))
+
+  if [ "$running" = true ]; then
+    # procd already respawns exits. Kill its single instance if still present
+    # but stalled. The supervisor and both children are tied to their parent.
+    ubus -t 2 call service signal "$OWW_SERVICE" >/dev/null &&
+      logger -p daemon.warning -t lx06-watchdog 'openwakeword recovery=signal reason=progress-timeout'
+  else
+    ubus -t 2 call service state '{"name":"lx06wakeword","spawn":true}' >/dev/null &&
+      logger -p daemon.warning -t lx06-watchdog 'openwakeword recovery=spawn reason=instance-not-running'
+  fi
+}
 
 crash_note() {
   printf '%s\n' "$*" | /usr/bin/lx06-keeper log crash
@@ -67,6 +113,7 @@ send_crash_log() {
 
 bad=0
 while :; do
+  watch_openwakeword
   alive=0
   if curl -m 3 -s -o /dev/null http://127.0.0.1:88/ 2>/dev/null; then
     alive=1

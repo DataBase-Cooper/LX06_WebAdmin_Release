@@ -430,7 +430,7 @@ static void h_extension_action(int fd,const char*head,const char*body) {
     strcpy(q.name,job);q.argc=5;
     strcpy(q.argv[0],runner);strcpy(q.argv[1],"--extension-run");strcpy(q.argv[2],path);
     strcpy(q.argv[3],script);strcpy(q.argv[4],action);
-    if(lk_call(&q,&r,500))goto fail;
+    if(lk_call(&q,&r,LK_START_RPC_MS))goto fail;
     started=1;
     if(!keeper_status_read(1))goto fail;
     int found=0;

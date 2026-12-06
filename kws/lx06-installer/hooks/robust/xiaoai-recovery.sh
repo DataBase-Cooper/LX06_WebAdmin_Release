@@ -43,6 +43,8 @@ PCM_WAIT=${PCM_WAIT:-120} # 引擎起后等 pcm 持有的上限(s)
 VOIP_STUCK=${VOIP_STUCK:-300}
 VOIP_ARMED=${VOIP_ARMED:-30}   # z6: 非 idle 且无活动判定卡死的时长(s)
 THROTTLE=${THROTTLE:-600}
+PNS_LOCK=$ST/pns-maintenance.lock
+PNS_MISSING=30
 
 log() {
   printf 'xiaoai-recovery: %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" |
@@ -52,6 +54,27 @@ log() {
 engine_pid() { pidof "$ENGINE" 2>/dev/null | awk '{print $1}'; }
 
 watch_pid() { pidof "$WATCH" 2>/dev/null | awk '{print $1}'; }
+
+start_missing_pns() {
+  [ ! -e /tmp/mipns/mute ] || return 1
+  [ -z "$(engine_pid)" ] || return 1
+  if /usr/lib/lx06/xiaoai/session-run busy >/dev/null 2>&1; then
+    return 1
+  else
+    [ "$?" = 1 ] || return 1
+  fi
+  # A registered instance gets its normal procd respawn window. Starting
+  # that service again can cancel a pending respawn or replace its instance.
+  local service
+  service=$(ubus -t 2 call service list '{"name":"pns"}' 2>/dev/null) || return 1
+  [ "$(printf '%s' "$service" | tr -d '[:space:]')" = '{}' ] || return 1
+  if timeout 10 /etc/init.d/pns start 8>&- >/dev/null 2>&1; then
+    log "PNS 服务持续缺失，已请求原厂 init 拉起"
+  else
+    log "PNS 服务持续缺失，原厂 init 拉起失败"
+  fi
+  return 0
+}
 
 engine_has_pcm() {
   p=$(engine_pid); [ -n "$p" ] || return 1
@@ -135,10 +158,39 @@ voip_bad_since=0
 armed_since=0
 armed_fires=0
 prev_pid="$last_pid"
+missing_since=
+missing_retry_at=0
+
+umask 077
+exec 8>>"$PNS_LOCK" || exit 1
 
 while :; do
+  if ! flock -n 8; then
+    # Discard PID transitions observed around an intentional diagnostic restart.
+    : > "$ST/pids"
+    prev_pid=
+    missing_since=
+    sleep 10
+    continue
+  fi
   now=$(date +%s)
   p=$(watch_pid)
+
+  IFS=' .' read -r uptime _ </proc/uptime
+  if [ -n "$p" ] || [ "${uptime:-0}" -lt 180 ] || [ -e /tmp/mipns/mute ]; then
+    missing_since=
+  else
+    missing_since=${missing_since:-$uptime}
+    if [ "$(( uptime - missing_since ))" -ge "$PNS_MISSING" ] &&
+       [ "$uptime" -ge "$missing_retry_at" ] &&
+       [ "$(( now - last_cascade ))" -ge "$THROTTLE" ] &&
+       start_missing_pns; then
+      missing_retry_at=$(( uptime + 60 ))
+      p=$(watch_pid)
+      prev_pid=$p
+      : > "$ST/pids"
+    fi
+  fi
 
   # --- 1) PID 变化记录（崩溃循环检测，监视 WATCH 目标） ---
   if [ "$p" != "$prev_pid" ]; then
@@ -150,7 +202,8 @@ while :; do
   n=$(wc -l < "$ST/pids" 2>/dev/null || echo 0)
 
   if [ "$n" -ge "$CHANGES" ]; then
-    if [ $(( now - last_cascade )) -ge "$THROTTLE" ]; then
+    if [ ! -e /tmp/mipns/mute ] &&
+       [ $(( now - last_cascade )) -ge "$THROTTLE" ] && ! dialogue_active; then
       last_cascade=$now
       log "检测到崩溃循环：${WIN}s 内引擎 PID 变化 ${n} 次"
       : > "$ST/pids"
@@ -206,5 +259,6 @@ while :; do
     fi
   fi
 
+  flock -u 8
   sleep 10
 done

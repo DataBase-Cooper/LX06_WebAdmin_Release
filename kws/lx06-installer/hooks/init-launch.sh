@@ -14,6 +14,17 @@ done
 # First flash: file missing -> seed. Later flashes: seed only if the file is
 # byte-identical to a KNOWN factory template (current or legacy) — user
 # edits survive, template upgrades propagate to existing devices.
+retired_init_matches() {
+  [ -f /data/init.sh ] || return 1
+  case "$(stat -c %s /data/init.sh)" in
+    3953) expected=01e41537e6a16acde147fc75c26c8d60fff31358f6b824e75f006b5c236246f5 ;;
+    5637) expected=726dfc573374988474c63f94928aeb116241b06217a09503101a0a582de87d44 ;;
+    *) return 1 ;;
+  esac
+  actual=$(sha256sum /data/init.sh) || return 1
+  [ "${actual%% *}" = "$expected" ]
+}
+
 if [ -f /lx06-init.sh ]; then
   # 目标已存在（目录/设备文件等）时不穿过写入：只在完全不存在时播种。
   if [ ! -e /data/init.sh ]; then
@@ -30,9 +41,7 @@ if [ -f /lx06-init.sh ]; then
     cp /lx06-init.sh /data/init.sh
   elif [ -f /lx06-init-legacy-v13.sh ] && cmp -s /lx06-init-legacy-v13.sh /data/init.sh; then
     cp /lx06-init.sh /data/init.sh
-  elif [ -f /lx06-init-legacy-v45.sh ] && cmp -s /lx06-init-legacy-v45.sh /data/init.sh; then
-    cp /lx06-init.sh /data/init.sh
-  elif [ -f /lx06-init-legacy-v14.sh ] && cmp -s /lx06-init-legacy-v14.sh /data/init.sh; then
+  elif retired_init_matches; then
     cp /lx06-init.sh /data/init.sh
   fi
 fi

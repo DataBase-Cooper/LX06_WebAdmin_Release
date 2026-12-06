@@ -7,7 +7,7 @@ if [ "${1:-}" = host ]; then
   gcc -D_POSIX_C_SOURCE=200809L -std=c11 -O2 -g -Wall -Wextra -Werror -Isrc "${sources[@]}" -o build/doubao-host -lssl -lcrypto -lpthread -lopus
   exit
 fi
-legacy=${LX06_LEGACY_LIB:-/opt/lx06/legacy}
+legacy=${LX06_LEGACY_LIB:-/mnt/c/root}
 # Modern cross headers redirect strtol to C23 symbols absent on stock 2.25.
 # Use the same narrow ABI shim as the firmware helpers, never a newer libc.
 sources+=(../../hooks/webd/shim225.c)
@@ -23,7 +23,7 @@ done
 arm-linux-gnueabihf-gcc -nostdlib -pie -Wl,--dynamic-linker,/lib/ld-linux-armhf.so.3 \
   -Wl,-z,relro,-z,now -Wl,--unresolved-symbols=ignore-in-shared-libs \
   "$crt/Scrt1.o" "$crt/crti.o" "$gccdir/crtbeginS.o" "${objects[@]}" \
-  "${OPUS_LIBRARY:-/opt/lx06/legacy/libopus.so.0.6.1}" "$legacy/sysarm-libssl.so.1.0.0" "$legacy/sysarm-libcrypto.so.1.0.0" \
+  "${OPUS_LIBRARY:-/opt/lx06/armhf/libopus.so.0.6.1}" "$legacy/sysarm-libssl.so.1.0.0" "$legacy/sysarm-libcrypto.so.1.0.0" \
   "$legacy/sysarm-libpthread.so.0" "$legacy/sysarm-libm-2.25.so" "$legacy/sysarm-libdl.so.2" \
   "$legacy/sysarm-libc-2.25.so" "$legacy/sysarm-libgcc_s.so.1" \
   -lgcc "$gccdir/crtendS.o" "$crt/crtn.o" -o build/doubao-client

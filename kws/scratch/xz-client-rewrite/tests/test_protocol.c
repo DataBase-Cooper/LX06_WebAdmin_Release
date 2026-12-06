@@ -59,6 +59,21 @@ static void test_hello_advertises_aec_only_when_enabled(void) {
     xz_json_destroy(&doc);
 }
 
+static void test_hello_advertises_the_supported_mcp_versions(void) {
+    char json[512];
+    xz_json_doc doc;
+    int flag;
+    assert(!xz_protocol_build_hello(json, sizeof(json), 0, 1));
+    assert(!xz_json_parse(&doc, json, strlen(json)));
+    int features = xz_json_object_get(&doc, doc.root, "features");
+    assert(!json_bool(&doc, features, "mcp", &flag) && flag);
+    assert(!json_bool(&doc, features, "mcp_20260728", &flag) && flag);
+    assert(!json_bool(&doc, features, "aec", &flag) && !flag);
+    assert(!json_bool(&doc, features, "glyph_push", &flag) && !flag);
+    assert(xz_json_object_get(&doc, features, "udp_probe") < 0);
+    xz_json_destroy(&doc);
+}
+
 static void test_missing_server_session_id_is_sent_as_empty_string(void) {
     char json[256];
     assert(xz_protocol_build_listen(json, sizeof(json), NULL, "start", "auto") == 0);
@@ -132,6 +147,7 @@ static void test_goodbye_message_escapes_session_id_and_defaults_empty(void) {
 int main(void) {
     test_feishu_v1_hello_uses_exact_audio_contract();
     test_hello_advertises_aec_only_when_enabled();
+    test_hello_advertises_the_supported_mcp_versions();
     test_missing_server_session_id_is_sent_as_empty_string();
     test_server_hello_uses_24khz_downlink_and_optional_fields();
     test_listen_accepts_realtime_mode();

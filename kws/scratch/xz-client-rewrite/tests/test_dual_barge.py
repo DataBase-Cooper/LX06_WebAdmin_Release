@@ -13,6 +13,7 @@ from websockets.sync.server import serve
 from test_runtime_integration import OpusCodec
 
 ROOT=Path(__file__).resolve().parents[1]
+CLIENT = Path(os.environ.get('XZ_CLIENT_BINARY', ROOT / 'build/xz_client')).resolve()
 sys.path.insert(0,str(ROOT.parent.parent/'lx06-installer/runtime/common/tests'))
 from fake_asr import SpeakerASR
 
@@ -84,7 +85,7 @@ class DualBargeTest(unittest.TestCase):
             tone=b''.join(struct.pack('<h',round(3000*math.sin(2*math.pi*300*i/16000))) for i in range(16000))
             micfile=Path(temp)/'mic.pcm';micfile.write_bytes(tone*120)
             env=dict(os.environ,XZ_WS_URL=f'ws://127.0.0.1:{server.socket.getsockname()[1]}/',XZ_DEVICE_ID='02:00:00:00:00:01',XZ_CLIENT_ID='00000000-0000-4000-8000-000000000001',XZ_ACCESS_TOKEN='fixture',XZ_MIC_FIFO=str(micfile),XZ_PLAYBACK='0',XZ_TIMELINE_FILE='-',XZ_BARGE_ANY=str(mode),XZ_INTERRUPT_TEXT='等一下,等等,停一下,你说的不对,你说得不对',XZ_GOODBYE_TEXT='小智再见,再见小智,拜拜了哦',LX06_CONTROL_ASR_SOCKET=asr.path if asr else '/does-not-exist')
-            result=subprocess.run([str(ROOT/'build/xz_client')],env=env,capture_output=True,timeout=12)
+            result=subprocess.run([str(CLIENT)],env=env,capture_output=True,timeout=12)
             server.shutdown();thread.join(2)
         text=(result.stdout+result.stderr).decode()
         if errors:raise AssertionError(str(errors[0])+'\n'+text[-4000:]) from errors[0]
@@ -168,6 +169,18 @@ class DualBargeTest(unittest.TestCase):
                             resumed = replayed + [ws.recv(timeout=2) for _ in range(8)]
                             self.assertGreater(max(codec.decode_rms(p, 16000, 960) for p in resumed), 300)
                             send(type='abort', reason='speech_detected')
+                            time.sleep(.55)
+                            for _ in range(4):
+                                mic.write(voice)
+                                self.assertIsInstance(ws.recv(timeout=2), bytes)
+                                time.sleep(.06)
+                            asr.emit('小智再见')
+                            for _ in range(8):
+                                message = ws.recv(timeout=2)
+                                if isinstance(message, str):
+                                    self.assertEqual(json.loads(message)['type'], 'goodbye')
+                                    return
+                            self.fail('listening-mode goodbye was not sent')
                         else:
                             for _ in range(5):
                                 mic.write(voice)
@@ -191,7 +204,7 @@ class DualBargeTest(unittest.TestCase):
                     env.pop('XZ_BARGE_RMS', None)
                 else:
                     env['XZ_BARGE_RMS'] = str(threshold)
-                result = subprocess.run([str(ROOT / 'build/xz_client')], env=env, capture_output=True,
+                result = subprocess.run([str(CLIENT)], env=env, capture_output=True,
                                         text=True, timeout=12)
                 server.shutdown()
                 thread.join(2)
@@ -239,7 +252,7 @@ class DualBargeTest(unittest.TestCase):
                        XZ_ACCESS_TOKEN='fixture', XZ_MIC_FIFO=str(micfile), XZ_WAKE_TEXT='',
                        XZ_PLAYBACK='0', XZ_TALK_LOG='0', XZ_TIMELINE_FILE='-',
                        XZ_LISTEN_PAUSE_MS='1500', XZ_BARGE_ANY='')
-            result = subprocess.run([str(ROOT / 'build/xz_client')], env=env,
+            result = subprocess.run([str(CLIENT)], env=env,
                                     capture_output=True, text=True, timeout=8)
             server.shutdown()
             thread.join(2)
@@ -248,7 +261,7 @@ class DualBargeTest(unittest.TestCase):
         self.assertEqual(result.stderr.count('event=LISTEN_STOP '), 1)
 
     def test_end_word_stops_early_without_sending_its_audio(self):
-        for word, recognized in (('Over', 'OVER！'), ('发送', '发送！')):
+        for word, recognized in (('Over', 'OVER！'), ('发送', '发送！'), ('请回答', '请回答。')):
             with self.subTest(word=word):
                 self.check_end_word(word, recognized)
 
@@ -288,6 +301,8 @@ class DualBargeTest(unittest.TestCase):
                         'session_id': 'cue-test', 'audio_params': {'format': 'opus',
                         'sample_rate': 24000, 'channels': 1, 'frame_duration': 60}}))
                     self.assertEqual(json.loads(ws.recv(timeout=3))['mode'], 'manual')
+                    first_packet = ws.recv(timeout=.9)
+                    self.assertIsInstance(first_packet, bytes)
                     self.assertTrue(marker_spoken.wait(3))
                     self.assertGreaterEqual(len(asr.start_packets), 2)
                     # A result from the previous speech segment must not act.
@@ -298,7 +313,7 @@ class DualBargeTest(unittest.TestCase):
                         time.sleep(.005)
                     self.assertGreater(asr.end_packets, 0)
                     asr.emit(recognized, dialog=current)
-                    packets = []
+                    packets = [first_packet]
                     while True:
                         data = ws.recv(timeout=2)
                         if isinstance(data, str):
@@ -307,7 +322,8 @@ class DualBargeTest(unittest.TestCase):
                             break
                         packets.append(data)
                     observed['stop_after'] = time.monotonic() - observed['marker_end']
-                    self.assertEqual(len(packets), len(preceding) - 2)
+                    # Only five silent frames before the marker are trimmed.
+                    self.assertEqual(len(packets), len(preceding) - 5)
                     codec = OpusCodec()
                     levels = [codec.decode_rms(packet,16000,960) for packet in packets]
                     self.assertGreater(max(levels), 300)
@@ -331,7 +347,7 @@ class DualBargeTest(unittest.TestCase):
                            XZ_PLAYBACK='0', XZ_TALK_LOG='0', XZ_TIMELINE_FILE='-',
                            XZ_LISTEN_PAUSE_MS='3000', XZ_LISTEN_END_WORD=word, XZ_BARGE_ANY='0',
                            LX06_CONTROL_ASR_SOCKET=asr.path)
-                result = subprocess.run([str(ROOT/'build/xz_client')], env=env,
+                result = subprocess.run([str(CLIENT)], env=env,
                                         capture_output=True, text=True, timeout=8)
                 server.shutdown()
                 peer.join(2)

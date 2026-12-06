@@ -17,4 +17,6 @@ int xz_protocol_build_detect(char *out, size_t capacity, const char *session_id,
 int xz_protocol_parse_server_hello(const char *json, size_t length, xz_hello *hello,
                                    char *session_id, size_t session_id_capacity);
 
+int xz_protocol_quote(char *out, size_t capacity, const char *text);
+
 #endif

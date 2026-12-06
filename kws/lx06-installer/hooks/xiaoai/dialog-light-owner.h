@@ -70,7 +70,7 @@ static int light_effect(int state) {
 static void light_drive(int state) {
     /* 1=official beam/listen, 2=think, 3=player, 11=ready/end.
      * No angle is invented: ledserver uses its retained/default position.
-     * Only dialogue effects are touched; never call shut_all. */
+     * The music visualizer is the only background effect suspended here. */
     int effect=light_effect(state);
     const int effects[]={1,2,3,9,11};
     if(state==LX06_LIGHT_END) light_command(1,11);
@@ -81,6 +81,7 @@ static void light_drive(int state) {
          * light_tick; a failed retry may show again, but must not first shut
          * an effect which can still be the only visible session indicator. */
         light_command(1,effect);
+        light_command(0,14);
     }
     for(unsigned i=0;i<sizeof(effects)/sizeof(effects[0]);i++)
         if(effects[i]!=effect) light_command(0,effects[i]);

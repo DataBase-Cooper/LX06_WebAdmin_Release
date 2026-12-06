@@ -1,4 +1,4 @@
-"""Preserve the stock LED dispatcher and interlock dialogue shutdown."""
+"""Preserve the stock LED dispatcher and enforce the dialogue light lease."""
 from pathlib import Path
 import sys
 
@@ -11,6 +11,11 @@ def patch_stock_led(stock: bytes, guard: bytes) -> bytes:
     )):
         raise ValueError("unsupported LX06 stock LED dispatcher")
     first, rest = stock.split(b"\n", 1)
+    if rest.startswith(b"# LX06 dialogue light lease\n"):
+        previous, separator, dispatcher = rest.partition(b"\n\n")
+        if not separator or not previous.endswith(b"\nesac") or b"/tmp/lx06-dialog-led" not in previous:
+            raise ValueError("unrecognized existing LX06 light guard")
+        rest = dispatcher
     return first + b"\n" + guard.rstrip() + b"\n\n" + rest
 
 
