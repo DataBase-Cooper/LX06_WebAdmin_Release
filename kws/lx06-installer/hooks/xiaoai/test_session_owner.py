@@ -66,12 +66,12 @@ class SessionOwnerTest(unittest.TestCase):
                     while not owner.exists() or owner.stat().st_size != 96:
                         self.assertLess(time.monotonic(), expires)
                         time.sleep(.01)
-                    set_memory(6100, 24000)
+                    set_memory(6100, 12000)
                     time.sleep(.55)
                     set_memory(16000, 32000)
                     time.sleep(.30)
                     self.assertIsNone(runner.poll())
-                    set_memory(6100, 24000)
+                    set_memory(6100, 12000)
                     self.assertEqual(runner.wait(3), 125)
                     self.assertIn(b'reserve_grace_ms=1000', runner.stderr.read())
                 finally:
@@ -87,7 +87,7 @@ class SessionOwnerTest(unittest.TestCase):
                 str(ROOT/'session-run.c'),'-o',str(exe)],check=True)
             unrelated=subprocess.Popen(['sleep','30']);runner=None
             try:
-                for text in ('MemAvailable: 19000 kB\n','invalid\n'):
+                for text in ('MemAvailable: 12000 kB\n','invalid\n'):
                     memory.write_text(text)
                     refused=subprocess.run([str(exe),'run','low','touch',str(base/'unexpected')],capture_output=True)
                     self.assertEqual(refused.returncode,125)

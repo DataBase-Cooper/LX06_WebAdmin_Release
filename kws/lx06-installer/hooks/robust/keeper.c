@@ -63,6 +63,13 @@ static int statefd=-1, runfd=-1, userfd=-1, logdirfd=-1, uploadfd=-1;
 static int listenfd=-1, lockfd=-1, safe_mode, active_state, disk_safe=-1, disk_active=-1;
 static int persist_broken;
 static uint64_t budget, reserve_kb;
+/* 166 实测口径（放宽版）：剩余 MemAvailable ≤10 MiB 才算系统紧张（进安全模式
+ * 并停新活），10～13 MiB 之间只记压力不停活；预算充足时程序可充分用内存。 */
+#define LK_TIGHT_KB (10u*1024u)
+#define LK_PRESSURE_KB (13u*1024u)
+/* RSS 跨进程含共享页，音乐搜索峰值必然超出绝对预算；预算臂加预算的 1/8 余量，
+ * 只在计数 RSS 真正离谱时锁存；压力臂仍由 LK_PRESSURE_KB 兜底。 */
+#define LK_RSS_MARGIN_DIV 8u
 static char reason[160], boot_id[80];
 static volatile sig_atomic_t quitting;
 /* ---- glibc 统一 syscall trampoline 拦截（白名单）----
@@ -223,9 +230,19 @@ static int raw_gid_exists(gid_t gid) {
     }
     return 1;
 }
-/* 生命周期内固定总预算，不按应用分别取 1/4，不随 available 下降重算。 */
+static int keeper_lx06_memory_class(uint64_t total) {
+    return total >= 96*1024 && total <= 160*1024;
+}
+
+static uint64_t keeper_budget_cap(uint64_t total) {
+    return total/4 + (keeper_lx06_memory_class(total) ? 14336 : 0);
+}
+
+/* RSS is charged across processes, including shared pages. Keep the LX06
+ * ceiling stable while the separate system-available guard protects RAM. */
 uint64_t lk_budget_kb(uint64_t total, uint64_t available) {
-    uint64_t reserve=total/8, target=total/4, room;
+    uint64_t reserve=total/8, target=keeper_budget_cap(total), room;
+    if (keeper_lx06_memory_class(total) && available>=20480) return target;
     if (reserve<16384) reserve=16384;
     room=available>reserve ? available-reserve : 0;
     return room<target ? room : target;
@@ -860,7 +877,10 @@ static void child_exec(struct lk_request *q,struct job *j,int home,int output,in
     lk_dbg_step=19; if (prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0)) child_fail(errfd);
     lk_dbg_step=20; if (prctl(PR_GET_NO_NEW_PRIVS,0,0,0,0)!=1) { errno=EPERM; child_fail(errfd); }
     lk_dbg_step=21; if (hard_limit(RLIMIT_NPROC,16)) child_fail(errfd);
-    lk_dbg_step=22; if (hard_limit(RLIMIT_NOFILE,32)) child_fail(errfd);
+    /* The music broker shares one connection pool across several providers.
+       Keep all other jobs at the existing default. */
+    rlim_t fd_limit = (q->flags & LK_ROOT) && !strcmp(j->name,"online_music_mcp.sh") ? 64 : 32;
+    lk_dbg_step=22; if (hard_limit(RLIMIT_NOFILE,fd_limit)) child_fail(errfd);
     lk_dbg_step=23; if (hard_limit(RLIMIT_CORE,0)) child_fail(errfd);
     lk_dbg_step=24; if (hard_limit(RLIMIT_FSIZE,JOB_FILE_CAP)) child_fail(errfd);
     /* 写满 JOB_FILE_CAP 时默认 SIGXFSZ 会杀掉脚本（不轮转日志的长跑脚本会
@@ -958,7 +978,7 @@ static int begin_start(struct lk_request *q,int c) {
     pid_t keeper=getpid();
     if (safe_mode||persist_broken||quitting||!lx06_scripts_allowed()) return EPERM;
     if (meminfo(&total,&available)) { latch_safe("meminfo-unreadable"); return EIO; }
-    if (!budget||available<reserve_kb) { latch_safe("low-available-memory"); return ENOMEM; }
+    if (!budget||available<LK_TIGHT_KB) { latch_safe("low-available-memory"); return ENOMEM; }
     unsigned active=0;
     for(i=0;i<LK_MAX_SLOTS;i++)if(jobs[i].used)active++;
     if(active>=LK_MAX_JOBS)return EUSERS;
@@ -996,7 +1016,11 @@ static int begin_start(struct lk_request *q,int c) {
         snprintf(leaf,sizeof(leaf),"%s.log",j->name);
         j->logfd=openat(logdirfd,leaf,O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK,0600);
         if (j->logfd<0||lk_fstat(j->logfd,&st)||!S_ISREG(st.st_mode)||st.st_uid!=0||
-            st.st_nlink!=1||(st.st_mode&0022)||ftruncate(j->logfd,0)) goto fail;
+            st.st_nlink!=1||(st.st_mode&0022)||
+            (strcmp(j->name,"online_music_mcp.sh") && ftruncate(j->logfd,0))) goto fail;
+        /* Playback and learned-track events also arrive from Xiaozhi and the
+           refill service. Keep them across official jobs; bounded logging
+           still rotates the same file. */
     }
     if (pipe2(output,O_CLOEXEC)||pipe2(ex,O_CLOEXEC|O_NONBLOCK)||fcntl(output[0],F_SETFL,O_NONBLOCK)) goto fail;
     /* fork 前落盘 ACTIVE；掉电/被 kill 后不自动重跑。 */
@@ -1340,7 +1364,7 @@ static void request(int c) {
         for (i=0;i<LK_MAX_SLOTS;++i) if (jobs[i].used) { e=EBUSY; break; }
         if (!e) {
             uint64_t t,a;
-            if (meminfo(&t,&a)||a<reserve_kb||!budget) { e=ENOMEM; break; }
+            if (meminfo(&t,&a)||a<LK_TIGHT_KB||!budget) { e=ENOMEM; break; }
             safe_mode=0; active_state=0; reason[0]=0;
             if (persist_state()) { latch_safe("recover-write-failed"); e=EIO; }
         }
@@ -1580,7 +1604,27 @@ static void watch_memory(void) {
         latch_safe("unknown-reserved-uid-process"); break;
     }
     if (meminfo(&t,&a)) latch_safe("meminfo-unreadable");
-    else if (rss>budget||(count&&a<reserve_kb)) latch_safe("extension-rss-or-memory-pressure");
+    else {
+        char line[96];
+        int n=snprintf(line,sizeof(line),"%llu %llu %llu %llu\n",(unsigned long long)rss,
+                       (unsigned long long)budget,(unsigned long long)a,
+                       (unsigned long long)LK_PRESSURE_KB);
+        int fd=openat(runfd,"pressure.new",O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC,0600);
+        if (fd>=0) {
+            int ok=n>0&&(size_t)n<sizeof(line)&&!write_all(fd,line,(size_t)n);
+            if (!close(fd)&&ok) (void)renameat(runfd,"pressure.new",runfd,"pressure");
+        }
+        if (rss>budget+budget/LK_RSS_MARGIN_DIV||(count&&a<LK_PRESSURE_KB)) {
+            if (!safe_mode) {
+                int out=openat(runfd,"last-pressure",O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC,0600);
+                if (out>=0) {
+                    if (n>0&&(size_t)n<sizeof(line)) (void)write_all(out,line,(size_t)n);
+                    close(out);
+                }
+            }
+            latch_safe("extension-rss-or-memory-pressure");
+        }
+    }
     if (safe_mode&&count) (void)scan(SIGKILL,0,NULL,NULL);
     if (safe_mode) for (i=0;i<ext_n;++i) {
         struct procinfo p;
@@ -1590,6 +1634,30 @@ static void watch_memory(void) {
         for (i=0;i<LK_MAX_SLOTS&&!jobs[i].used;++i) {}
         if (i==LK_MAX_SLOTS) { active_state=0; if (persist_state()) latch_safe("active-clear-write-failed"); }
     }
+}
+/* A daemon-only restart does not change this boot's allocation. Retain
+ * the previously admitted ceiling, within the budget for this RAM class. */
+static uint64_t keeper_boot_budget(uint64_t total,uint64_t available,uint64_t initial) {
+    char line[96]={0}, saved_boot[37];
+    unsigned long long saved=0;
+    int fd=openat(runfd,"boot-budget",O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK);
+    if (fd>=0) {
+        struct stat s;
+        ssize_t n=lk_fstat(fd,&s)||!S_ISREG(s.st_mode)||s.st_uid!=0||(s.st_mode&0077) ?
+            -1 : read(fd,line,sizeof(line)-1);
+        close(fd);
+        if (n>0&&available>=LK_PRESSURE_KB+8192&&valid_boot(boot_id)&&
+            sscanf(line,"%36s %llu",saved_boot,&saved)==2&&strlen(saved_boot)==36&&!strncmp(saved_boot,boot_id,36)&&
+            saved>initial&&saved<=keeper_budget_cap(total)) initial=(uint64_t)saved;
+    }
+    if (!valid_boot(boot_id)) return initial;
+    int n=snprintf(line,sizeof(line),"%.*s %llu\n",36,boot_id,(unsigned long long)initial);
+    fd=openat(runfd,"boot-budget.new",O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC,0600);
+    if (fd>=0) {
+        int ok=n>0&&(size_t)n<sizeof(line)&&!write_all(fd,line,(size_t)n);
+        if (!close(fd)&&ok) (void)renameat(runfd,"boot-budget.new",runfd,"boot-budget");
+    }
+    return initial;
 }
 static void on_signal(int sig) { (void)sig; quitting=1; }
 static int daemon_main(void) {
@@ -1627,9 +1695,8 @@ static int daemon_main(void) {
       }
     }
     load_state(); load_slots();
-    if (meminfo(&t,&a)) { budget=0; reserve_kb=16384; latch_safe("startup-meminfo-unreadable"); }
-    else { budget=lk_budget_kb(t,a); reserve_kb=t/16;
-        if (reserve_kb<8192) reserve_kb=8192;
+    if (meminfo(&t,&a)) { budget=0; latch_safe("startup-meminfo-unreadable"); }
+    else { budget=0; reserve_kb=t/16; if (reserve_kb<8192) reserve_kb=8192; budget=keeper_boot_budget(t,a,lk_budget_kb(t,a));
         if (!budget) latch_safe("startup-insufficient-memory");
     }
     /* 收养双 fork 后代便于回收僵尸；主隔离仍按 reserved UID，不按进程组。 */

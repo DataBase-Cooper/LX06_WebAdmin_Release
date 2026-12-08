@@ -1,7 +1,6 @@
 /* Decode a bounded Bilibili AAC stream into LX06's independent music lane. */
 #define _GNU_SOURCE
 #include <errno.h>
-#include <dlfcn.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
@@ -77,8 +76,7 @@ enum { STREAM_PIPE_BYTES = 128 * 1024, CANDIDATE_PIPE_BYTES = 64 * 1024, STREAM_
        PCM_QUEUE_SAMPLES = 192 * 1024, LANE_QUEUE_SAMPLES = 64 * 1024,
        PCM_BLOCK_FRAMES = 1920, PCM_PREFILL_MS = 160, PROBE_MAX_BYTES = 1280 * 1024,
        SIGNAL_WINDOW_MS = 20, SIGNAL_MAX_MS = 5000, SIGNAL_MIN_RMS = 40,
-       PREFLIGHT_DEFAULT_SECONDS = 2, PREFLIGHT_MAX_SECONDS = 5, PROBE_PREFIX_BYTES = 256 * 1024,
-       FLAC_PROBE_PREFIX_BYTES = 512 * 1024 };
+       PREFLIGHT_DEFAULT_SECONDS = 2, PREFLIGHT_MAX_SECONDS = 5, PROBE_PREFIX_BYTES = 256 * 1024 };
 
 static int state = -1, parent_state = -1;
 static unsigned char stream_read_buffer[STREAM_READ_BYTES];
@@ -87,14 +85,13 @@ static uint64_t received_bytes, decoded_frames, expected_ms;
 /* A quiet intro can exceed the PCM queue before producing audible samples.
  * Retain a bounded encoded prefix so that it can be replayed from byte zero. */
 static unsigned char *probe_prefix;
-static size_t probe_size, probe_offset, probe_capacity;
+static size_t probe_size, probe_offset;
 static int probe_dropped_pcm, probe_replaying;
 static int transfer_failed, transfer_code;
 static unsigned reconnects, stalled_reconnects;
 static uint64_t reconnect_anchor;
 static void *decoder;
 static snd_pcm_t *playback;
-static int direct_output_lease = -1;
 static snd_ctl_t *mixer;
 static snd_ctl_elem_value_t *volume;
 static unsigned sample_rate, channels;
@@ -111,6 +108,7 @@ static pthread_cond_t pcm_writable = PTHREAD_COND_INITIALIZER;
 static int16_t pcm_queue[PCM_QUEUE_SAMPLES];
 static size_t pcm_read_at, pcm_write_at, pcm_count, queue_capacity = 128 * 1024;
 static int gain[2], mix_ducked;
+static int smooth_gain[2], smooth_gain_init;
 
 struct dialogue_gain {
     int64_t stock_seen_ms;
@@ -153,7 +151,6 @@ static int configure_output(void);
 static int owned_dir(const char *);
 static int read_owned_line(int, const char *, char *, size_t);
 static int candidate_request_current(int, const char *, int64_t);
-#include "music-reference.inc"
 #include "bili-pcm-lane.inc"
 
 static int report(const char *phase, uint64_t played_ms, int reduced)
@@ -309,7 +306,9 @@ static void update_gain(void)
         if (step > 255) step = 255;
         double level = step > 0 ? 32768.0 : 0.0;
         if (step > 0) for (long j = step; j < 255; ++j) level *= 0.97723722096;
-        levels[i] = (int)(reduce ? level / 3 : level);
+        /* Uniform dialogue silence-duck (Plan B) across all 6 assistants
+         * (XiaoAi, Doubao, Xiaozhi, ChatGPT, Grok, DeepSeek). */
+        levels[i] = reduce ? 0 : (int)level;
     }
     pthread_mutex_lock(&pcm_lock);
     gain[0] = levels[0];
@@ -402,8 +401,28 @@ static size_t read_pcm(int16_t *output, size_t limit, int levels[2])
 
 static int submit_pcm(int16_t *pcm, unsigned count, const int levels[2])
 {
-    for (unsigned i = 0; i < count; ++i)
-        pcm[i] = (int16_t)((int32_t)pcm[i] * levels[i % channels] / 32768);
+    if (!smooth_gain_init) {
+        smooth_gain[0] = levels[0];
+        smooth_gain[1] = levels[1];
+        smooth_gain_init = 1;
+    }
+    unsigned frame_count = count / channels;
+    for (unsigned f = 0; f < frame_count; ++f) {
+        for (unsigned ch = 0; ch < channels; ++ch) {
+            int target = levels[ch];
+            int cur = smooth_gain[ch];
+            if (cur < target) {
+                cur += 8;
+                if (cur > target) cur = target;
+            } else if (cur > target) {
+                cur -= 8;
+                if (cur < target) cur = target;
+            }
+            smooth_gain[ch] = cur;
+            unsigned idx = f * channels + ch;
+            pcm[idx] = (int16_t)((int32_t)pcm[idx] * cur / 32768);
+        }
+    }
     unsigned left = count / channels, offset = 0, recoveries = 0;
     if (lane_client >= 0) {
         if (!lane_exchange(lane_started ? LANE_BLOCK : LANE_BEGIN, pcm, count)) return 0;
@@ -420,7 +439,6 @@ static int submit_pcm(int16_t *pcm, unsigned count, const int levels[2])
             continue;
         }
         if (!written || (unsigned long)written > left) return 0;
-        offer_music_reference(pcm + offset * channels, (unsigned)written);
         offset += (unsigned)written;
         left -= (unsigned)written;
         frames += (unsigned)written;
@@ -461,9 +479,7 @@ static void *play_pcm(void *unused)
         lane_client = lane_connect(parent_path);
         ok = lane_client >= 0;
     } else {
-        direct_output_lease = lease_pcm_output(parent_state, 350);
-        if (direct_output_lease < 0) sink_stage = "output-busy";
-        ok = direct_output_lease >= 0 && configure_output();
+        ok = configure_output();
     }
     if (ok) {
         /* Keep delivery ahead of search and shell work while leaving the
@@ -595,17 +611,29 @@ static unsigned skip_digital_silence(const int16_t *pcm, unsigned frames_in_pack
     return silent;
 }
 
-static int queue_decoded_pcm(const int16_t *pcm, unsigned rate, unsigned count_channels, unsigned frames)
+static int decode_packet(const unsigned char *header, const unsigned char *data, unsigned size)
 {
+    unsigned char adts[8191];
+    int16_t pcm[4096];
+    if (size > sizeof(adts) - 7) return 0;
+    memcpy(adts, header, 7);
+    memcpy(adts + 7, data, size);
+    unsigned char *input = adts;
+    unsigned total = size + 7, valid = total;
+    if (aacDecoder_Fill(decoder, &input, &total, &valid) || valid ||
+        aacDecoder_DecodeFrame(decoder, pcm, sizeof(pcm) / sizeof(*pcm), 0)) return 0;
+    const struct stream_info *info = aacDecoder_GetStreamInfo(decoder);
+    if (!info || info->channels < 1 || info->channels > 2 || info->sample_rate < 8000 ||
+        info->sample_rate > 96000 || info->frame_size < 1 || info->frame_size > 2048) return 0;
     if (lane_stream && !first_decoded_ms) first_decoded_ms = millis();
     if (!sample_rate) {
-        sample_rate = rate;
-        channels = count_channels;
+        sample_rate = (unsigned)info->sample_rate;
+        channels = (unsigned)info->channels;
     }
-    if (sample_rate != rate || channels != count_channels) return 0;
-    decoded_frames += frames;
-    unsigned skipped = skip_digital_silence(pcm, frames);
-    unsigned remaining = frames - skipped;
+    if (sample_rate != (unsigned)info->sample_rate || channels != (unsigned)info->channels) return 0;
+    decoded_frames += (unsigned)info->frame_size;
+    unsigned skipped = skip_digital_silence(pcm, (unsigned)info->frame_size);
+    unsigned remaining = (unsigned)info->frame_size - skipped;
     if (!remaining) return 1;
     const int16_t *signal = pcm + skipped * channels;
     if (!activated) {
@@ -624,29 +652,9 @@ static int queue_decoded_pcm(const int16_t *pcm, unsigned rate, unsigned count_c
     return queue_pcm(signal, remaining * channels);
 }
 
-static int decode_packet(const unsigned char *header, const unsigned char *data, unsigned size)
-{
-    unsigned char adts[8191];
-    int16_t pcm[4096];
-    if (size > sizeof(adts) - 7) return 0;
-    memcpy(adts, header, 7);
-    memcpy(adts + 7, data, size);
-    unsigned char *input = adts;
-    unsigned total = size + 7, valid = total;
-    if (aacDecoder_Fill(decoder, &input, &total, &valid) || valid ||
-        aacDecoder_DecodeFrame(decoder, pcm, sizeof(pcm) / sizeof(*pcm), 0)) return 0;
-    const struct stream_info *info = aacDecoder_GetStreamInfo(decoder);
-    if (!info || info->channels < 1 || info->channels > 2 || info->sample_rate < 8000 ||
-        info->sample_rate > 96000 || info->frame_size < 1 || info->frame_size > 2048) return 0;
-    return queue_decoded_pcm(pcm, (unsigned)info->sample_rate, (unsigned)info->channels,
-                             (unsigned)info->frame_size);
-}
-
 static size_t stream_read(void *dst, size_t size, int required);
 
 #include "bili-fmp4.inc"
-#include "bili-flac.inc"
-#include "bili-mp3.inc"
 
 static pid_t start_download(uint64_t offset)
 {
@@ -750,7 +758,7 @@ static int fill_stream(int required)
             received_bytes += (size_t)n;
             if (!activated && received_bytes > PROBE_MAX_BYTES) return 0;
             if (probe_prefix && !probe_replaying) {
-                if ((size_t)n <= probe_capacity - probe_size) {
+                if ((size_t)n <= PROBE_PREFIX_BYTES - probe_size) {
                     memcpy(probe_prefix + probe_size, stream_read_buffer, (size_t)n);
                     probe_size += (size_t)n;
                 } else {
@@ -922,12 +930,10 @@ static int init_pcm_lock(void)
     return result ? pthread_mutex_init(&pcm_lock, NULL) : 0;
 }
 
-static int play_verified_prefix(int flac)
+static int play_verified_prefix(void)
 {
-    if (!flac) {
-        if (decoder) aacDecoder_Close(decoder);
-        decoder = aacDecoder_Open(MP4_ADTS, 1);
-    }
+    if (decoder) aacDecoder_Close(decoder);
+    decoder = aacDecoder_Open(MP4_ADTS, 1);
     probe_replaying = 1;
     probe_dropped_pcm = 0;
     stream_at = stream_end; /* The bytes already in the read buffer are in the prefix. */
@@ -935,14 +941,12 @@ static int play_verified_prefix(int flac)
     sample_rate = channels = silent_prefix_frames = 0;
     prefix_complete = 0;
     pcm_count = pcm_read_at = pcm_write_at = 0;
-    return flac ? convert_flac() : decoder && convert();
+    return decoder && convert();
 }
 
 int main(int argc, char **argv)
 {
     if (argc == 2 && !strcmp(argv[1], "--progressive-mp4")) return 0;
-    if (argc == 2 && !strcmp(argv[1], "--stream-flac")) return 0;
-    if (argc == 2 && !strcmp(argv[1], "--stream-mp3")) return 0;
     if (argc == 3 && !strcmp(argv[1], "--output-lane"))
         return lane_run(argv[2]);
     if (argc == 3 && !strcmp(argv[1], "--output-lane-ready"))
@@ -969,23 +973,16 @@ int main(int argc, char **argv)
     if (lane_stream) queue_capacity = LANE_QUEUE_SAMPLES;
     expected_ms = read_duration();
     if (!expected_ms || !report("loading", 0, 0)) return 2;
-    int flac = faccessat(state, "flac", F_OK, 0) == 0;
-    int mp3 = faccessat(state, "mp3", F_OK, 0) == 0;
-    if (!flac && !mp3) {
-        decoder = aacDecoder_Open(MP4_ADTS, 1);
-        if (!decoder) return 2;
-    }
+    decoder = aacDecoder_Open(MP4_ADTS, 1);
+    if (!decoder) return 2;
     /* The downloader inherits this priority, keeping playback ahead of search. */
     (void)setpriority(PRIO_PROCESS, 0, -4);
     download_pid = start_download(0);
     const int launched = download_pid > 0;
-    if (launched && !mp3) {
-        probe_capacity = flac ? FLAC_PROBE_PREFIX_BYTES : PROBE_PREFIX_BYTES;
-        probe_prefix = malloc(probe_capacity);
-    }
-    int ok = launched && (flac ? convert_flac() : mp3 ? convert_mp3() : convert());
+    if (launched) probe_prefix = malloc(PROBE_PREFIX_BYTES);
+    int ok = launched && convert();
     if (!ok && !activated && audible && probe_dropped_pcm && probe_prefix)
-        ok = play_verified_prefix(flac);
+        ok = play_verified_prefix();
     free(probe_prefix);
     probe_prefix = NULL;
     if (ok && !activated) ok = audible && pcm_count && start_playback();
@@ -1011,7 +1008,6 @@ int main(int argc, char **argv)
         (void)pthread_join(mix_thread, NULL);
     }
     if (playback) snd_pcm_close(playback);
-    if (direct_output_lease >= 0) close(direct_output_lease);
     if (volume) snd_ctl_elem_value_free(volume);
     if (mixer) snd_ctl_close(mixer);
     if (decoder) aacDecoder_Close(decoder);

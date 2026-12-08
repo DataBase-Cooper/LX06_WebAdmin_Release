@@ -1,0 +1,53 @@
+{
+  "version": "V20261208.1-rc105",
+  "files": {
+    "chatgpt_account.sh": {
+      "sha256": "231920e67a543ee1b64250271bfbf85d22d0e2c8a201e3f57102fa2d3e8d24ab",
+      "bytes": 52909
+    },
+    "deepseek_account.sh": {
+      "sha256": "b3cbce03d6df451eff42a076d589a53d384ec53e58d091809833b3a024472576",
+      "bytes": 128677
+    },
+    "doubao_watch.sh": {
+      "sha256": "bcb45057cb20f567b720aff95fb03d229d7be8161c2a5588b5bb5b6c5d3cbbe9",
+      "bytes": 156548
+    },
+    "grok_account.sh": {
+      "sha256": "0f0695a5049c3d45848629bfc279982c6078e7647fb6f6e2c9cd9d6f00ab8b3d",
+      "bytes": 44297
+    },
+    "mcp_task_watch.sh": {
+      "sha256": "b47ce3dca5b6ef371a77ee54750d9056b01b1d0c2043f366df7af12c5c436fe6",
+      "bytes": 7339
+    },
+    "mijia_mcp.sh": {
+      "sha256": "61b6b61fa0ce99104bdf0d06203fdbd163cd0766f14d85102fcd596120ae5a38",
+      "bytes": 64624
+    },
+    "online_music_mcp.sh": {
+      "sha256": "87f773cce4200e274d970de54f2692fa0a4983d637e82691112429a6709bc75a",
+      "bytes": 277954
+    },
+    "open-door.sh": {
+      "sha256": "8ea747f208385c1655a5b529eded8b1ad4ba70d5b4c3f31aa43274f4ed33a4c6",
+      "bytes": 10178
+    },
+    "xz_watch.sh": {
+      "sha256": "5b21b36e2a1719f89041ab21a1f553bbffa752aef6b52af386dcba441da75f0d",
+      "bytes": 530808
+    }
+  },
+  "script_versions": {
+    "chatgpt_account.sh": "V20261204-rc101",
+    "deepseek_account.sh": "V20261206-rc193",
+    "doubao_watch.sh": "V20261206-rc192",
+    "grok_account.sh": "V20261204-rc101",
+    "mcp_task_watch.sh": "V20261204-rc101",
+    "mijia_mcp.sh": "V20261204-rc101",
+    "online_music_mcp.sh": "V20261208-rc104",
+    "open-door.sh": "V20261204-rc101",
+    "xz_watch.sh": "V20261206-rc237"
+  },
+  "account_state_included": false
+}

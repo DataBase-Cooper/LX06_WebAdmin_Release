@@ -28,18 +28,79 @@ static void clean(char *s) {
     *d = 0;
 }
 
-/* Accept common artist/title separators without accepting title substrings. */
-static int segment_matches(const char *s, const char *end, const char *title) {
+static const char *skip_leading_tags(const char *s, const char *end) {
+    for (;;) {
+        while (s < end && *s == ' ') s++;
+        if (end - s >= 3 && !memcmp(s, "【", 3)) {
+            const char *close = strstr(s + 3, "】");
+            if (close && close < end) {
+                s = close + 3;
+                while (end - s >= 3 && !memcmp(s, "】", 3)) s += 3;
+                continue;
+            }
+        }
+        break;
+    }
     while (s < end && *s == ' ') s++;
+    return s;
+}
+
+static const char *trim_quality_tail(const char *s, const char *end) {
+    while (end > s && end[-1] == ' ') end--;
+    /* Strip trailing bracketed quality notes: 【...】, 「...」, (...), （...） */
+    for (;;) {
+        const char *p = s, *cut = NULL;
+        static const char *const openers[] = {"【", "「", "（", "(", " | ", "｜", "|"};
+        for (size_t i = 0; i < sizeof(openers) / sizeof(openers[0]); i++) {
+            const char *found = strstr(p, openers[i]);
+            if (found && found > s && found < end && (!cut || found < cut)) cut = found;
+        }
+        if (cut) {
+            end = cut;
+            while (end > s && end[-1] == ' ') end--;
+            continue;
+        }
+        break;
+    }
+    /* Strip trailing space-delimited audio/MV quality tags, e.g. " MV Flac无损音质封装！" */
+    for (const char *p = s; p < end; p++) {
+        if (*p == ' ' && p > s) {
+            const char *q = p + 1;
+            while (q < end && *q == ' ') q++;
+            if ((end - q >= 2 && !strncasecmp(q, "mv", 2) && (q + 2 == end || q[2] == ' ' || (unsigned char)q[2] >= 128)) ||
+                (end - q >= 4 && !strncasecmp(q, "flac", 4)) ||
+                (end - q >= 5 && !strncasecmp(q, "hires", 5)) ||
+                (end - q >= 6 && !strncasecmp(q, "hi-res", 6)) ||
+                (end - q >= 8 && !strncasecmp(q, "official", 8)) ||
+                (end - q >= 6 && !memcmp(q, "无损", 6)) ||
+                (end - q >= 6 && !memcmp(q, "官方", 6)) ||
+                (end - q >= 6 && !memcmp(q, "原版", 6)) ||
+                (end - q >= 6 && !memcmp(q, "国语", 6)) ||
+                (end - q >= 6 && !memcmp(q, "粤语", 6))) {
+                end = p;
+                break;
+            }
+        }
+    }
     while (end > s && end[-1] == ' ') end--;
     if (end - s > 2 && (end[-2] == 'M' || end[-2] == 'm') &&
         (end[-1] == 'V' || end[-1] == 'v')) {
         end -= 2;
         while (end > s && end[-1] == ' ') end--;
     }
+    if (end - s > 7 && !memcmp(end - 7, "_国语", 7)) end -= 7;
+    else if (end - s > 7 && !memcmp(end - 7, "_粤语", 7)) end -= 7;
+    while (end > s && end[-1] == ' ') end--;
+    return end;
+}
+
+/* Accept common artist/title separators without accepting title substrings. */
+static int segment_matches(const char *s, const char *end, const char *title) {
+    s = skip_leading_tags(s, end);
+    end = trim_quality_tail(s, end);
     size_t length = (size_t)(end - s);
     if (length == strlen(title) && !memcmp(s, title, length)) return 1;
-    char copy[31];
+    char copy[NUMBER_TITLE_CAP];
     if (length >= sizeof(copy)) return 0;
     memcpy(copy, s, length);
     copy[length] = 0;
@@ -47,8 +108,8 @@ static int segment_matches(const char *s, const char *end, const char *title) {
 }
 
 static int credit_matches(const char *s, const char *end, const char *artist) {
-    while (s < end && *s == ' ') s++;
-    while (end > s && end[-1] == ' ') end--;
+    s = skip_leading_tags(s, end);
+    end = trim_quality_tail(s, end);
     if ((size_t)(end - s) == strlen(artist) && !memcmp(s, artist, end - s)) return 1;
     /* Accept the usual script variants without accepting partial names. */
     static const char *const aliases[][2] = {
@@ -66,29 +127,17 @@ static int credit_matches(const char *s, const char *end, const char *artist) {
     return 0;
 }
 
-static const char *const credit_separators[] = {" - ", "-", "–", "—", "：", ":", "｜", "|", "·", " // "};
+static const char *const credit_separators[] = {" - ", "-", "–", "—", "：", ":", "｜", "|", "·", " // ", "_"};
 
 static int artist_title_pair(const char *raw, const char *artist, const char *title) {
-    static const char *const audio_labels[] = {
-        "【4K Hi-Res】", "【Hi-Res无损音质】", "【𝐇𝐢-𝐑𝐞𝐬无损音质】",
-        "【无损音质】", "【無損音質】", "【高音质】", "【高音質】",
-    };
-    for (size_t i = 0; i < sizeof(audio_labels) / sizeof(audio_labels[0]); i++) {
-        size_t n = strlen(audio_labels[i]);
-        if (strncmp(raw, audio_labels[i], n)) continue;
-        raw += n;
-        while (*raw == ' ') ++raw;
-        if (!strncmp(raw, "｜", strlen("｜"))) raw += strlen("｜");
-        else if (*raw == '|') ++raw;
-        break;
-    }
     const char *limit = raw + strlen(raw);
+    const char *base = skip_leading_tags(raw, limit);
     for (size_t i = 0; i < sizeof(credit_separators) / sizeof(credit_separators[0]); i++) {
         const char *sep = credit_separators[i];
         size_t n = strlen(sep);
-        for (const char *p = raw; (p = strstr(p, sep)); p += n) {
-            if ((credit_matches(raw, p, artist) && segment_matches(p+n, limit, title)) ||
-                (segment_matches(raw, p, title) && credit_matches(p+n, limit, artist))) return 1;
+        for (const char *p = base; (p = strstr(p, sep)); p += n) {
+            if ((credit_matches(base, p, artist) && segment_matches(p+n, limit, title)) ||
+                (segment_matches(base, p, title) && credit_matches(p+n, limit, artist))) return 1;
         }
     }
     return 0;
@@ -126,10 +175,12 @@ static int bracket_credit(const char *raw, const char *open, const char *close,
         if (tag && tag < end) {
             if (credit_matches(start + strlen("【"), tag, artist)) {
                 const char *tail = tag + strlen("】");
+                while (tail + 3 <= end && !memcmp(tail, "】", 3)) tail += 3;
                 while (tail < end && *tail == ' ') tail++;
                 if (tail == end) return 1;
             }
             start = tag + strlen("】");
+            while (start + 3 <= end && !memcmp(start, "】", 3)) start += 3;
         }
     }
     while (end > start && end[-1] == ' ') end--;
@@ -255,21 +306,6 @@ static void mixed_credit(const char *raw, const char *open, const char *close, c
         if (strstr(owner,non_credit[i])) { *owner=0; break; }
 }
 
-static void song_credit(const char *raw, const char *open, const char *close,
-                        const char *title, char artist[161]) {
-    if (!album_title_pair(raw, title, artist) && open && close &&
-        segment_matches(open + strlen("《"), close, title))
-        mixed_credit(raw, open, close, artist);
-    /* An uploader name or a format note is not a performer credit. */
-    static const char *const notes[] = {
-        "MV", "mv", "4K", "1080P", "HQ", "原版", "官方", "高清", "高音质",
-        "完整版", "歌词", "经典", "歌曲", "音乐", "版", NULL
-    };
-    for (int i = 0; notes[i]; ++i)
-        if (strstr(artist, notes[i])) { *artist = 0; break; }
-    if (!strcmp(artist, "-") || !strcmp(artist, title)) *artist = 0;
-}
-
 static int album_credit(const char *raw, const char *open, const char *close, const char *artist) {
     if (bracket_credit(raw, open, close, artist)) return 1;
     if (!strncmp(raw, "【", strlen("【"))) {
@@ -365,7 +401,6 @@ static int track(int obj, const char *mode, const char *requested, const char *a
                          !segment_matches(sep + 1, raw + r, requested))) return 0;
         }
         strcpy(title, requested);
-        if (!*artist) song_credit(raw, open, end, requested, owner);
     } else if (artist_list) {
         if (!*artist || !*title || !(official || original)) return 0;
     } else {
@@ -786,125 +821,90 @@ static int same_title_sound(const char *heard, const char *catalogue) {
     return title_sound_matches(heard, catalogue, 12, 1);
 }
 
-static int music_rows(size_t size, const char *mode, const char *title,
-                      const char *artist, const char *album_bv) {
-    int page = 0;
-    if (!size || size > INPUT_LIMIT) return 1;
-    const int parts = album_bv != NULL;
-    if (!strncmp(mode, "page-", 5)) { mode += 5; page = 1; }
-    struct track rows[ROWS];
-    struct search_projection p = {.video = -1, .mode = mode, .requested = title,
-                                  .artist = artist, .album_bv = album_bv, .rows = rows};
-    xz_json_events events = {&p, search_byte, search_token, search_close};
-    doc.source = input;
-    if (xz_json_visit(&events, size) || p.code != 1 || !p.data || (p.list_seen && !p.list)) return 1;
-    int count = p.count;
-    if (parts) {
-        if (p.scanned < 2) return 0;
-        for (int i = 0; i < count; i++) {
-            emit(&rows[i], 0);
-            if (*p.requested) break;
+#include "music-asr-match.inc"
+
+struct cache_hit { char bv[13], cid[16], title[161], artist[161]; int ms, rank; };
+
+static int cache_hit_cmp(const void *a, const void *b) {
+    const struct cache_hit *x = a, *y = b;
+    if (x->rank != y->rank) return x->rank - y->rank;
+    return strcmp(x->bv, y->bv);
+}
+
+/* Lookup verified Bilibili tracks in a 7-column TSV:
+ * artist<TAB>title<TAB>studio<TAB>bili<TAB>BVxxxxxxxxxx[:cid]<TAB>ms<TAB>rank */
+static int cache_lookup_tsv(const char *path, const char *artist, const char *title) {
+    if (!path || !*path || !title || !*title) return 1;
+    FILE *f = fopen(path, "r");
+    if (!f) return 1;
+    struct cache_hit hits[8];
+    int count = 0;
+    char line[512];
+    int want_artist = artist && *artist && strcmp(artist, "-");
+    while (fgets(line, sizeof(line), f)) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = 0;
+        if ((nl = strchr(line, '\r'))) *nl = 0;
+        char *cols[7];
+        int nf = 1;
+        cols[0] = line;
+        for (char *p = line; *p; p++) {
+            if (*p == '\t') {
+                if (nf == 7) { nf = 8; break; }
+                *p = 0;
+                cols[nf++] = p + 1;
+            }
         }
-        return fflush(stdout) == EOF ? 1 : 0;
-    }
-    if (!strcmp(mode, "album")) {
-        for (int i = 0; i < count && i < ALBUM_SOURCES; i++)
-            printf("%s\t%s\n", rows[i].id, rows[i].artist);
-        return fflush(stdout) == EOF ? 1 : 0;
-    }
-    if (page || (strcmp(mode, "song") && strcmp(mode, "search"))) {
-        qsort(rows, count, sizeof(rows[0]), hot_first);
-        for (int i = 0; i < count; i++) emit(&rows[i], page);
-        return fflush(stdout) == EOF ? 1 : 0;
-    }
-    if (!*artist && count) {
-        char identity[161] = "";
-        int verified = 0;
-        for (int i = 0; i < count; ++i) {
-            if (!strcmp(rows[i].artist, "-")) continue;
-            char key[161];
-            track_key(rows[i].artist, key);
-            if (!*key) continue;
-            if (strcmp(mode, "search") && *identity && strcmp(identity, key)) return 13;
-            strcpy(identity, key);
-            rows[verified++] = rows[i];
+        if (nf != 7 || strcmp(cols[2], "studio") || strcmp(cols[3], "bili")) continue;
+        if (want_artist && !credit_matches(cols[0], cols[0] + strlen(cols[0]), artist)) continue;
+        if (!equivalent_title(cols[1], title)) continue;
+        char *colon = strchr(cols[4], ':');
+        size_t bv_len = colon ? (size_t)(colon - cols[4]) : strlen(cols[4]);
+        if (bv_len != 12 || strncmp(cols[4], "BV", 2)) continue;
+        int valid_bv = 1;
+        for (size_t i = 2; i < 12; i++) if (!isalnum((unsigned char)cols[4][i])) valid_bv = 0;
+        if (!valid_bv) continue;
+        const char *cid = "";
+        if (colon && colon[1]) {
+            cid = colon + 1;
+            if (strlen(cid) >= sizeof(hits[0].cid) || cid[strspn(cid, "0123456789")]) cid = "";
         }
-        if (!verified) return 14;
-        count = verified;
-        if (!strcmp(mode, "search")) {
-            /* Different artists can have the same title. When no artist was
-             * requested, rank the verified exact-title recordings by plays. */
-            qsort(rows, count, sizeof(rows[0]), hot_first);
-            for (int i = 0; i < count && i < 8; ++i) emit(&rows[i], 0);
-            return fflush(stdout) == EOF ? 1 : 0;
-        }
+        int ms = 0, rank = 9;
+        if (!decimal(cols[5], 900000, &ms) || ms < 55000) continue;
+        if (!decimal(cols[6], 99, &rank)) rank = 9;
+        int dup = 0;
+        for (int i = 0; i < count; i++) if (!memcmp(hits[i].bv, cols[4], 12)) { dup = 1; break; }
+        if (dup || count >= 8) continue;
+        memcpy(hits[count].bv, cols[4], 12);
+        hits[count].bv[12] = 0;
+        snprintf(hits[count].cid, sizeof(hits[count].cid), "%s", cid);
+        snprintf(hits[count].title, sizeof(hits[count].title), "%s", cols[1]);
+        snprintf(hits[count].artist, sizeof(hits[count].artist), "%s", *cols[0] ? cols[0] : "-");
+        hits[count].ms = ms;
+        hits[count].rank = rank;
+        count++;
     }
-    int chosen[8], n = 0;
-    for (int rank = 0; rank <= 2; rank++) for (int i = 0; i < count && n < 8; i++) {
-        if (rows[i].rank != rank) continue;
-        int j;
-        for (j = 0; j < n; j++) {
-            const struct track *seen = &rows[chosen[j]];
-            if (!strcmp(rows[i].id, seen->id) ||
-                ((strcmp(mode, "song") && strcmp(mode, "search")) &&
-                 !strcmp(rows[i].title, seen->title) && !strcmp(rows[i].artist, seen->artist))) break;
-        }
-        if (j < n) continue;
-        chosen[n++] = i;
-        emit(&rows[i], 0);
+    fclose(f);
+    if (!count) return 1;
+    qsort(hits, (size_t)count, sizeof(hits[0]), cache_hit_cmp);
+    for (int i = 0; i < count; i++) {
+        printf("bilibili:%s\t%d\t哔哩哔哩\t%s\t%s\tfull\t%s\n",
+               hits[i].bv, hits[i].ms, hits[i].title, hits[i].artist, hits[i].cid);
     }
     return fflush(stdout) == EOF ? 1 : 0;
 }
 
-#include "music-asr-fast.inc"
-#include "music-search.inc"
-#include "netease-public.inc"
-
-#include "music-asr-match.inc"
-
 int main(int argc, char **argv) {
-    if (argc == 4 && !strcmp(argv[1], "--music-asr-fast"))
-        return fast_asr_print(argv[2], argv[3]);
+    if (argc == 3 && !strcmp(argv[1], "--number-variants")) {
+        char list[5][NUMBER_TITLE_CAP];
+        int n = number_variants(argv[2], list);
+        for (int i = 0; i < n; i++) puts(list[i]);
+        return fflush(stdout) == EOF ? 1 : 0;
+    }
+    if (argc == 5 && !strcmp(argv[1], "--cache-lookup"))
+        return cache_lookup_tsv(argv[2], argv[3], argv[4]);
     if (argc == 4 && !strcmp(argv[1], "--music-asr-alternate"))
         return music_asr_alternate(argv[2], argv[3]);
-    if (argc == 3 && !strcmp(argv[1], "--netease-full-mp3"))
-        return netease_full_mp3(argv[2]) ? 0 : 1;
-    if (argc == 2 && !strcmp(argv[1], "--catalog-race-supported")) return 0;
-    if ((argc == 12 || argc == 15) && !strcmp(argv[1], "--catalog-race"))
-        return catalog_race(argv, 0, argc == 15);
-    if (argc == 15 && !strcmp(argv[1], "--catalog-fast-asr-race"))
-        return catalog_race(argv, 2, 1);
-    if ((argc == 13 || argc == 15) && !strcmp(argv[1], "--catalog-live-race"))
-        return catalog_race(argv, 1, argc == 15);
-    if (argc == 3 && !strcmp(argv[1], "--verify-migu-identity")) {
-        char artist[161];
-        int found = migu_identity_rows(fread(input, 1, sizeof(input), stdin), argv[2], artist);
-        if (found == 1) return puts(artist) == EOF;
-        return found == 2 ? 13 : 1;
-    }
-    if (argc == 3 && !strcmp(argv[1], "--lyrics-search-title")) {
-        char base[161], hint[161];
-        if (strlen(argv[2]) > 160 || !qishui_lyric_request(argv[2], base, hint)) return 1;
-        return puts(base) == EOF;
-    }
-    if (argc == 6 && !strcmp(argv[1], "--cached-bili-search"))
-        return music_rows((size_t)cached_catalogue(argv[2]), argv[3], argv[4], argv[5], NULL);
-    if (argc == 7 && (!strcmp(argv[1], "--qishui-prefetched") ||
-                      !strcmp(argv[1], "--qishui-prefetched-exact")))
-        return qishui_search(argv[2], argv[3], argv[4], argv[5], argv[6],
-                             !strcmp(argv[1], "--qishui-prefetched") ? 1 : 2);
-    if (argc == 6 && !strcmp(argv[1], "--qishui-search"))
-        return qishui_search(argv[2], argv[3], argv[4], argv[5], NULL, 1);
-    if (argc == 6 && !strcmp(argv[1], "--bilibili-search"))
-        return bili_direct_search(argv[2], argv[3], argv[4], argv[5]);
-    if (argc == 7 && !strcmp(argv[1], "--qishui-verify"))
-        return emit_qishui_track(fread(input, 1, sizeof(input), stdin),
-                                 argv[2], argv[3], argv[4], argv[5], argv[6]) ? 0 : 1;
-
-    if (argc == 3 && !strcmp(argv[1], "--verified-zhao-title"))
-        return title_sound_matches(argv[2], "慌啥子嘛", 12, 3) ? 0 : 1;
-    if (argc == 3 && !strcmp(argv[1], "--verified-luo-title"))
-        return title_sound_matches(argv[2], "加绒摇", 9, 3) ? 0 : 1;
     if (argc == 4 && !strcmp(argv[1], "--title-sound"))
         return same_title_sound(argv[2], argv[3]) ? 0 : 1;
     if (argc == 3 && !strcmp(argv[1], "--title-hanzi")) {
@@ -931,5 +931,47 @@ int main(int argc, char **argv) {
     size_t size = fread(input, 1, sizeof(input), stdin);
     if (!size || size > INPUT_LIMIT || ferror(stdin)) return 1;
     if (audio) return manifest_audio(size, argv[2], preferred, rate_only);
-    return music_rows(size, argv[1], argv[2], argv[3], parts ? argv[4] : NULL);
+    int page = 0;
+    char *mode = argv[1];
+    if (!strncmp(mode, "page-", 5)) { mode += 5; page = 1; }
+    struct track rows[ROWS];
+    struct search_projection p = {.video = -1, .mode = mode, .requested = argv[2],
+                                  .artist = argv[3], .album_bv = parts ? argv[4] : NULL, .rows = rows};
+    xz_json_events events = {&p, search_byte, search_token, search_close};
+    doc.source = input;
+    if (xz_json_visit(&events, size) || p.code != 1 || !p.data || (p.list_seen && !p.list)) return 1;
+    int count = p.count;
+    if (parts) {
+        if (p.scanned < 2) return 0;
+        for (int i = 0; i < count; i++) {
+            emit(&rows[i], 0);
+            if (*p.requested) break;
+        }
+        return fflush(stdout) == EOF ? 1 : 0;
+    }
+    if (!strcmp(mode, "album")) {
+        for (int i = 0; i < count && i < ALBUM_SOURCES; i++)
+            printf("%s\t%s\n", rows[i].id, rows[i].artist);
+        return fflush(stdout) == EOF ? 1 : 0;
+    }
+    if (page || (strcmp(mode, "song") && strcmp(mode, "search"))) {
+        qsort(rows, count, sizeof(rows[0]), hot_first);
+        for (int i = 0; i < count; i++) emit(&rows[i], page);
+        return fflush(stdout) == EOF ? 1 : 0;
+    }
+    int chosen[8], n = 0;
+    for (int rank = 0; rank <= 2; rank++) for (int i = 0; i < count && n < 8; i++) {
+        if (rows[i].rank != rank) continue;
+        int j;
+        for (j = 0; j < n; j++) {
+            const struct track *seen = &rows[chosen[j]];
+            if (!strcmp(rows[i].id, seen->id) ||
+                ((strcmp(argv[1], "song") && strcmp(argv[1], "search")) &&
+                 !strcmp(rows[i].title, seen->title) && !strcmp(rows[i].artist, seen->artist))) break;
+        }
+        if (j < n) continue;
+        chosen[n++] = i;
+        emit(&rows[i], 0);
+    }
+    return fflush(stdout) == EOF ? 1 : 0;
 }

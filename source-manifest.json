@@ -1,5 +1,5 @@
 {
-  "version": "V20261206.1-rc84",
+  "version": "V20261208.1-rc105",
   "files": {
     ".gitattributes": {
       "sha256": "fc992fccd319a7d6f48f8167faeee39500479302d3fa332df257d434c3585eb0",
@@ -12,8 +12,8 @@
       "purpose": "公开版本说明、构建方法与源码索引"
     },
     "README.md": {
-      "sha256": "b0a3fe0cfc652b945d7fea681d20091efb12100cfce7bffef772dc7683af6e76",
-      "bytes": 1453,
+      "sha256": "38e2d3d7eb559f4c22ad80e90879d8496bb781c10b6cf43d4db7387efabcfda7",
+      "bytes": 2312,
       "purpose": "rc84 release documentation"
     },
     "docs/AI_HANDOFF.md": {
@@ -22,8 +22,8 @@
       "purpose": "公开版本说明、构建方法与源码索引"
     },
     "docs/BUILD.md": {
-      "sha256": "18aa46489d8b7801e7d6e1cca41de7676f59284d5ee45c22096a6991f208a2b7",
-      "bytes": 7425,
+      "sha256": "137885bd16b10157d76be5eb7647c8901f7621e882dc1c40c331424e5ba2e3ac",
+      "bytes": 6351,
       "purpose": "公开版本说明、构建方法与源码索引"
     },
     "docs/SCRIPT_AUTHORING.md": {
@@ -32,8 +32,8 @@
       "purpose": "Web88 脚本完整示例、开发步骤、配置与测试、AI 写作提示词"
     },
     "docs/SCRIPT_REFERENCE.md": {
-      "sha256": "7fcc27c1f795600dd4991b4b32e6e74d237ec5e7b14ecadfeb0e7b7d64033bdc",
-      "bytes": 15093,
+      "sha256": "b64340778acbee5ab37813afa8a1aad7752f63e201ed44b5704c4cbb04662ede",
+      "bytes": 17513,
       "purpose": "七份脚本实际字段、按钮和使用条件"
     },
     "docs/SOURCE_MAP.md": {
@@ -332,8 +332,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/robust/keeper.c": {
-      "sha256": "0cf184939e4e77bf027bfc7501ef5c356dba185ede0f1a4a01b442c387af008a",
-      "bytes": 84102,
+      "sha256": "db9d901c6d8f1448ec09fedaadd81c2e0013c949d9bdf9093a83cc5f30d5f855",
+      "bytes": 87710,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/robust/keeper_args.h": {
@@ -377,8 +377,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/robust/lx06-zram.c": {
-      "sha256": "c17b50b1b84014e500fdbc146e7e6372cc023be16a3dda37b2ef4fd199a084ef",
-      "bytes": 6212,
+      "sha256": "94a36dbecaeaab0b022622e15e89f96ed2fbb00f5b2a46530da96ea712a16a88",
+      "bytes": 6517,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/robust/pstore-dump.sh": {
@@ -4242,8 +4242,8 @@
       "purpose": "Web88 HTTP API、页面、脚本与配置管理"
     },
     "kws/lx06-installer/hooks/webd/index.html": {
-      "sha256": "7ffde9d4eb92bf17b75d0909929a19a0f027c1ff2c563671ca8ee1babd80d0dc",
-      "bytes": 265669,
+      "sha256": "205db080b62bd1776e51cbc350e3aba9bc93c946641f5a417d2322f3c2295443",
+      "bytes": 269670,
       "purpose": "rc84 build input"
     },
     "kws/lx06-installer/hooks/webd/local-wake-epoch.inc": {
@@ -4607,8 +4607,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/wake-log-api.inc": {
-      "sha256": "9eb3302baafdf8a91f35508b007ed13ad2f08953ffd449d89e50900e805c7223",
-      "bytes": 4708,
+      "sha256": "1e2d22a0ac8f06abf8210ddb100c3b49c27506539ebaf9bb250b0c69b3c23cfa",
+      "bytes": 5393,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/wake-profile.h": {
@@ -4632,8 +4632,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/webd.c": {
-      "sha256": "61c971b7adddc434af3d1b9b57520b68f64623ebdba1c9d8eea266b8f078191c",
-      "bytes": 356571,
+      "sha256": "1edf20c4ecb48abe0dc2146cf8c9f534e11699b74010ba19e29c403622ecff18",
+      "bytes": 357313,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/webd_standalone.c": {
@@ -4717,8 +4717,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/native-wake-bridge.c": {
-      "sha256": "5f297c81bb5d0faf7b1a2ef3fadec8787ed9234a5e5ae61a8d39da671bb58be8",
-      "bytes": 40763,
+      "sha256": "8c8e197bf3b1137769f58b3e1c8088c7919c67169ce9ebe436ca59d193a14a92",
+      "bytes": 43323,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/official-asr.c": {
@@ -4782,8 +4782,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/official-router.c": {
-      "sha256": "8289b74964205e6eb7b68a766a8dc061ee16304926dc0e90b2509c94c590a093",
-      "bytes": 54169,
+      "sha256": "658a1582f9d71f80c391773879e0515f85eb4157fe1621dbd39a2890c4877f67",
+      "bytes": 54170,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/paired-reader.inc": {
@@ -4902,8 +4902,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/session-run.c": {
-      "sha256": "7fb8d75fe061cefada42fb5ac899ba1a5fe17de91aa7e493750257e6cc9dd7e1",
-      "bytes": 14459,
+      "sha256": "4bc5893dcfa0334896844717db378fcd622625de7927e9ed741e8dd37753abb4",
+      "bytes": 13910,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/start.sh": {
@@ -4917,8 +4917,8 @@
       "purpose": "原厂小爱音频桥、会话接管和麦克风读取"
     },
     "kws/lx06-installer/hooks/xiaoai/stock-led-guard.inc": {
-      "sha256": "983342ce0c5898525d6d41b36eb26f977b7d61df7a2e5d4318c12be78a1080f2",
-      "bytes": 696,
+      "sha256": "c50b6a5ac12cb87c4dcc35a2f11d156c294551770eb767a0974e80897dc506b6",
+      "bytes": 1425,
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/stop.sh": {
@@ -5022,7 +5022,7 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/test_session_owner.py": {
-      "sha256": "8a6208090f7818ae0bf5adfcba350e09c04ec4c9afd45a8bc1f2844b1b2182c1",
+      "sha256": "9269fe09797544023ef70642d93eceb3cbd6d826178dc925d871a70f3f07e066",
       "bytes": 11024,
       "purpose": "reviewed production archive"
     },
@@ -7212,8 +7212,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/model-adapter/build.sh": {
-      "sha256": "ad5427085f6e5953200c1be1e47e86b74098ac344568ff2114a7bd6a30760e02",
-      "bytes": 2562,
+      "sha256": "971dc1fcb3b3a26b4cb12edd552cca011d0620a92d3a70aafc0c262c3c63e0de",
+      "bytes": 2589,
       "purpose": "reviewed production archive (portable paths)"
     },
     "kws/lx06-installer/runtime/model-adapter/build_accounts.py": {
@@ -7342,8 +7342,8 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/model-adapter/online_music_mcp.sh": {
-      "sha256": "ead9f0618590c959af2cf5ad3ceb3d24f37b9cb2a0c601bafd5cda1a3c71265f",
-      "bytes": 312541,
+      "sha256": "87f773cce4200e274d970de54f2692fa0a4983d637e82691112429a6709bc75a",
+      "bytes": 277954,
       "purpose": "unpacked rc253 shell source"
     },
     "kws/lx06-installer/runtime/model-adapter/open-door.sh": {
@@ -7627,23 +7627,23 @@
       "purpose": "released music PCM source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-pcm-lane.inc": {
-      "sha256": "ccd95f5ba61b8934903eab78b6d584d075097665c6361ab2aee576891b629ae6",
-      "bytes": 12233,
+      "sha256": "6a8e32de63af98bae8ce19eeb1a92e9e6409e1a3fdd7c1d7784421b923406d9e",
+      "bytes": 11373,
       "purpose": "released music PCM source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-title-number.h": {
-      "sha256": "88536530634c51def8e951a44b25dc9b28fea18701ad095472786f0bc39dd200",
-      "bytes": 3342,
+      "sha256": "a35040d1611f37fdaf99f5f33415aef813f801947f8cc35ef938481d9711b3ef",
+      "bytes": 13935,
       "purpose": "released music catalogue source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bilibili-catalog.c": {
-      "sha256": "1a77291898161196819fffe7560ca1f1405f2172b19770cca60dc005812a6775",
-      "bytes": 41956,
+      "sha256": "27eadd4020c4a2ddebafa733ad9c8affe8b15994c366c2f446d16e57128f0236",
+      "bytes": 42972,
       "purpose": "released music catalogue source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bilibili-pcm.c": {
-      "sha256": "39e35ad2e2002c400045cce577781cf50b6f17f38267fd6dcaf436c8e1beceba",
-      "bytes": 40386,
+      "sha256": "8facb1917d2f671f27f29fc9528e4aa51784f0fa8e76cf0fd328a6da213de8d1",
+      "bytes": 40092,
       "purpose": "released music PCM source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/music-asr-fast.inc": {
@@ -9405,6 +9405,136 @@
       "sha256": "7696f748c4c3229cd4e1171c1efa8b787bfe5ab4d19363b05038c344b4f1c5df",
       "bytes": 2985,
       "purpose": "released Xiaozhi client source"
+    },
+    "downloads/V20261208.1-rc105/README.md": {
+      "sha256": "c9af40f4b0925e76d96d705780728467361cbce2a4b5deea86297b0d69741605",
+      "bytes": 5270,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "downloads/V20261208.1-rc105/SHA256SUMS.txt": {
+      "sha256": "94e51bae63d1a4e01f7652ae99426e3fa68a62d2eb01aa9a8e19cc70926a850d",
+      "bytes": 402,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/hooks/wakeword/wake-report.sh": {
+      "sha256": "71a7bfdb0bc40f3e8f3fef1ad1e8e5e5292c9a3711ff4938da9b534bedb64ab7",
+      "bytes": 1335,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/hooks/wakeword/wake-training.sh": {
+      "sha256": "7a858b2162e994502ff1944f3f6e5432ae18040773ecb99c468a21e9a2b6cb2d",
+      "bytes": 1759,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/hooks/webd/wake-report-api.inc": {
+      "sha256": "727cb65f272b30704265827ef7d86a2788964dd87631683f59c5e34b39e3501f",
+      "bytes": 3866,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/hooks/webd/wake-training-api.inc": {
+      "sha256": "be583d0f50f9db7e49f84bc201f31b40b9647dede1ac68e3d2dbaa9232cad19c",
+      "bytes": 5573,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/README.md": {
+      "sha256": "2492d6cb6148f574c9d67bcb6f5d13d5e7cb4121841fc7d39f65b93f24554426",
+      "bytes": 6947,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/assembly.json": {
+      "sha256": "6fcf4d53a41a23c744a613faab2603775a1bbbd7fae1f2400fbb60881d864964",
+      "bytes": 857,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/package-release.py": {
+      "sha256": "8a611cbc8e53fd0028ff575d102dd45e80c7aa541c72fdfbc81e84218887f318",
+      "bytes": 15778,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/activate.sh": {
+      "sha256": "36fec91c39b34d996862e6dd1dc12efdaa65d6f1231fd21f87ea878b0ca08196",
+      "bytes": 3762,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/go.mod": {
+      "sha256": "c68911ea5cc9dae97c68511924799b5c4fa6792de1d751bc352b12adc297f309",
+      "bytes": 158,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/go.sum": {
+      "sha256": "8e6324896418634d77bfc98767b5d645ea203a9fc34a0f12da8c5c0f1b7b296a",
+      "bytes": 467,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/main.go": {
+      "sha256": "19953f9d6fb7fe73b64fe2a44c01f087b5a6a6543124226c7c18ca06cdbf0c83",
+      "bytes": 16661,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/main_test.go": {
+      "sha256": "b84b851fc1170720f51a67002d73656545b68c65ddef164b5556588c5bced2d0",
+      "bytes": 4600,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/rc54-bridge-webd": {
+      "sha256": "c02685fb6d6346c4929eeb2d1887105d86fdb1547fa26953453c3b70b767bfaa",
+      "bytes": 395216,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rebuild-ota.py": {
+      "sha256": "2758c4d7c9fa6cd065aa1efde11570617335ca1a1a5715e21c9385dd707023cc",
+      "bytes": 5622,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/chatgpt_account.sh": {
+      "sha256": "231920e67a543ee1b64250271bfbf85d22d0e2c8a201e3f57102fa2d3e8d24ab",
+      "bytes": 52909,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/deepseek_account.sh": {
+      "sha256": "b3cbce03d6df451eff42a076d589a53d384ec53e58d091809833b3a024472576",
+      "bytes": 128677,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/doubao_watch.sh": {
+      "sha256": "bcb45057cb20f567b720aff95fb03d229d7be8161c2a5588b5bb5b6c5d3cbbe9",
+      "bytes": 156548,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/grok_account.sh": {
+      "sha256": "0f0695a5049c3d45848629bfc279982c6078e7647fb6f6e2c9cd9d6f00ab8b3d",
+      "bytes": 44297,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/mcp_task_watch.sh": {
+      "sha256": "b47ce3dca5b6ef371a77ee54750d9056b01b1d0c2043f366df7af12c5c436fe6",
+      "bytes": 7339,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/mijia_mcp.sh": {
+      "sha256": "61b6b61fa0ce99104bdf0d06203fdbd163cd0766f14d85102fcd596120ae5a38",
+      "bytes": 64624,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/online_music_mcp.sh": {
+      "sha256": "87f773cce4200e274d970de54f2692fa0a4983d637e82691112429a6709bc75a",
+      "bytes": 277954,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/open-door.sh": {
+      "sha256": "8ea747f208385c1655a5b529eded8b1ad4ba70d5b4c3f31aa43274f4ed33a4c6",
+      "bytes": 10178,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/xz_watch.sh": {
+      "sha256": "5b21b36e2a1719f89041ab21a1f553bbffa752aef6b52af386dcba441da75f0d",
+      "bytes": 530808,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/文件校验.json": {
+      "sha256": "5a9d2b7871adc3b315ee589206fffb9e966b8531388bce20e5e03534c0e30cbe",
+      "bytes": 1736,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
     }
   }
 }

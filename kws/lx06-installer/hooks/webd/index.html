@@ -2941,6 +2941,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   let coreStatsRequest = null;
   let coreStatsGeneration = 0;
   let coreNextRefresh = 0;
+  let keeperStatusMisses = 0;
   const coreRefreshButton = $("coreRefreshButton");
   const coreCountdown = () => {
     const remaining = Math.max(1, Math.ceil((coreNextRefresh - Date.now()) / 1000));
@@ -2964,16 +2965,21 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       coreRowState("rowWebd", c.webd === 1, "运行中", "未运行");
       coreRowState("rowEngine", c.engine === 1, "运行中(" + (c.engine_state || "?") + ")", "未运行");
       coreRowState("rowWdt", c.wdt === 1, "已启用(procd)", "未见设备");
-      /* 用户程序（keeper S55）状态；旧 ELF 无这些字段时本行保持 … */
+      /* Older Web88 uses keeper=0 for a slow socket reply as well as a
+         missing daemon. Retry briefly and label only what was confirmed. */
       if (typeof c.keeper === "number") {
+        const running = c.keeper === 1;
+        keeperStatusMisses = running ? 0 : Math.min(3, keeperStatusMisses + 1);
         const row = $("rowKeeper");
         if (row) {
-          const nm = Number.isFinite(c.user_apps) ? c.user_apps : 0;
-          const ok = c.keeper === 1 && c.safe_mode === 0;
-          row.classList.toggle("ok", ok);
-          row.classList.toggle("bad", !ok);
-          const b = row.querySelector("b");
-          if (b) b.textContent = c.keeper !== 1 ? "keeper 未运行" : (c.safe_mode === 1 ? "安全模式" : "运行中(" + nm + ")");
+          const count = Number.isFinite(c.user_apps) ? c.user_apps : 0;
+          const safe = running && c.safe_mode === 1;
+          const offline = !running && c.keeper_state === "offline" && keeperStatusMisses >= 2;
+          row.classList.toggle("ok", running && !safe);
+          row.classList.toggle("bad", safe || offline || keeperStatusMisses >= 3);
+          const label = row.querySelector("b");
+          if (label) label.textContent = running ? (safe ? "安全模式" : "运行中(" + count + ")") :
+            offline ? "keeper 未运行" : keeperStatusMisses < 3 ? "正在确认" : "keeper 状态暂未响应";
         }
       }
       /* 解除安全模式按钮：仅 keeper 在运行且处于安全模式时显示 */
@@ -2993,7 +2999,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     })().finally(() => {
       if (coreStatsRequest === request) {
         coreStatsRequest = null;
-        coreNextRefresh = Date.now() + 5000;
+        const checkingKeeper = keeperStatusMisses > 0 && keeperStatusMisses < 3;
+        coreNextRefresh = Date.now() + (checkingKeeper ? 1000 : 5000);
         coreCountdown();
       }
     });
@@ -3010,6 +3017,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   };
   const stopCoreStats = () => {
     coreStatsGeneration++;
+    keeperStatusMisses = 0;
     cancelRead("/api/core");
     if (coreTimer !== null) poller.cancel(coreTimer);
     coreTimer = null;
@@ -3344,8 +3352,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       row.append(owwLogAudio);
       owwLogAudio.hidden = false;
       wwFeedback("owwLogStatus", "");
-      // Some browsers require an additional tap after the network request.
-      owwLogAudio.play().catch(() => {});
+      // Older browsers return nothing, and autoplay may require another tap.
+      owwLogAudio.play()?.catch(() => {});
     } catch (error) {
       if (owwLogDialog.open && !request.signal.aborted)
         wwFeedback("owwLogStatus", error.message || "录音加载失败", true);
@@ -3406,13 +3414,38 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         }
         row.append(details);
         if (event.recording && Number.isSafeInteger(event.id) && event.id > 0) {
+          const actions = document.createElement("div");
+          actions.className = "app-acts";
+          if (event.matched !== false && event.reportable === true &&
+              (event.word === "你好小智" || event.word === "你好管家")) {
+            const report = document.createElement("button");
+            report.type = "button";
+            report.className = "mini-btn";
+            report.textContent = "误唤";
+            report.setAttribute("aria-label", "上报误唤 " + event.word + " " + event.time);
+            report.addEventListener("click", async () => {
+              if (!confirm("将提交「" + event.word + "」的这条误唤录音（每 IP 每天限 20 条）。是否继续？")) return;
+              report.disabled = true;
+              try {
+                const saved = await api("/api/wakeword/log/report?id=" + encodeURIComponent(event.id), {}, 16000, wakeSampleHeaders);
+                if (!saved?.ok) throw new Error(saved?.error || "误唤上报失败");
+                report.textContent = "已上报";
+                wwFeedback("owwLogStatus", "「" + event.word + "」误唤录音已上报");
+              } catch (error) {
+                report.disabled = false;
+                wwFeedback("owwLogStatus", error.message || "误唤上报失败", true);
+              }
+            });
+            actions.append(report);
+          }
           const replay = document.createElement("button");
           replay.type = "button";
           replay.className = "mini-btn";
           replay.textContent = "回放";
           replay.setAttribute("aria-label", "回放 " + event.word + " " + event.time);
           replay.addEventListener("click", () => owwReplay(event, row));
-          row.append(replay);
+          actions.append(replay);
+          row.append(actions);
         } else {
           const unavailable = document.createElement("span");
           unavailable.className = "file-name";
@@ -3440,6 +3473,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     owwStopReplay();
     owwLogList.replaceChildren();
   });
+  const wakeSampleHeaders = {"X-LX06-Wake-Sample":"1"};
+
   const owwRender = data => {
     owwData = data;
     owwPanel.hidden = false;
@@ -3467,7 +3502,10 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         configure.textContent = "配置";
         configure.setAttribute("aria-label", "配置" + word.label);
         configure.addEventListener("click", () => owwOpenConfig(word.id));
-        row.append(identity, configure);
+        const actions = document.createElement("div");
+        actions.className = "app-acts";
+        actions.append(configure);
+        row.append(identity, actions);
         owwWords.append(row);
       }
     }
@@ -3874,6 +3912,33 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
     pendingUpgrade = value;
     try { sessionStorage.setItem(pendingKey, value ? JSON.stringify(value) : ''); } catch (_) {}
   }
+  function newerRelease(current, target) {
+    const parse = value => typeof value === 'string' && /^V(\d{8})\.(\d{1,4})-rc(\d{1,5})$/.exec(value);
+    const a = parse(current), b = parse(target);
+    if (!a || !b) return false;
+    return Number(a[1]) > Number(b[1]) || (a[1] === b[1] &&
+      (Number(a[3]) > Number(b[3]) || (Number(a[3]) === Number(b[3]) && Number(a[2]) > Number(b[2]))));
+  }
+  function matchesAttempt(saved, worker) {
+    return hasAttempt(saved?.attempt) && worker?.attempt === saved.attempt && worker.version === saved.version;
+  }
+  function retireSupersededUpgrade(d, saved) {
+    if (!saved || !hasBootId(saved.priorBoot) || !hasBootId(d.boot_id) || saved.priorBoot === d.boot_id ||
+        !newerRelease(d.run_version, saved.version) || d.run_version === saved.sourceVersion ||
+        matchesAttempt(saved, d.ota) || matchesAttempt(saved, d.rejection)) return false;
+    savePending(null);
+    const staleFailure = ' → ' + saved.version + ' | boot | boot_target_mismatch | ' + field(saved.slot);
+    if (latestFailure.endsWith(staleFailure)) {
+      latestFailure = '';
+      try { sessionStorage.setItem(latestErrorKey, ''); } catch (_) {}
+      renderErrorLog();
+    }
+    logUpgrade('status', 'previous_upgrade_superseded', saved.version, saved.slot, {
+      当前版本: d.run_version, 实际运行槽: d.running_slot, 设备任务状态: d.ota?.state
+    });
+    status.textContent = '当前版本 ' + d.run_version + '，已结束旧升级记录的跟踪。';
+    return true;
+  }
   function renderErrorLog() {
     errorLog.hidden = !entries.length;
     logText.value = entries.length ? '时间（UTC） | 阶段 | 事件或错误码 | 目标版本 | 目标槽 | 诊断明细\n' + entries.join('\n') : '';
@@ -3975,10 +4040,12 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
         slotInfo.textContent = '当前版本 ' + d.run_version;
         if (active) recordDevice(d, ota, 'snapshot');
         if (pendingUpgrade && !active && !statusTimer && !versionTimer) {
-          const { version, slot, priorBoot } = pendingUpgrade;
-          status.textContent = '正在恢复上次升级的结果…';
-          startStatusPolling(expectedBoot(version, slot, priorBoot), pendingUpgrade);
-          return;
+          const saved = pendingUpgrade;
+          if (!retireSupersededUpgrade(d, saved)) {
+            status.textContent = '正在恢复上次升级的结果…';
+            startStatusPolling(expectedBoot(saved.version, saved.slot, saved.priorBoot), saved);
+            return;
+          }
         }
         const rejection = d.rejection;
         if (!active && !statusTimer && !versionTimer && rejection?.state === 'failed' &&
@@ -4046,23 +4113,28 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           const wasLost = lostTries > 0;
           lostTries = 0;
           lastQuery = 'ok';
-          const matches = worker => recovery?.attempt && worker?.attempt === recovery.attempt && worker.version === recovery.version;
+          const matches = worker => matchesAttempt(recovery, worker);
           recordDevice(d, ota, !recovery ? 'latest' : matches(ota) ? 'matched' : 'unmatched');
           if (recovery) {
+            if (retireSupersededUpgrade(d, recovery)) {
+              stopStatusPolling();
+              busy(false);
+              loadSlotInfo();
+              return;
+            }
+            if (!matches(ota) && matches(d.rejection) && d.rejection.state === 'failed') {
+              stopStatusPolling();
+              savePending(null);
+              busy(false);
+              logWorkerFailure(d.rejection, expected?.slot);
+              status.textContent = uploadFailure(d.rejection.error, '升级未开始。');
+              return;
+            }
             if (expected && hasBootId(d.boot_id) && d.boot_id !== expected.priorBoot) {
               confirmBoot();
               return;
             }
-            if (!matches(ota)) {
-              if (matches(d.rejection) && d.rejection.state === 'failed') {
-                stopStatusPolling();
-                savePending(null);
-                busy(false);
-                logWorkerFailure(d.rejection, expected?.slot);
-                status.textContent = uploadFailure(d.rejection.error, '升级未开始。');
-              }
-              return;
-            }
+            if (!matches(ota)) return;
             expected = expected || expectedBoot(ota.version, ota.target, d.boot_id);
           }
           if (ota.state === 'running') {
@@ -4346,7 +4418,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
       status.textContent = '安装应答未收到，正在确认升级结果…';
       logUpgrade(stage, 'awaiting_result', verified.version, target, { 原因: code, ...transfer(), ...response });
       errorLog.open = true;
-      startStatusPolling(expectedBoot(verified.version, target, verified.source_boot_id), {
+      startStatusPolling(expectedBoot(verified.version, target, verified.source_boot_id), pendingUpgrade || {
         attempt: hasAttempt(verified.attempt) ? verified.attempt : '',
         version: verified.version
       });
@@ -4404,6 +4476,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
           { 原槽: reply.source, ...transfer() });
         if (hasAttempt(reply.attempt)) savePending({
           attempt: reply.attempt, version: reply.version, priorBoot: reply.source_boot_id,
+          sourceVersion: device.boot_id === reply.source_boot_id ? device.run_version : undefined,
           slot: reply.source === 'boot0' ? 'boot1' : reply.source === 'boot1' ? 'boot0' : ''
         });
         sendUpload(file, 'install', wipe, reply, packageVersion);

@@ -468,7 +468,7 @@ static struct observation *accept_music(const char *id,char token[160],struct mu
         if(obs->music_claimed)return obs;
         if(obs->music_attempted)return NULL;
         if(!select_music_provider(provider)){music_note("music-provider-unavailable",0,0);return NULL;}
-        struct lk_request req={.magic=LK_MAGIC,.action=LK_START,.flags=LK_ROOT,.timeout_sec=65,.argc=5};
+        struct lk_request req={.magic=LK_MAGIC,.action=LK_START,.flags=LK_ROOT,.timeout_sec=240,.argc=5};
         struct lk_reply reply={0};
         strcpy(req.name,provider->name);
         strcpy(req.argv[0],"/bin/sh");

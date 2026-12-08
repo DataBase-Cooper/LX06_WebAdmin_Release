@@ -5046,6 +5046,8 @@ static int ww_cloud_on(void) {
 #include "../wakeword/wake_policy.h"
 #include "local-wake-epoch.inc"
 #include "wake-log-api.inc"
+#include "wake-report-api.inc"
+#include "wake-training-api.inc"
 /* GET /api/wakeword — 总览（词列表/守护状态/余量/录音进度/可链接脚本）。 */
 static void h_ww_list(int fd) {
   if (oww_managed()) { h_oww_status(fd); return; }
@@ -7661,6 +7663,16 @@ static void route(conn_t *c) {
     h_oww_wake_log(c->fd);
   } else if (!strcmp(method,"GET") && !strcmp(path,"/api/wakeword/log/audio")) {
     h_oww_wake_audio(c->fd,q);
+  } else if (!strcmp(method,"POST") &&
+             (!strcmp(path,"/api/wakeword/log/report") ||
+              !strcmp(path,"/api/wakeword/training-sample") ||
+              !strcmp(path,"/api/wakeword/training-sample/cancel"))) {
+    if (!ww_sample_origin_ok(b)) app_http_error(c->fd,403,"请从本音箱的管理页面操作");
+    else if (!strcmp(path,"/api/wakeword/log/report")) h_oww_wake_report(c->fd,q);
+    else if (!strcmp(path,"/api/wakeword/training-sample")) h_oww_training_sample(c->fd,q);
+    else h_oww_training_state(c->fd,q,1);
+  } else if (!strcmp(method,"GET") && !strcmp(path,"/api/wakeword/training-sample/status")) {
+    h_oww_training_state(c->fd,q,0);
   } else if (strcmp(method, "GET") == 0 && strcmp(path, "/api/wakeword/history") == 0) {
     h_ww_history(c->fd);
   } else if (strcmp(method, "GET") == 0 && strcmp(path, "/api/wakeword/diagnostics") == 0) {

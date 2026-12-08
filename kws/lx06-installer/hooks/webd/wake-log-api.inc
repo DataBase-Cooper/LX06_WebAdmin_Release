@@ -13,6 +13,15 @@ static void ww_log_metrics(char out[128], uint32_t result) {
              reasons[reason]);
 }
 
+static const char *ww_log_report_word(uint32_t word) {
+  switch (word) {
+  case WAKE_LOG_OFFICIAL: return "official_xiaoai";
+  case WAKE_LOG_NIHAO: return "nihao_xiaozhi";
+  case WAKE_LOG_GUANJIA: return "nihao_guanjia";
+  default: return NULL;
+  }
+}
+
 static void h_oww_wake_log(int fd) {
   struct wake_log_entry entries[WAKE_LOG_LIMIT];
   unsigned count = 0;
@@ -44,9 +53,11 @@ static void h_oww_wake_log(int fd) {
     char metrics[128];
     ww_log_metrics(metrics, entry->result);
     used += (size_t)snprintf(out + used, sizeof(out) - used,
-                            "%s{\"id\":%u,\"time\":\"%s\",\"word\":\"%s\",\"recording\":%s%s",
+                            "%s{\"id\":%u,\"time\":\"%s\",\"word\":\"%s\",\"recording\":%s,\"reportable\":%s%s",
                             used == start ? "" : ",", entry->id, stamp, wake_log_label(entry->word),
-                            entry->bytes ? "true" : "false", metrics);
+                            entry->bytes ? "true" : "false",
+                            entry->bytes && !(entry->result & WAKE_LOG_MISSED) &&
+                            ww_log_report_word(entry->word) ? "true" : "false", metrics);
     if (entry->alternate_count) {
       used += (size_t)snprintf(out + used, sizeof(out) - used, ",\"alternatives\":[");
       for (unsigned j = 0; j < entry->alternate_count; ++j) {
@@ -68,6 +79,30 @@ static void ww_log_put_le(unsigned char *out, uint32_t value) {
   for (unsigned i = 0; i < 4; ++i) out[i] = (unsigned char)(value >> (8 * i));
 }
 
+static void ww_log_wav_header(unsigned char wav[44], uint32_t bytes) {
+  static const unsigned char fmt[44] = {
+    'R','I','F','F', 0,0,0,0, 'W','A','V','E','f','m','t',' ',
+    16,0,0,0, 1,0,1,0, 0,0,0,0, 0,0,0,0, 2,0,16,0,
+    'd','a','t','a', 0,0,0,0
+  };
+  memcpy(wav, fmt, sizeof fmt);
+  ww_log_put_le(wav + 4, bytes + 36);
+  ww_log_put_le(wav + 24, WAKE_LOG_SAMPLE_RATE);
+  ww_log_put_le(wav + 28, WAKE_LOG_SAMPLE_RATE * 2);
+  ww_log_put_le(wav + 40, bytes);
+}
+
+static int ww_log_copy_pcm(int out, int input, unsigned left) {
+  while (left) {
+    unsigned char buffer[4096];
+    ssize_t n = read(input, buffer, left < sizeof(buffer) ? left : sizeof(buffer));
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0 || wake_log_write_all(out, buffer, (size_t)n)) return -1;
+    left -= (unsigned)n;
+  }
+  return 0;
+}
+
 static void h_oww_wake_audio(int fd, const char *query) {
   uint64_t requested;
   if (!query || strncmp(query, "id=", 3) || !ww_pair_number(query + 3, &requested) ||
@@ -84,30 +119,15 @@ static void h_oww_wake_audio(int fd, const char *query) {
     app_http_error(fd, 404, "录音不可用或已被新记录替换");
     return;
   }
-  unsigned char wav[44] = {
-    'R','I','F','F', 0,0,0,0, 'W','A','V','E','f','m','t',' ',
-    16,0,0,0, 1,0,1,0, 0,0,0,0, 0,0,0,0, 2,0,16,0,
-    'd','a','t','a', 0,0,0,0
-  };
-  ww_log_put_le(wav + 4, entry.bytes + 36);
-  ww_log_put_le(wav + 24, WAKE_LOG_SAMPLE_RATE);
-  ww_log_put_le(wav + 28, WAKE_LOG_SAMPLE_RATE * 2);
-  ww_log_put_le(wav + 40, entry.bytes);
+  unsigned char wav[44];
+  ww_log_wav_header(wav, entry.bytes);
   char response[160];
   int h = snprintf(response, sizeof(response),
     "HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nContent-Length: %u\r\n"
     "Cache-Control: no-store\r\nConnection: close\r\n\r\n", entry.bytes + (unsigned)sizeof(wav));
   if (h > 0 && (size_t)h < sizeof(response) && !write_all(fd, response, (size_t)h) &&
-      !wake_log_write_all(fd, wav, sizeof(wav))) {
-    unsigned left = entry.bytes;
-    while (left) {
-      unsigned char buffer[4096];
-      ssize_t n = read(file, buffer, left < sizeof(buffer) ? left : sizeof(buffer));
-      if (n < 0 && errno == EINTR) continue;
-      if (n <= 0 || wake_log_write_all(fd, buffer, (size_t)n)) break;
-      left -= (unsigned)n;
-    }
-  }
+      !wake_log_write_all(fd, wav, sizeof(wav)))
+    (void)ww_log_copy_pcm(fd, file, entry.bytes);
   close(file);
 }
 

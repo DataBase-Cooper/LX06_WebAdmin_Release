@@ -13,14 +13,17 @@
 
 #define ZRAM "/sys/block/zram0/"
 #define DEVICE "/dev/zram0"
-#define SWAP_BYTES (24u * 1024u * 1024u)
-#define RAM_LIMIT "12582912\n"
+#define SWAP_BYTES (48u * 1024u * 1024u)
+#define PREVIOUS_SWAP_BYTES_32 (32u * 1024u * 1024u)
+#define PREVIOUS_SWAP_BYTES (24u * 1024u * 1024u)
+#define RAM_LIMIT "16777216\n"
+#define RAM_LIMIT_BYTES 16777216ul
 #define SWAPPINESS "/proc/sys/vm/swappiness"
 #define MIN_FREE "/proc/sys/vm/min_free_kbytes"
 #define WATERMARK_SCALE "/proc/sys/vm/watermark_scale_factor"
 #define PAGE_CLUSTER "/proc/sys/vm/page-cluster"
 #define AUDIO_MIN_FREE_KIB 3072ul
-#define MANAGED_SWAPPINESS 5ul
+#define MANAGED_SWAPPINESS 30ul
 
 static int set_value(const char *path, const char *value) {
     int fd = open(path, O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -57,11 +60,11 @@ static int primary_swap_active(void) {
 static int configure_reclaim(void) {
     unsigned long policy;
     if (read_value(SWAPPINESS, &policy)) return 1;
-    /* Migrate the stock and previous firmware defaults. Prefer dropping
-     * reclaimable file pages before swapping the live voice working set, while
-     * keeping anonymous reclaim available for kernel stack allocations. */
-    if ((policy == 0 || policy == 30 || policy == 60) &&
-        (set_value(SWAPPINESS, "5\n") || read_value(SWAPPINESS, &policy) ||
+    /* Migrate the stock and previous firmware defaults. Compress cold idle
+     * stock daemons into zram (LZO ~3.5x) so hot audio/voice code pages stay
+     * resident in RAM and avoid flash I/O stalls during concurrent music + voice. */
+    if ((policy == 0 || policy == 5 || policy == 60) &&
+        (set_value(SWAPPINESS, "30\n") || read_value(SWAPPINESS, &policy) ||
          policy != MANAGED_SWAPPINESS)) {
         fputs("lx06-zram: cannot configure audio reclaim policy\n", stderr);
         return 1;
@@ -115,10 +118,12 @@ int main(void) {
     unsigned long size, limit;
     if (read_value(ZRAM "disksize", &size) || read_value(ZRAM "mem_limit", &limit)) return 1;
     if (size != 0) {
-        if (size != SWAP_BYTES || (limit != 8388608ul && limit != 12582912ul) ||
+        if ((size != SWAP_BYTES && size != PREVIOUS_SWAP_BYTES_32 && size != PREVIOUS_SWAP_BYTES) ||
+            (limit != 8388608ul && limit != 12582912ul && limit != RAM_LIMIT_BYTES) ||
             !primary_swap_active()) return 0;
-        if (limit == 8388608ul && (set_value(ZRAM "mem_limit", RAM_LIMIT) ||
-            read_value(ZRAM "mem_limit", &limit) || limit != 12582912ul)) return 1;
+        if ((limit == 8388608ul || limit == 12582912ul) &&
+            (set_value(ZRAM "mem_limit", RAM_LIMIT) ||
+             read_value(ZRAM "mem_limit", &limit) || limit != RAM_LIMIT_BYTES)) return 1;
         return configure_reclaim();
     }
 
@@ -136,7 +141,7 @@ int main(void) {
 
     int ready = 0;
     if (!set_value(ZRAM "mem_limit", RAM_LIMIT) &&
-        !read_value(ZRAM "mem_limit", &limit) && limit == 12582912ul) {
+        !read_value(ZRAM "mem_limit", &limit) && limit == RAM_LIMIT_BYTES) {
         int fd = open(DEVICE, O_WRONLY | O_CLOEXEC | O_NOFOLLOW);
         if (fd >= 0) {
             ready = !fstat(fd, &st) && S_ISBLK(st.st_mode) &&

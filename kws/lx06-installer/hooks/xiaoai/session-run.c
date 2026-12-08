@@ -157,15 +157,12 @@ int main(int argc,char **argv) {
     }
     /* tmpfs recordings also consume the speaker's 128 MiB RAM. Refuse a new
      * cloud/player group without headroom, and shed only that group if pressure
-     * rises. Do not wait for the kernel to kill the official audio engine. */
-    /* MemAvailable includes reclaimable cache. On the LX06 4.9 kernel an
-     * order-2 kernel-stack allocation has failed with 19 MiB available but
-     * only 5 MiB free. Check physical reserve when reclaimable headroom is
-     * also low. MemFree alone rejects healthy sessions with large file cache
-     * (observed: 28 MiB available, 5.9 MiB free during normal client startup). */
+     * rises. Do not wait for the kernel to kill the official audio engine.
+     * Remaining memory means MemAvailable. A session is tight only below 13 MiB;
+     * low MemFree beside a larger available value is reclaimable cache. */
     long free_kb,memory=available_kb(&free_kb);
-    if(memory<20480 || free_kb<0 || (memory<24576 && free_kb<8192)) {
-        fprintf(stderr,"session-owner: refused name=%s available_kb=%ld free_kb=%ld minimum_kb=20480 reserve_free_kb=8192 reserve_below_available_kb=24576\n",argv[2],memory,free_kb);
+    if(memory<13312 || free_kb<0) {
+        fprintf(stderr,"session-owner: refused name=%s available_kb=%ld free_kb=%ld minimum_kb=13312\n",argv[2],memory,free_kb);
         return 125;
     }
     int lock=local ? take_local_ticket(epoch,expires) : lx06_session_take_idle();
@@ -270,15 +267,13 @@ int main(int argc,char **argv) {
         if(!terminate_at && !stopping && !root_done && now>=next_memory) {
             next_memory=now+250;
             memory=available_kb(&free_kb);
-            /* Give brief dips near the reserve boundary time to recover.
-             * Keep the hard available-memory floor and admission unchanged. */
-            int low_reserve=memory<24576 && free_kb<6144;
+            /* A single sample under 13 MiB can be a short allocation dip. */
+            int low_reserve=memory<13312;
             if(!low_reserve) low_reserve_since=-1;
             else if(low_reserve_since<0) low_reserve_since=now;
-            if(memory<12288 || free_kb<0 || (memory<24576 && free_kb<4096) ||
-               (low_reserve && now-low_reserve_since>=1000)) {
+            if(free_kb<0 || (low_reserve && now-low_reserve_since>=1000)) {
                 memory_pressure=1;
-                fprintf(stderr,"session-owner: memory pressure name=%s available_kb=%ld free_kb=%ld minimum_kb=12288 hard_free_kb=4096 reserve_free_kb=6144 reserve_below_available_kb=24576 reserve_grace_ms=1000\n",argv[2],memory,free_kb);
+                fprintf(stderr,"session-owner: memory pressure name=%s available_kb=%ld free_kb=%ld minimum_kb=13312 reserve_grace_ms=1000\n",argv[2],memory,free_kb);
             }
         }
         if(!terminate_at && (stopping || root_done || memory_pressure || now-started>=seconds*1000LL)) {

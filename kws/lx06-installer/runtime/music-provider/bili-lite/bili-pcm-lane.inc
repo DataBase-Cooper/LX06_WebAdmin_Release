@@ -112,7 +112,6 @@ static int lane_write(int dir, const struct lane_packet *msg)
             if (++attempts > 2 || snd_pcm_recover(playback, (int)n, 1) < 0) return 0;
         } else {
             if (!n || (unsigned long)n > wanted - done) return 0;
-            offer_music_reference(msg->pcm + done * channels, (unsigned)n);
             done += (unsigned)n;
             attempts = 0;
         }
@@ -213,33 +212,6 @@ static int lane_listen(int dir, const char *path, struct sockaddr_un *address)
     return listener;
 }
 
-/* Both direct playback and the long-lived ALSA lane use this inode. */
-static int lease_pcm_output(int dir, int wait_ms)
-{
-    int lease = openat(dir, "pcm-output.lock",
-                       O_CREAT | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC | O_WRONLY, 0600);
-    struct stat info;
-    if (lease < 0) return -1;
-    if (stock_fstat(lease, &info) || !S_ISREG(info.st_mode) ||
-        info.st_uid != geteuid() || info.st_nlink != 1 || (info.st_mode & 0777) != 0600) {
-        close(lease);
-        return -1;
-    }
-    int64_t started = millis();
-    const struct timespec delay = {0, 20000000};
-    while (flock(lease, LOCK_EX | LOCK_NB)) {
-        const int error = errno;
-        int64_t now = millis();
-        if (error != EWOULDBLOCK || wait_ms <= 0 || started < 0 || now < started ||
-            now - started >= wait_ms) {
-            close(lease);
-            return -1;
-        }
-        nanosleep(&delay, NULL);
-    }
-    return lease;
-}
-
 static int lane_ready(const char *path)
 {
     int dir = owned_dir(path);
@@ -260,8 +232,12 @@ static int lane_run(const char *path)
     umask(077);
     int dir = owned_dir(path);
     if (dir < 0) return 2;
-    int lease = lease_pcm_output(dir, 0);
-    if (lease < 0) { close(dir); return 2; }
+    int lease = openat(dir, "pcm-output.lock", O_CREAT | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC | O_WRONLY, 0600);
+    if (lease < 0 || flock(lease, LOCK_EX | LOCK_NB)) {
+        if (lease >= 0) close(lease);
+        close(dir);
+        return 2;
+    }
     struct sockaddr_un address;
     int listener = lane_listen(dir, path, &address);
     if (listener < 0) { close(lease); close(dir); return 2; }

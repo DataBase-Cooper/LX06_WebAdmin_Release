@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <syslog.h>
 #include <time.h>
 #include <unistd.h>
@@ -51,6 +52,8 @@ static asr_callback upload_asr;
 static int stream_source; /* 0=disabled/no wake, 1=official, 2=local */
 static int stream_allowed = 1; /* Preserve non-KWS stock ASR/multi-round starts. */
 static int official_pending;
+static int deferred_wuw_only;
+static uint32_t deferred_log_id;
 static int script_active;
 static pthread_mutex_t deferred_lock = PTHREAD_MUTEX_INITIALIZER;
 static unsigned char deferred_pcm[96000];
@@ -60,6 +63,8 @@ static float deferred_angle;
 static unsigned pending_polls;
 static void discard_official_pending(void) {
     deferred_bytes=0;
+    deferred_log_id=0;
+    __atomic_store_n(&deferred_wuw_only,0,__ATOMIC_RELEASE);
     __atomic_store_n(&official_pending,0,__ATOMIC_RELEASE);
 }
 /* Stock wake and WUW callbacks can overlap in this process. Join its
@@ -68,18 +73,33 @@ static void discard_official_pending(void) {
 static int stock_lease_users;
 static int stock_lease_fd;
 static int stock_lease_take(void) {
-    int count=__atomic_load_n(&stock_lease_users,__ATOMIC_ACQUIRE);
-    for(;;) {
-        if(count<0 || count==INT_MAX) return 0;
+    const struct { long sec, nsec; } brief = {0, 200000};
+    for(unsigned wait_trans=0; wait_trans<50;) {
+        int count=__atomic_load_n(&stock_lease_users,__ATOMIC_ACQUIRE);
+        if(count==INT_MAX) return 0;
+        if(count<0) {
+            ++wait_trans;
+            (void)syscall(SYS_nanosleep,&brief,NULL);
+            continue;
+        }
         int next=count ? count+1 : -1;
         if(!__atomic_compare_exchange_n(&stock_lease_users,&count,next,0,
                                         __ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE)) continue;
         if(count) return 1;
-        int fd=lx06_session_take_idle();
+        int fd=-1;
+        for(unsigned attempt=0; attempt<50; ++attempt) {
+            fd=lx06_session_take_idle();
+            if(fd>=0) break;
+            /* Brief LOCK_SH contention from raw capture or status observers
+             * must not fail an idle official wake or drop its WUW packet. */
+            if(errno!=EWOULDBLOCK || lx06_session_busy()) break;
+            (void)syscall(SYS_nanosleep,&brief,NULL);
+        }
         stock_lease_fd=fd;
         __atomic_store_n(&stock_lease_users,fd>=0 ? 1 : 0,__ATOMIC_RELEASE);
         return fd>=0;
     }
+    return 0;
 }
 static void stock_lease_release(void) {
     int saved=errno, count=__atomic_load_n(&stock_lease_users,__ATOMIC_ACQUIRE);
@@ -239,16 +259,19 @@ static void forward_wuw_guarded(unsigned flags,const void *pcm,int bytes,unsigne
         return;
     }
     if(__atomic_load_n(&official_pending,__ATOMIC_ACQUIRE) || !stock_lease_take()) {
-        /* Native WUW can arrive while the old cloud/player are shutting down.
-         * Preserve its real audio boundary until the owner releases its lock. */
+        /* Native WUW can arrive while the old cloud/player are shutting down,
+         * or briefly contend with a status reader. Preserve its real audio
+         * boundary and schedule replay even if wake was already delivered. */
         pthread_mutex_lock(&deferred_lock);
-        if(__atomic_load_n(&official_pending,__ATOMIC_ACQUIRE)!=2 &&
-           pcm && bytes>0 && bytes<=(int)sizeof(deferred_pcm)) {
+        int pending=__atomic_load_n(&official_pending,__ATOMIC_ACQUIRE);
+        if(pending!=2 && pcm && bytes>0 && bytes<=(int)sizeof(deferred_pcm)) {
             memcpy(deferred_pcm,pcm,(size_t)bytes); deferred_bytes=bytes;
             deferred_flags=flags; deferred_offset=offset;
+            deferred_log_id=log_id;
+            if(!pending) __atomic_store_n(&deferred_wuw_only,1,__ATOMIC_RELEASE);
         }
         pthread_mutex_unlock(&deferred_lock);
-        syslog(LOG_WARNING,"lx06-native: deferred wuw flags=%u bytes=%d",flags,bytes);
+        syslog(LOG_WARNING,"lx06-native: deferred wuw flags=%u bytes=%d pending=%d",flags,bytes,pending);
         errno=saved; return;
     }
     stock_epoch_advance();
@@ -821,10 +844,44 @@ static void native_poll_registered(void) {
         uint32_t log_id = official_log_current();
         wuw(flags,wake_pcm,bytes,offset,NULL);
         official_log_pcm(log_id,wake_pcm,bytes);
+        __atomic_store_n(&deferred_wuw_only,0,__ATOMIC_RELEASE);
         __atomic_store_n(&official_pending,0,__ATOMIC_RELEASE);
         __atomic_store_n(&stream_allowed,1,__ATOMIC_RELEASE);
         syslog(LOG_WARNING,"lx06-native: official handoff complete wuw_bytes=%d",bytes);
         stock_lease_release();
+        return;
+    }
+    if(__atomic_load_n(&deferred_wuw_only,__ATOMIC_ACQUIRE)) {
+        if(!wuw || !official_enabled()) {
+            if(pthread_mutex_trylock(&deferred_lock)==0) {
+                deferred_bytes=0;
+                deferred_log_id=0;
+                __atomic_store_n(&deferred_wuw_only,0,__ATOMIC_RELEASE);
+                pthread_mutex_unlock(&deferred_lock);
+            }
+            return;
+        }
+        if(stock_lease_take()) {
+            if(pthread_mutex_trylock(&deferred_lock)!=0) { stock_lease_release(); return; }
+            int bytes=deferred_bytes;
+            unsigned flags=deferred_flags, offset=deferred_offset;
+            uint32_t log_id=deferred_log_id;
+            if(bytes>0 && bytes<=(int)sizeof(wake_pcm)) memcpy(wake_pcm,deferred_pcm,(size_t)bytes);
+            else bytes=0;
+            deferred_bytes=0;
+            deferred_log_id=0;
+            __atomic_store_n(&deferred_wuw_only,0,__ATOMIC_RELEASE);
+            pthread_mutex_unlock(&deferred_lock);
+            if(bytes>0) {
+                stock_epoch_advance();
+                __atomic_store_n(&stream_source,1,__ATOMIC_RELEASE);
+                wuw(flags,wake_pcm,bytes,offset,NULL);
+                official_log_pcm(log_id,wake_pcm,bytes);
+                __atomic_store_n(&stream_allowed,1,__ATOMIC_RELEASE);
+                syslog(LOG_WARNING,"lx06-native: replayed deferred wuw bytes=%d",bytes);
+            }
+            stock_lease_release();
+        }
         return;
     }
     if(local_request==NATIVE_NONE) return;

@@ -1,0 +1,23 @@
+{
+  "model": "LX06",
+  "version": "V20261208.1-rc105",
+  "kernel_size": "6291456",
+  "kernel_sha256": "46b3fdb5791ec80072f490172e0581d4f4363a1b4719d6fdbcdadac190de34d4",
+  "rootfs_size": "39559168",
+  "rootfs_sha256": "ef10b6b4c80765bebe96463cbc45d4e2e0613f6f72b195e8da60b2a5729cf49f",
+  "payload_sha256": "f626c2133449351a8a318e93cf0f5659aa6fff3a57265180ca72e5c2a53b07fb",
+  "data_schema": "1",
+  "sha256": "ea542913fa41d5b7fc688442f43d6b31d3978434bf5a59022bf000ac549d3ac8",
+  "base_version": "V20261208.1-rc104",
+  "image_files_checked": 2245,
+  "modified_files": [
+    "dev",
+    "dev/console",
+    "lx06-firmware-version",
+    "usr/lib/lx06/native-audio.sha256",
+    "usr/lib/lx06/wake-report.sh",
+    "usr/lib/lx06/wake-stack.json",
+    "usr/lib/lx06/web/index.html"
+  ],
+  "fix": "remove-oww-train-button-restrict-false-wake-to-xiaozhi-and-guanjia"
+}
