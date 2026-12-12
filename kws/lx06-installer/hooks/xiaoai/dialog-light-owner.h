@@ -255,12 +255,21 @@ static void light_close(struct light_owner *light,int lock) {
         else if(pid<0 && errno==ECHILD) light->worker=0;
         else {light_tick(light,lock,tick_ms());usleep(10000);}
     }
-    /* All remaining descendants are killed LED helpers; reap them before a
-     * new owner is allowed to show its wake light. */
+    /* Reap any killed LED helpers or subreaper-reparented ephemeral workers
+     * (e.g. chrome-fetch keepalive) cleanly with a strict bounded deadline so
+     * session-run NEVER blocks for 25s holding the session/music-duck lock. */
+    long long reap_start=tick_ms();
+    int sent_term=0, sent_kill=0;
     for(;;) {
-        pid_t pid=waitpid(-1,NULL,0);
-        if(pid>0 || (pid<0 && errno==EINTR)) continue;
-        break;
+        pid_t pid=waitpid(-1,NULL,WNOHANG);
+        if(pid>0) continue;
+        if(pid<0 && errno==EINTR) continue;
+        if(pid<0 && errno==ECHILD) break;
+        long long elapsed=tick_ms()-reap_start;
+        if(!sent_term) { (void)resource_issuer_signal_children(SIGTERM); sent_term=1; }
+        else if(!sent_kill && elapsed>=200) { (void)resource_issuer_signal_children(SIGKILL); sent_kill=1; }
+        if(elapsed>=500) break;
+        usleep(10000);
     }
     close(light->fd);light->fd=-1;
     if(light->lease_fd>=0) close(light->lease_fd);

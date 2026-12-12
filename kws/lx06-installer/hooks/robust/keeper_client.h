@@ -20,11 +20,15 @@
 #define LK_SOCKET "/var/run/lx06-keeper.sock"
 #endif
 #define LK_MAGIC 0x4c4b3031U
-#define LK_MAX_JOBS 8
+/* 12 total concurrent jobs: up to 10 user scripts + 2 reserved slots for
+ * short-lived ext-<md5> config/extension actions so resident scripts can
+ * never starve the Web88 configuration panel with EUSERS. */
+#define LK_MAX_JOBS 12
+#define LK_MAX_USER_JOBS 10
+#define LK_LEGACY_SLOTS 8
 /* Start includes durable admission and a bounded pre-exec handshake. */
 #define LK_START_RPC_MS 1600
-/* Persistent application identities are separate from concurrent jobs.
- * Keep the 8-job wire reply ABI stable for installed clients. */
+/* Persistent application identities are separate from concurrent jobs. */
 #define LK_MAX_SLOTS 32
 #define LK_UID_BASE 61000
 #define LK_NAME_LEN 65

@@ -46,7 +46,7 @@ static const unsigned char *attribute(const void *blob,const char *key,unsigned 
     const unsigned char *b=blob;
     uint32_t raw;memcpy(&raw,b,4);
     size_t total=ntohl(raw)&0xffffff;
-    if(total<4 || total>65536) return 0;
+    if(total<4 || total>1048576) return 0;
     for(size_t pos=4;pos+6<=total;) {
         memcpy(&raw,b+pos,4);raw=ntohl(raw);
         size_t len=raw&0xffffff;
@@ -85,6 +85,11 @@ static int stock_speech(const void *blob) {
     char type_text[4];
     return field(blob,"type",type_text,sizeof(type_text))&&!strcmp(type_text,"1");
 }
+static int stock_remote_media(const void *blob,const char *url) {
+    char media[32];
+    return field(blob,"media",media,sizeof(media)) && !strcmp(media,"mibrain") &&
+        (!strncmp(url,"https://",8) || !strncmp(url,"http://",7));
+}
 int ubus_invoke_fd(void *ctx,uint32_t obj,const char *method,void *msg,
                    void *cb,void *priv,int timeout,int fd) {
     static invoke_fn original;
@@ -95,13 +100,20 @@ int ubus_invoke_fd(void *ctx,uint32_t obj,const char *method,void *msg,
         struct or_query q={.magic=OR_MAGIC,.action=OR_MUSIC};
         if(field(msg,"dialog_id",q.dialog,sizeof(q.dialog))) {
             int route=or_call(&q);
-            if(route==1||route==OR_MUSIC_RESELECT_UNAVAILABLE)return 0;
+            if(route==1||route==OR_CANCELED_MEDIA||route==OR_MUSIC_RESELECT_UNAVAILABLE||
+               (route<0&&canceled(q.dialog)))return 0;
+        } else {
+            q.action=OR_MEDIA_WITHOUT_DIALOG;
+            if(or_call(&q)==1)return 0;
         }
     }
     if(method && !strcmp(method,"player_play_operation")) {
         struct or_query q={.magic=OR_MAGIC,.action=OR_MUSIC_CONTROL};
         if(field(msg,"dialog_id",q.dialog,sizeof(q.dialog)) &&
-           field(msg,"action",q.url,sizeof(q.url)) && or_call(&q)==1)return 0;
+           field(msg,"action",q.url,sizeof(q.url))) {
+            int blocked=or_call(&q);
+            if(blocked==1 || (blocked<0 && canceled(q.dialog)))return 0;
+        }
     }
     if(method && !strcmp(method,"player_play_url")) {
         struct or_query q={.magic=OR_MAGIC,.action=OR_PLAY};
@@ -110,6 +122,10 @@ int ubus_invoke_fd(void *ctx,uint32_t obj,const char *method,void *msg,
         int is_speech=stock_speech(msg);
         int fifo=url_present && strstr(q.url,"/tmp/tts/");
         int combined_fifo=fifo&&is_speech&&q.dialog[0]&&strlen(q.url)<sizeof(q.url)-96;
+        if(!q.dialog[0] && url_present && !fifo && !is_speech && stock_remote_media(msg,q.url)) {
+            struct or_query media={.magic=OR_MAGIC,.action=OR_MEDIA_WITHOUT_DIALOG};
+            if(or_call(&media)==1)return 0;
+        }
         if(fifo&&!combined_fifo) {
             int blocked=or_call(&q);
             syslog(LOG_INFO,"lx06-official-gate: submit dialog=%s blocked=%d",q.dialog,blocked);
@@ -122,7 +138,13 @@ int ubus_invoke_fd(void *ctx,uint32_t obj,const char *method,void *msg,
             if(combined_fifo)strcpy(speech.url+96,q.url);
             int blocked=or_call(&speech);
             if(combined_fifo)syslog(LOG_INFO,"lx06-official-gate: submit dialog=%s blocked=%d",q.dialog,blocked);
-            if(blocked>0 || (blocked<0 && combined_fifo && canceled(q.dialog)))return 0;
+            if(blocked>0 || (blocked<0 && canceled(q.dialog)))return 0;
+        } else if(q.dialog[0] && url_present && !fifo) {
+            /* Stock stories can arrive as ordinary URL playback. The router
+             * needs only the dialogue ID for this ownership check. */
+            q.url[0]=0;
+            int blocked=or_call(&q);
+            if(blocked==1 || (blocked<0 && canceled(q.dialog)))return 0;
         }
     }
     return invoke(ctx,obj,method,msg,cb,priv,timeout,fd);

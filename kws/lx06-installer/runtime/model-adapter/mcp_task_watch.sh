@@ -1,4 +1,6 @@
 #!/bin/sh
+# LX06-LOG-NAME: 任务
+# LX06-SCRIPT-VERSION: V20261212-rc123
 # 小爱通道指令=运行后台测试
 # LX06-SETTINGS: official_command
 # LX06-RUN: root
@@ -27,14 +29,32 @@ case "${1:-}:${2:-}" in
             tr ',' '\n' | grep -Fxq -- "$2" || exit 0
         # The router's one-shot action exits now. Keeper supervises the independent worker.
         if ! "$keeper" start "$worker" --root --timeout 680 -- "$settings" run "$0" /bin/sh "$0" --worker; then
-            printf '%s\n' '[mcp-task] 后台任务正在运行，或暂时无法启动。'
+            printf '%s [警告] 后台任务正在运行，或暂时无法启动。\n' "$(date '+%Y-%m-%d %H:%M:%S')"
         fi
         exit 0;;
     --worker:) ;;
-    *) printf '%s\n' '[mcp-task] 请在扩展中配置 MCP，再使用小爱通道词。'; exit 0;;
+    *) printf '%s [信息] 请在扩展中配置 MCP 参数后，再使用小爱通道词。\n' "$(date '+%Y-%m-%d %H:%M:%S')"; exit 0;;
 esac
 
-log() { printf '[mcp-task] %s\n' "$1"; }
+log() {
+    local _ts _line _lf=/tmp/lx06-keeper-logs/mcp_task_watch.sh.log _sz
+    _ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || :)
+    case "$1" in
+        '['*) _line="$_ts $1";;
+        *) _line="$_ts [信息] $1";;
+    esac
+    if ( umask 077; mkdir -p /tmp/lx06-keeper-logs 2>/dev/null || :
+         if [ -f "$_lf" ] && [ ! -L "$_lf" ]; then
+             _sz=$(wc -c <"$_lf" 2>/dev/null || echo 0)
+             case "$_sz" in ''|*[!0-9]*) _sz=0;; esac
+             [ "$_sz" -le 60000 ] || mv -f "$_lf" "$_lf.1" 2>/dev/null || :
+         fi
+         [ ! -L "$_lf" ] && printf '%s\n' "$_line" >>"$_lf" ) 2>/dev/null; then
+        :
+    else
+        printf '%s\n' "$_line"
+    fi
+}
 say_result() {
     # Let user speech and active assistant playback finish first. Do not stop either.
     for wait_step in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
@@ -53,12 +73,12 @@ say_result() {
         ) || break
         answer=$(ubus -t 6 call mibrain text_to_speech "$say_request" 2>/dev/null) || break
         [ "$(jsonfilter -s "$answer" -e '@.code' 2>/dev/null)" = 0 ] || break
-        log '已提交小爱播报。'
+        log '[成功] 已提交小爱语音播报。'
         return 0
     done
-    log '小爱播报未提交。'
+    log '[警告] 小爱播报未提交（设备正忙）。'
 }
-failed() { log "$1"; say_result '后台任务未完成，请查看脚本日志。'; exit 0; }
+failed() { log "[错误] $1"; say_result '后台任务未完成，请查看脚本日志。'; exit 0; }
 
 endpoint=${LX06_MCP_ENDPOINT:-}
 tool=${LX06_MCP_TOOL:-}
@@ -116,11 +136,12 @@ set -- -H "MCP-Protocol-Version: $protocol"
 [ -z "$session_id" ] || set -- "$@" -H "Mcp-Session-Id: $session_id"
 rpc 8 '{"jsonrpc":"2.0","method":"notifications/initialized"}' "$@" || failed 'MCP 初始化失败。'
 request=$(printf '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"%s","arguments":%s}}' "$tool" "$args")
-log '已发起 MCP 调用，等待独立回执。'
+log "[信息] 已发起 MCP 调用（工具：$tool），等待返回…"
 rpc "$wait_seconds" "$request" "$@" && read_rpc 2 || failed 'MCP 调用失败或等待超时。'
 [ "$(jsonfilter -i "$tmp/rpc" -e '@.result.isError' 2>/dev/null)" != true ] || failed 'MCP 工具报告失败。'
 result=$(jsonfilter -i "$tmp/rpc" -e '@.result.content[@.type="text"].text' 2>/dev/null) || failed 'MCP 没有返回可播报内容。'
 [ -n "$result" ] || failed 'MCP 没有返回可播报内容。'
+log "[回复] $result"
 if [ "$(printf '%s' "$result" | wc -c)" -gt 540 ]; then
     say_result '后台任务已完成，返回内容较长，请到任务服务查看结果。'
 else

@@ -1,10 +1,15 @@
 {
-  "version": "V20261208.1-rc105",
+  "version": "V20261212-rc123",
   "files": {
     ".gitattributes": {
-      "sha256": "fc992fccd319a7d6f48f8167faeee39500479302d3fa332df257d434c3585eb0",
-      "bytes": 543,
-      "purpose": "本版公开源码、验证或下载说明"
+      "sha256": "26ceccf7df660bf1abbf31c1d1dac27d0e20ca0b11a8f866d4b2a9c7ccffd634",
+      "bytes": 773,
+      "purpose": "仓库说明与源码管理配置"
+    },
+    ".gitignore": {
+      "sha256": "b832f6e974a8424714f482075075bf48882acbe49f44ae59ec79e4aeaaa92268",
+      "bytes": 41,
+      "purpose": "仓库说明与源码管理配置"
     },
     "NOTICE.md": {
       "sha256": "1dbc7f9232c21b5aa0a0b8a4945f07d5cbb90a0da72b000bfa5da3dcda35f42d",
@@ -12,9 +17,9 @@
       "purpose": "公开版本说明、构建方法与源码索引"
     },
     "README.md": {
-      "sha256": "38e2d3d7eb559f4c22ad80e90879d8496bb781c10b6cf43d4db7387efabcfda7",
-      "bytes": 2312,
-      "purpose": "rc84 release documentation"
+      "sha256": "7761a092b325426165177a3b73f9903c0a541440ddc1affe1ba01cc59bf78764",
+      "bytes": 3732,
+      "purpose": "仓库说明与源码管理配置"
     },
     "docs/AI_HANDOFF.md": {
       "sha256": "b7259d26bb6fe11e703dcb6336fd9a2f8d3e7a225914a9e52b056e664a244561",
@@ -91,6 +96,16 @@
       "bytes": 398,
       "purpose": "rc84 release documentation"
     },
+    "downloads/V20261208.1-rc105/README.md": {
+      "sha256": "c9af40f4b0925e76d96d705780728467361cbce2a4b5deea86297b0d69741605",
+      "bytes": 5270,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "downloads/V20261208.1-rc105/SHA256SUMS.txt": {
+      "sha256": "94e51bae63d1a4e01f7652ae99426e3fa68a62d2eb01aa9a8e19cc70926a850d",
+      "bytes": 402,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
     "kws/lx06-installer/DATA说明.md": {
       "sha256": "4db88996b5b86de2f28e91d98b4a7e77b0a4e993cc80ebe6a2c2c184b398b967",
       "bytes": 7850,
@@ -102,14 +117,19 @@
       "purpose": "公开版本说明、构建方法与源码索引"
     },
     "kws/lx06-installer/app.go": {
-      "sha256": "172de8effd1d3bc7c12d8088e4608615145859b142396d17c1185b9f583b407a",
-      "bytes": 21211,
-      "purpose": "Windows 刷机程序、固件包读取或驱动管理"
+      "sha256": "e2eea9a0950f9dce72411b373bd4fb537bb3698df97f5cd2dbb7982089943a0b",
+      "bytes": 21343,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/assets/icon/lx06-app.ico": {
       "sha256": "c64f5d3b3c8b7d7dd404adf174a8dc2128a66a696a8c09497351fcd7ab94a2ae",
       "bytes": 49226,
       "purpose": "Windows 图标与资源"
+    },
+    "kws/lx06-installer/binding_windows_test.go": {
+      "sha256": "f0885709997724b25191a98ca0332eb277eb355f967591d4dc1a4ca72a5a7f31",
+      "bytes": 1789,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/build/lx06webd-arm": {
       "sha256": "e391c15530c55e652dce3d1f37ea92a96411bf07b7b05e8ac50246f7d2a635de",
@@ -130,6 +150,66 @@
       "sha256": "b9c29a47a6a22f9fd39cdf36ff54bbc306bbcfbbb5c33deed38689fa8869ea04",
       "bytes": 108,
       "purpose": "Windows 刷机程序、固件包读取或驱动管理"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/icon.py": {
+      "sha256": "e3445648cb9e0afe7f5f60ba9c2d5aef1b978e2c85c3dfebc326620b9c8a016d",
+      "bytes": 939,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/main_windows.go": {
+      "sha256": "ea415fe959984d26aa0781b859e520903e50824fd26636a346b43c9758699ed7",
+      "bytes": 26069,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/speaker.ico": {
+      "sha256": "53b5bd8da4093b2551afff4a34bbdc47c27b9ffb0db0c129e7e2a1de4e3e5cd4",
+      "bytes": 57559,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/speaker.manifest": {
+      "sha256": "2c12a60cb297a1cec6ec9dea1bdc973c959f3155b700b32a6945ab3ba0355574",
+      "bytes": 673,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/speaker.png": {
+      "sha256": "0c416bc47702930bf3d7c3af017e3e6b9710f29ac8bc7a817b94746385fd3293",
+      "bytes": 20533,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/speaker.rc": {
+      "sha256": "21eeb9fd6c6dbd4567cde9eeb4d277d022848572bd3ef203f9c3552e2453191b",
+      "bytes": 490,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/speaker_windows_amd64.syso": {
+      "sha256": "4901e50c89809eff52cd585779c73a2835610c79c148df6ad4f5a18814e4cae3",
+      "bytes": 59684,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/sync.go": {
+      "sha256": "68915fedc88d65e68085952580bb4c895e4dd57a5523c049b5badec4d3d251ee",
+      "bytes": 9823,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/sync_test.go": {
+      "sha256": "82c7f883055381f424dc8b3a91641c7632328cbc11d8cb723369a0c115a0f800",
+      "bytes": 6648,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/cmd/douyin-login-rc115-ui/theme_windows.go": {
+      "sha256": "1b7733cdbc6caf0d6c121f4d36ccbf088ad1d08bf5aa2bf5f4cff09e1035d4b9",
+      "bytes": 5408,
+      "purpose": "小爱-抖音登录工具的源码、资源和测试"
+    },
+    "kws/lx06-installer/devices.go": {
+      "sha256": "69ed6904e9f4ae5cb8112ca13e10208107cf2011d311689219072b57e4968ba9",
+      "bytes": 9486,
+      "purpose": "一键刷机及设备管理"
+    },
+    "kws/lx06-installer/devices_test.go": {
+      "sha256": "b0a10336a6f541c0adbdcc44045f89c2d2a40ed7c420bfb245787c93afad2203",
+      "bytes": 2390,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/docs/dialog-light-api.md": {
       "sha256": "ff374485d37f9a7f00606aa369e3cb6135039eece451e134b2f168524a37b834",
@@ -187,9 +267,9 @@
       "purpose": "Windows 提权辅助程序"
     },
     "kws/lx06-installer/flash.go": {
-      "sha256": "0ef9c4918b09a178cb5a01fbd47fdf544ed4f518c2effab2d98711bd15caa7da",
-      "bytes": 25099,
-      "purpose": "Windows 刷机程序、固件包读取或驱动管理"
+      "sha256": "54c53709d8784e7b644e3d309623b22076de31eb2072903a7166a6d7891d940a",
+      "bytes": 25766,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/flash_bake.go": {
       "sha256": "2eef9d8cbf01e460cf85dff3059a7973d8e494148dbc77ff106b013e4e6bfbef",
@@ -262,9 +342,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/init-launch.sh": {
-      "sha256": "ed01f1b59f2a506bcb22f22a8c65a53aa4550b77fab7c50f2f1855e65394a7ea",
-      "bytes": 6307,
-      "purpose": "reviewed production archive"
+      "sha256": "2f1aea344548d6e1ddc971c25b9ca4daf065447b7fd410b967f50d3eaaf6dea4",
+      "bytes": 6394,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/init-legacy-v10.sh": {
       "sha256": "3ae3c55156fd52f206df12324f313142b613b0414ff7abc0f03da88f1ac7ef7d",
@@ -302,9 +382,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/init.sh": {
-      "sha256": "1c4e9570580300ebb5a0db595ea1d7c87aad7161e18def7f1dc465c96be84f4e",
-      "bytes": 2981,
-      "purpose": "设备启动、SSH、ABI 兼容及系统钩子"
+      "sha256": "bd7837af2f5da59a0ff2ae4f6cfafbbc7622f087df7737768ebf9d65620c0fb9",
+      "bytes": 3469,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/log-seed.sh": {
       "sha256": "cba8420e1cdf4fd034dca8a820e68c36fd78a7b99afcaf8605f6702aaa4d40f1",
@@ -332,9 +412,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/robust/keeper.c": {
-      "sha256": "db9d901c6d8f1448ec09fedaadd81c2e0013c949d9bdf9093a83cc5f30d5f855",
-      "bytes": 87710,
-      "purpose": "reviewed production archive"
+      "sha256": "c9728894f0187bdc4346b9a51445fcb02c958935483fb157ca6d91769af56981",
+      "bytes": 101449,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/robust/keeper_args.h": {
       "sha256": "206418bfeacc4c4fd97c42e3270eaf6e1fadb5d13ef5c565e92a3d33534ff453",
@@ -342,9 +422,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/robust/keeper_client.h": {
-      "sha256": "6c82c8996f1bff628b88cc3ddbd9a8a1a7a2ef800651aaeb37e81b83308012ee",
-      "bytes": 6087,
-      "purpose": "reviewed production archive"
+      "sha256": "b4686fd3ada414a9c3688b52e2ccddec84badc3fdc2b91488a4e5ee60eb0ff81",
+      "bytes": 6289,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/robust/lx06-keeper.init": {
       "sha256": "cc1d9a9098c7217e491dc719d53de3d8c5c8f0806e4c126720ca5be5e148dc67",
@@ -3822,9 +3902,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword-paired.inc": {
-      "sha256": "961b1a5d96a2b4de607fa4d967ceb008af97f7b764abd19ba3d90fdec9f1224c",
-      "bytes": 27127,
-      "purpose": "reviewed production archive"
+      "sha256": "39a14f82c33aa2fdb4c0e8a556ee66dd7594b6b8a7b5159abeaf11f5f7b018c3",
+      "bytes": 29124,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword-two-word.h": {
       "sha256": "b1533a17fe2d689cb1d857e4110faac38d0e15f4abd59c2403d2cbee6579d1ea",
@@ -3852,9 +3932,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/nihao-hard-weights.inc": {
-      "sha256": "202e8468e3868a226ac81a67b47b54ee3a3c38d5a62dbb3db923e98c2ae48fc6",
-      "bytes": 17392,
-      "purpose": "reviewed production archive"
+      "sha256": "06ee69c44f9d167cf4c4f8f1ae2caa4feaa09428a53bdb66476aeee516d0e189",
+      "bytes": 17415,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/nihao-long-weights.inc": {
       "sha256": "31f32550acf4c19ad56347cb9fc5c79662effe5cc028169a43f5df7c011fa36f",
@@ -3872,9 +3952,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/nihao-verifier-weights.inc": {
-      "sha256": "b42285d63b8cff96c4520f32f6b469908ec35ef6632b0667facf1861737a6edc",
-      "bytes": 11639,
-      "purpose": "reviewed production archive"
+      "sha256": "27594c4ace23cc856953ec4a248205d99472f954ab63914fa22ea0167c725270",
+      "bytes": 11661,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/nihao-weights.inc": {
       "sha256": "84c31d78b813efbd158c33a287a87d5f75f3e292bba5e727656c5f20918045fc",
@@ -3887,14 +3967,14 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/openwakeword.c": {
-      "sha256": "fbb0129f38a43a279a20a348ca7f5b2415f8436008c3e0dc630ca844e8e6c9e9",
-      "bytes": 30313,
-      "purpose": "reviewed production archive"
+      "sha256": "c7147218fde2db546e84dfeec4b6fbd2509adcb5e22e267f6e3e358beacd43d9",
+      "bytes": 30661,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/openwakeword.h": {
-      "sha256": "6282f648a7767e0e50263b932336e940f18a9aec374673142e6428444d1d720f",
-      "bytes": 5623,
-      "purpose": "reviewed production archive"
+      "sha256": "d4607b2d32ae4b72270f669da7e5dfe27bf947286568c921a74837f0a769c410",
+      "bytes": 5825,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/pack-additional.py": {
       "sha256": "f2e3798d36585ccee0306676624df72f7b5a0db1f8ca3b3733c75d72f507b4a3",
@@ -3922,9 +4002,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/rc68/guanjia-contrast-weights.inc": {
-      "sha256": "11d88d9a4188752c88d45f1e71c1a142d7abecce2eee482b34e130a9f39b50b9",
-      "bytes": 11635,
-      "purpose": "reviewed production archive"
+      "sha256": "e8830b2048c6be394e4b289d797830783ebe3a0da1abc1a71b61fd66c1dc9087",
+      "bytes": 11642,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/rc68/guanjia-prefix-weights.inc": {
       "sha256": "849a631f1cdbb3dab9341b778adf2aca54f71ccb86194ba29a29e90e1a876d51",
@@ -3932,19 +4012,19 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/rc68/joint-phrase-weights.inc": {
-      "sha256": "22c7c1dad3bf2adf4c48c51b8b398033e6b62d2ca4afb7bba1e2911e8b292cb8",
-      "bytes": 111509,
-      "purpose": "reviewed production archive"
+      "sha256": "c17453752b2848f81e1fa7a6d1794810d044aa858d73499a4efd8cc94c6294f1",
+      "bytes": 265187,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/rc68/nihao-prefix-temporal-weights.inc": {
-      "sha256": "ee5cfe6f48817436fccd9122565fda17764cd9f7aeaf56b2dbcf08967600eddf",
-      "bytes": 4454,
-      "purpose": "reviewed production archive"
+      "sha256": "63089ff04daa59689208265445908ef763a70007b1c8ebe33cafde72bd759b4e",
+      "bytes": 4430,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/rc68/paired-suffix-weights.inc": {
-      "sha256": "a32499e9844561c539d94cc40d60ff183dfc2294ddc1c7e1c91275b553a89ea4",
-      "bytes": 6140,
-      "purpose": "reviewed production archive"
+      "sha256": "b10e325bba9a3dfb2b88646313c52738ca10af4b06b60171abb9479da6eeeda2",
+      "bytes": 5949,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/wakeword/openwakeword/rc68/xiaozhi-contrast-weights.inc": {
       "sha256": "600178f47238a1a5a5579ce7750bd9cddb4f47df38cce5abd42f9381ef639b0f",
@@ -4001,10 +4081,20 @@
       "bytes": 7865,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/hooks/wakeword/wake-report.sh": {
+      "sha256": "71a7bfdb0bc40f3e8f3fef1ad1e8e5e5292c9a3711ff4938da9b534bedb64ab7",
+      "bytes": 1335,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
     "kws/lx06-installer/hooks/wakeword/wake-speech-evidence.h": {
       "sha256": "370e7e1d13423980ab1936ae22a1a726ed3335c35f812ed1bd733272285d10fb",
       "bytes": 4370,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/hooks/wakeword/wake-training.sh": {
+      "sha256": "7a858b2162e994502ff1944f3f6e5432ae18040773ecb99c468a21e9a2b6cb2d",
+      "bytes": 1759,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
     },
     "kws/lx06-installer/hooks/wakeword/wake_cloud_asr.c": {
       "sha256": "a2b0418cab69e54a4549d87777efcafaec6825142e654af7f4b99b697c150294",
@@ -4152,9 +4242,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/app-extension-api.h": {
-      "sha256": "d4e468e128f75948745f0a3f7bf332f2321a126bf3e468a9e4f028dc3ac81c91",
-      "bytes": 29975,
-      "purpose": "reviewed production archive"
+      "sha256": "7fc872b0f6ebefab23bb3b33435fa927147ba3822bbbdbcd2072bb65cd54f36c",
+      "bytes": 32874,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/app-extension-model.h": {
       "sha256": "ebbacd48e68cdaab14405655635fd5b7394fc086eeeb710c8b113235dbccb5a4",
@@ -4172,9 +4262,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/app-extension-runner.h": {
-      "sha256": "1c99cbc847648c903c5aea549e14bfb75220921b01ccb8e3da28e7c418aa5a32",
-      "bytes": 9990,
-      "purpose": "reviewed production archive"
+      "sha256": "92283bb885fbcab1d80afc220cb6d1a84ab11ea661399811dfbfc85034dc040a",
+      "bytes": 10162,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/app-extension-startup.h": {
       "sha256": "2d54692f7ecc3987b4ef2fa00d7fab460aa649c6cf8a8837adf759e9ed88b9b9",
@@ -4182,9 +4272,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/app-extension.h": {
-      "sha256": "c0946dc1198d231a3a950d06bd676c137d3d242ad7836f8c1218dde4acd10888",
-      "bytes": 66600,
-      "purpose": "reviewed production archive"
+      "sha256": "15d20a64e240cf98e6534ecdef1f94c7a39bf405b3139b909735e4aeee1507e4",
+      "bytes": 66836,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/app-log-declaration.h": {
       "sha256": "268ac3e266752441232e4890e922bc1f91da14e27a469af40a773033ae0c09b2",
@@ -4192,9 +4282,14 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/app-log-feed.h": {
-      "sha256": "df9161d28fa6ff34baaf8378e8ba22beb29ff672915d8967c57a63a4d7f20f8a",
-      "bytes": 3369,
-      "purpose": "reviewed production archive"
+      "sha256": "a24d55583daf09a5cb76b6337ae9ab9e5be574fffbe5932c3c4ad7d729785f30",
+      "bytes": 3545,
+      "purpose": "Web88 页面和管理服务"
+    },
+    "kws/lx06-installer/hooks/webd/app-log-name.h": {
+      "sha256": "7830cc5ad70926a511a050c98d84331e2e2e0d00b60934d66529d192ff5568bc",
+      "bytes": 2252,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/app-schedule-compact-directory.h": {
       "sha256": "80027083a4f8805f2e163b679c8957e2aba81db2fa3f4a3605c69bad23df8df3",
@@ -4242,14 +4337,14 @@
       "purpose": "Web88 HTTP API、页面、脚本与配置管理"
     },
     "kws/lx06-installer/hooks/webd/index.html": {
-      "sha256": "205db080b62bd1776e51cbc350e3aba9bc93c946641f5a417d2322f3c2295443",
-      "bytes": 269670,
-      "purpose": "rc84 build input"
+      "sha256": "8dc35763f414747d840bdffb67c75313c2412d5aa375d21b2a4a90d7b90b2769",
+      "bytes": 353611,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/local-wake-epoch.inc": {
-      "sha256": "b39a18b990492c7580319129ac5841d0d1414bbc6a38d34e1084237967ff2c19",
-      "bytes": 8775,
-      "purpose": "reviewed production archive"
+      "sha256": "95ef9edd00b450296943834e14cb9b28ad54d40de15b08ebe61b5f7c4c2f6572",
+      "bytes": 8915,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/native-settings/bridge-view.c": {
       "sha256": "ff52dad7fb18fe4f21e5fa3bff02ea7330fc00865aa628abbc8d47c0ef05af5e",
@@ -4512,9 +4607,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/openwakeword-ui.inc": {
-      "sha256": "833a5c408ae4d0c0c69ed7d002a4d5c1a04e3e0470b8aa14aeef06f0f3ade7b1",
-      "bytes": 8022,
-      "purpose": "reviewed production archive"
+      "sha256": "5e18e83bc9bd5efe4915088350f338a53770873c2353d803dfe6fffe1b92c725",
+      "bytes": 8490,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/shim225.c": {
       "sha256": "2b3b1b2039e83f500c2d2d0b874efefb00cf487a043859ba00d2e69dbf3e0dbe",
@@ -4547,9 +4642,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/test_online_upgrade_ui.cjs": {
-      "sha256": "a5f028d6ec29fdb1bee7d6b028e5ba9a38dc11d5626efc855a76ff071d68cb0d",
-      "bytes": 23802,
-      "purpose": "reviewed production archive"
+      "sha256": "d88469636a6f73c0ccddd495a592668938c5f81f20ff2a586562f5a39653e913",
+      "bytes": 28410,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/test_wake_api_readonly.cjs": {
       "sha256": "719606dcece85bc6d97d1fe17eb7ebbec4488150eea7ebb97ad4f837d7ec11bd",
@@ -4616,6 +4711,16 @@
       "bytes": 2976,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/hooks/webd/wake-report-api.inc": {
+      "sha256": "727cb65f272b30704265827ef7d86a2788964dd87631683f59c5e34b39e3501f",
+      "bytes": 3866,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/hooks/webd/wake-training-api.inc": {
+      "sha256": "be583d0f50f9db7e49f84bc201f31b40b9647dede1ac68e3d2dbaa9232cad19c",
+      "bytes": 5573,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
     "kws/lx06-installer/hooks/webd/wake_collection_api.h": {
       "sha256": "14d74f2c172620afd81c75d6a9906c12758629f7a6fa3278324e6d867078a669",
       "bytes": 6695,
@@ -4632,9 +4737,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/webd/webd.c": {
-      "sha256": "1edf20c4ecb48abe0dc2146cf8c9f534e11699b74010ba19e29c403622ecff18",
-      "bytes": 357313,
-      "purpose": "reviewed production archive"
+      "sha256": "4ffb1d4a254c8664dc8f6a0aaade9138c85e94c98ccc7c10747391b6307b8368",
+      "bytes": 368995,
+      "purpose": "Web88 页面和管理服务"
     },
     "kws/lx06-installer/hooks/webd/webd_standalone.c": {
       "sha256": "c373b75899c048fb352012dc496f81a3814ff056bcaae2f87b56a0f7ad27e1be",
@@ -4662,9 +4767,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/dialog-light-owner.h": {
-      "sha256": "10ec0fd7630be4ea10b1aea1108463cb3c41ce13dde48f11a9020b6d18431cd5",
-      "bytes": 11640,
-      "purpose": "reviewed production archive"
+      "sha256": "c2f32ea2792fb681d2aee257c3ea7321d2c1599442c142185fac7400ec75b2c6",
+      "bytes": 12165,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/dialog-light.c": {
       "sha256": "fcb18aafa9d8c3c7a19027d2591ab5710a9a4bf2ae484edf22e82db4c48adc0f",
@@ -4747,9 +4852,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/official-play-gate.c": {
-      "sha256": "2e64ddad6658da46c4cf4a057afe10cb8feaf24960b03d59eded3b8ffc59332b",
-      "bytes": 5919,
-      "purpose": "reviewed production archive"
+      "sha256": "31f9601850e4c2a31da9b2c282eb357d0ce3798ed6df5c066fa1565a8b06bf2f",
+      "bytes": 6988,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/official-player-identity.c": {
       "sha256": "e4b370ad08ed53cd67e265470e3f28162d19ac57717fad6daa78878a6171e32d",
@@ -4777,14 +4882,14 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/official-router-protocol.h": {
-      "sha256": "b8ede0ff6058d1e09b835a710e9bc933a6cc3ae28efe27d799c47d52cd95ae78",
-      "bytes": 2875,
-      "purpose": "reviewed production archive"
+      "sha256": "d3c7f6bb325763c02502fe2bd0b6caf72d327c51f6eebfda7be406d9eb261d97",
+      "bytes": 3023,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/official-router.c": {
-      "sha256": "658a1582f9d71f80c391773879e0515f85eb4157fe1621dbd39a2890c4877f67",
-      "bytes": 54170,
-      "purpose": "reviewed production archive"
+      "sha256": "529fa11015cf734785a0eb2647feac5796566b2dbd99ca5670fa6048f6d00a0b",
+      "bytes": 89523,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/paired-reader.inc": {
       "sha256": "d21fe5a0098b416f066a61f5faab420168803e4840931fd917bed2717c886d7e",
@@ -4887,9 +4992,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/session-resource-proof-issuer.inc": {
-      "sha256": "f70e2cd7abf97411e4be00f6fc503c2bd8a2d73f070eea0de7b59fa69578b3cf",
-      "bytes": 8324,
-      "purpose": "reviewed production archive"
+      "sha256": "047a1cb00e914b72bcd9b9f87c0505774513f18cabe4b89c88ce8e7ddbfed995",
+      "bytes": 9879,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/session-resource-proof.c": {
       "sha256": "c484c4d13ad6f99084224a3441843d313aef19dfe46472aa1fb50e0887ed8b5a",
@@ -4902,9 +5007,14 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/session-run.c": {
-      "sha256": "4bc5893dcfa0334896844717db378fcd622625de7927e9ed741e8dd37753abb4",
+      "sha256": "edf69a39dac8b94702119e88b9aa3e7c2f364c127999374e9c684b4e9653f9ce",
       "bytes": 13910,
-      "purpose": "reviewed production archive"
+      "purpose": "设备启动与系统集成"
+    },
+    "kws/lx06-installer/hooks/xiaoai/show_led": {
+      "sha256": "67d7722134ad90299cf6f64a07795ecd1748cccf2bce60586098b09f1442a6b9",
+      "bytes": 2574,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/start.sh": {
       "sha256": "69ae8544a96a7f022f990e49bf9b2fa419a0242d754671a467c4956dc4957203",
@@ -5007,9 +5117,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/test_official_router.py": {
-      "sha256": "4c45ce587d25dbb939d4f320ce31f6f89a797dde0e29244b3a489003e5640b89",
-      "bytes": 10156,
-      "purpose": "reviewed production archive"
+      "sha256": "b6894382bb31a1f3053b7ffe98467c38c911672b822165aee8aa60c467eaca6d",
+      "bytes": 10545,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/test_processed_mic.py": {
       "sha256": "fc1c95656f51ea90bccd608c3f45b97c56ad18772a49581562213df472dd967e",
@@ -5047,9 +5157,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/wake-log.h": {
-      "sha256": "d69ca885a49d78d228241ebce680301e24e16ac017d31824b252cfb0fc53318c",
+      "sha256": "2ea68cfb7aabe03e09d3a140077bffd2a27db1eaa6d35f2b7d640ca16104771b",
       "bytes": 8847,
-      "purpose": "reviewed production archive"
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/wake-oem-ns-stream.c": {
       "sha256": "1020535cbbeb346c23bfcc3d362de6590d97c26a6abd0066a0290e1c08d681c0",
@@ -5077,9 +5187,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/hooks/xiaoai/wakeup.sh": {
-      "sha256": "be07adfaab653f2b7017aee9d6e8b87ec73a655423c9edfe57a07bc3a0419439",
-      "bytes": 29504,
-      "purpose": "reviewed production archive"
+      "sha256": "99536c6d4914eec124a5530b003c795d7f756b578010f016ef949a6bb07703f9",
+      "bytes": 30019,
+      "purpose": "设备启动与系统集成"
     },
     "kws/lx06-installer/hooks/xiaoai/xaudio-tap-mipns.c": {
       "sha256": "9e2c6e4860a42310f5a1da1358d92a837b1c50282c5473d85a704cca137f24ca",
@@ -5165,6 +5275,16 @@
       "sha256": "a6a2a093898440cf3a806aea32b9b504002d866b68cc5d6bfa5f400d11363494",
       "bytes": 3161,
       "purpose": "Windows 刷机程序、固件包读取或驱动管理"
+    },
+    "kws/lx06-installer/official_windows_test.go": {
+      "sha256": "802b6d09fb3178d761a3ae51bb51a6ce662a441534ee476e2a233907816884e2",
+      "bytes": 2663,
+      "purpose": "一键刷机及设备管理"
+    },
+    "kws/lx06-installer/panel_windows_test.go": {
+      "sha256": "0b8d55b60d72901cae7ac8cfc8821990a2a283eb8545557150e68ca5fac63469",
+      "bytes": 1275,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/patches/01-ssh.patch": {
       "sha256": "916200aba8161ee262e12981988bcd1b6f4f8d63ac5f398a8ba67860b652ba52",
@@ -5277,9 +5397,9 @@
       "purpose": "released music component dependency"
     },
     "kws/lx06-installer/runtime/common/music-channel-rules.h": {
-      "sha256": "197d533e315943f9449454833e81096ea2448bbd62217e77cd682babe1d6fe39",
-      "bytes": 14410,
-      "purpose": "released music component dependency"
+      "sha256": "128923d9d7f48d0179d647b8d5c00362b3107130e5d35607b072684e8b312d4b",
+      "bytes": 15986,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/common/music-command.h": {
       "sha256": "4f5d94bdcfd07d3b8cad568cf122a8e7031fa3654ed62b81313b1405b2d6af46",
@@ -5292,9 +5412,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/common/music-feedback.h": {
-      "sha256": "e94f8a3e3f393c57466dd2ac50a2600d175facd2f3ea34b1afddb16784fed4e4",
-      "bytes": 1651,
-      "purpose": "reviewed production archive"
+      "sha256": "1faf43a7c61aa0970855b091a21b88a815465b62ca0ff948c9f6b6d7218a965d",
+      "bytes": 1679,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/common/script-exec-source-v1.h": {
       "sha256": "76c8fbbd7a9c78490366516b1102ca1fe296c556e70e0905ffb5c3660e1026c3",
@@ -5422,19 +5542,19 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/dialogue-core/account.c": {
-      "sha256": "a550e2d3998eb0b7c3b6f648dd578739276d24f00432ff131ec4f668b672543b",
-      "bytes": 27545,
-      "purpose": "reviewed production archive"
+      "sha256": "b2b177af86f662b34c8d39c2a6f936caa218e6cddec37d55fce1b85abffb9c9a",
+      "bytes": 33443,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/dialogue-core/account.h": {
-      "sha256": "a09b6125347a432256294d9456d5b44b8097968a79a0a5379b8ef96eee18f33a",
-      "bytes": 5242,
-      "purpose": "reviewed production archive"
+      "sha256": "74c35cdcb1f8a6d8f31fef74f185127a6e7894b1ca85b2d2890c31c61d8f4801",
+      "bytes": 5345,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/dialogue-core/account_fixture.c": {
-      "sha256": "a3e6e8bd2d0d6030bb50a2e1ce0b1598006f2974b54538e9d6ce306df0bf92c7",
-      "bytes": 3216,
-      "purpose": "reviewed production archive"
+      "sha256": "385d5a6d5c3e385ed10a6a314124afbac1a9fb63aa52656db83a7c74c8041f2a",
+      "bytes": 6185,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/dialogue-core/adapters/PHONE.md": {
       "sha256": "dc5fcba74337e4ed2f0f6f5ebf42fe2cbbccbd85fea49dcfcac66c01bc1eb487",
@@ -6052,9 +6172,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/dialogue-core/build.py": {
-      "sha256": "1786e97041cc6db57b850c4bbf131c2063595c57c151155851fb285485583a45",
-      "bytes": 13767,
-      "purpose": "reviewed production archive (portable paths)"
+      "sha256": "d9ba8c23fb4ed0dcae373b8afc1130d352d07ee8ab4d3916e146a8c0372832d6",
+      "bytes": 13915,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/dialogue-core/build_account_arm.py": {
       "sha256": "c50d21bca40fd97982ba8a6e3ec3dbfc281042bb5b8b99cd40ecd7cc40eedc84",
@@ -6172,9 +6292,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/dialogue-core/main.c": {
-      "sha256": "ecd7bb9c227887ea8749d4489cc9a7796af3feca4ad5d81e07d608d62f02dc0b",
-      "bytes": 50635,
-      "purpose": "reviewed production archive"
+      "sha256": "2cab37ec436ff7a5181e20473b956089240f2a2383a7dddb8704a72e47b41f01",
+      "bytes": 57655,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/dialogue-core/media.c": {
       "sha256": "cbe17f4e515c05e5e73539d48190971b94523b2377b0b9da42329935a5937af4",
@@ -6237,9 +6357,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/dialogue-core/test_account.py": {
-      "sha256": "da6716c205a671f7397de6408ad2319395d3f78dbfa5fbe9686f69b54c0a63a7",
-      "bytes": 20473,
-      "purpose": "reviewed production archive"
+      "sha256": "9c4ea0333cfdf1e3b2e03dfba72caa9165a97568827760b3ce6f7973e84ccea1",
+      "bytes": 21179,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/dialogue-core/test_tts.py": {
       "sha256": "40a8cf8d961a715c9e0bf8390a9342e31b8a9a4a16a2b3def3a989e0766cea31",
@@ -6977,9 +7097,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/doubao/build.sh": {
-      "sha256": "036f58cf870e630a1a896ca305cf88b021847fd2764539250108be60dd360639",
-      "bytes": 1844,
-      "purpose": "reviewed production archive (portable paths)"
+      "sha256": "adb1ea636de5430d425905b0aa7e5c1fd71611fb3521726b7a55b4afb9813251",
+      "bytes": 1864,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/doubao/build/doubao-client": {
       "sha256": "64012e8061098c4403680dd97669fb432eb51a1407e89b084d6403fa4313928f",
@@ -7062,9 +7182,9 @@
       "purpose": "released music component dependency"
     },
     "kws/lx06-installer/runtime/doubao/src/main.c": {
-      "sha256": "15711fa195cd6540a8e7a47d1ae294943dc8a74c68b6758d0b949365eaff0dd4",
-      "bytes": 44782,
-      "purpose": "companion script component source"
+      "sha256": "1f56428ae6f7e41e260893d1d3ddafcee6dcf51dd961efe89942b10f87bbeb3d",
+      "bytes": 64296,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/doubao/src/ogg_audio.c": {
       "sha256": "61c3248d523a6c714474bb9efbf764b7799c315c90de64b1f325d734d5bbbac2",
@@ -7096,15 +7216,25 @@
       "bytes": 825,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/runtime/doubao/src/web_tool.c": {
+      "sha256": "80695179977bf788384896014ff5778017f565b8c23283435f022f57c2cecc37",
+      "bytes": 99679,
+      "purpose": "设备运行时组件"
+    },
+    "kws/lx06-installer/runtime/doubao/src/web_tool.h": {
+      "sha256": "b8acec09677c6a59abd2284d0ddcbf069bac6648c90c179978805c1ef2aaa2e3",
+      "bytes": 1648,
+      "purpose": "设备运行时组件"
+    },
     "kws/lx06-installer/runtime/doubao/src/ws.c": {
-      "sha256": "e892e60e2a3f1b23045a1b91b618dccb52dbe94b840d10f66a6deab208124171",
-      "bytes": 17173,
-      "purpose": "companion script component source"
+      "sha256": "15c7072f322b5b14f90d56290b71103504d18f6e1de6dad9d8b4bf8e9dcc13e4",
+      "bytes": 17649,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/doubao/src/ws.h": {
-      "sha256": "a982411da8358ed096d486bde7719f1b3b7d0ee0241ee8f1e4e1619c553e47f0",
-      "bytes": 928,
-      "purpose": "reviewed production archive"
+      "sha256": "918660c09708fbcf9e71c5d1c51c98ee9db70b17179b3745731dd9f33b6ae119",
+      "bytes": 997,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/doubao/src/ws_frame.c": {
       "sha256": "175b7adde42d150ee40841ffb01847ea85ff86f8049d7f661040180f3f313c6c",
@@ -7152,9 +7282,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/doubao/tests/test_runtime.py": {
-      "sha256": "55d2464998cda14bf92e4232f5923a8e37bb3642b32a36ce8ff1c2177b442520",
-      "bytes": 46892,
-      "purpose": "reviewed production archive"
+      "sha256": "84ecf6f0c8a828a06e0e2b8765a524f7a8ffe23c03fe6f8ebdd17295cceab336",
+      "bytes": 50697,
+      "purpose": "设备运行时组件"
     },
     "kws/lx06-installer/runtime/doubao/tests/test_setup_check.py": {
       "sha256": "9adbfcf094e472c5f13ebc72f3a3d6fe3d86f0b26c511230aa05ddb42df14afa",
@@ -7171,15 +7301,20 @@
       "bytes": 17712,
       "purpose": "companion script component source"
     },
+    "kws/lx06-installer/runtime/model-adapter/account-mcp.sh": {
+      "sha256": "0ac6280371c35719806afcfccb6cd34951046b34e89a222847f947960a5c28cd",
+      "bytes": 19470,
+      "purpose": "助手接入和 MCP 服务"
+    },
     "kws/lx06-installer/runtime/model-adapter/account-structured.sh": {
       "sha256": "15351a73f8b171656e835083f56014c95c40124ca4101ed4323ec7fadaec33b5",
       "bytes": 3774,
       "purpose": "companion script component source"
     },
     "kws/lx06-installer/runtime/model-adapter/account-voice.sh": {
-      "sha256": "b0dc73ef88294c4f82a25ec37339b3ab37483859ce8b8e012ea625c9315d53be",
-      "bytes": 12559,
-      "purpose": "reviewed production archive"
+      "sha256": "ba6264026cd5d86fa843e1f258dafd89d7553cd63445fd7f5f0eba18bb4644f2",
+      "bytes": 13856,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/account-wait.c": {
       "sha256": "3fe48f8561a1980436d3067134431f64d09387f59dd603394632b51bc672bc82",
@@ -7195,6 +7330,11 @@
       "sha256": "f0010f55e93b52f2f8fe13fc398cfeb7de24a90729f91308ca64ab0bbafcca4c",
       "bytes": 1479,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/runtime/model-adapter/apply_account_mcps.py": {
+      "sha256": "da79c01b7a7380c96417834bec55762549bbf5725802d4db12bd756844558254",
+      "bytes": 7318,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/auth-seal.c": {
       "sha256": "dbf4edf2dec339edc07738b57196121677e171817c2ac4944694493788dd6cca",
@@ -7212,9 +7352,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/model-adapter/build.sh": {
-      "sha256": "971dc1fcb3b3a26b4cb12edd552cca011d0620a92d3a70aafc0c262c3c63e0de",
-      "bytes": 2589,
-      "purpose": "reviewed production archive (portable paths)"
+      "sha256": "ad5427085f6e5953200c1be1e47e86b74098ac344568ff2114a7bd6a30760e02",
+      "bytes": 2562,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/build_accounts.py": {
       "sha256": "155f4c6bf30078f71ae2575e5bd23832785298fe6bcd8c43f794fc6be710e036",
@@ -7226,10 +7366,30 @@
       "bytes": 9660,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/runtime/model-adapter/build_network_search_mcp.py": {
+      "sha256": "59c25c8c8758cabf51e0a2c1622a74d42611636e16dc83f43f3b19c8bc63738e",
+      "bytes": 4681,
+      "purpose": "助手接入和 MCP 服务"
+    },
     "kws/lx06-installer/runtime/model-adapter/build_phone.py": {
       "sha256": "c99cfd792dfa19c198bddb4987c1d0c24ec09e7a22cdc2608d03a47615077f66",
       "bytes": 1275,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/runtime/model-adapter/build_super_xiaoai.py": {
+      "sha256": "a708a95d4ea3a658f1270c8a4035b8735e8a7152a71d7541d641029e930db496",
+      "bytes": 22434,
+      "purpose": "助手接入和 MCP 服务"
+    },
+    "kws/lx06-installer/runtime/model-adapter/build_time_mcp.py": {
+      "sha256": "420118cad328147f015fa1f9fb021373e6bd5ab20e91563439ddb874d9f579a6",
+      "bytes": 64242,
+      "purpose": "助手接入和 MCP 服务"
+    },
+    "kws/lx06-installer/runtime/model-adapter/build_web_mcps.py": {
+      "sha256": "e79332ab4592ba8127972310ad2d9de64749fbd5d88073c3a02b4d6268477b0e",
+      "bytes": 19967,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/chatgpt-account.sh": {
       "sha256": "1273cbebebda68c219cfc4f5b35b40846dc9e2020e9fd409b6f15066b3569f9b",
@@ -7252,9 +7412,9 @@
       "purpose": "companion script component source"
     },
     "kws/lx06-installer/runtime/model-adapter/deepseek-voice.sh": {
-      "sha256": "b6594be98d7f43b5f5c6e970bc96b800539faff9225d3bb4f1606b5bd67fa653",
-      "bytes": 11293,
-      "purpose": "companion script component source"
+      "sha256": "d4b3098d5d3824924109d792eeda0f2cedae2c8012479d9cbb5e4fabd0a0f979",
+      "bytes": 11341,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/dialogue-end-default.sh": {
       "sha256": "293db429fba5ae3dd7f3fc27a4e0d4342160a6a65117d7ea87c02cecf294ca8f",
@@ -7267,9 +7427,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/model-adapter/doubao-setup-ui.sh": {
-      "sha256": "aa88cf073a0a8f5ad6fc11ec3b30be70e1ffbd8bf144a04e688fd2dcf46e013f",
-      "bytes": 3919,
-      "purpose": "reviewed production archive"
+      "sha256": "4b8eb9406e3ee2744d78be9a15d42ecd0d4d84df7a2c2d008a2202030306a41f",
+      "bytes": 4142,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/extension_flow.py": {
       "sha256": "d477fccc7898e74d6b3341546d2b36255884275618a30303a9a81d530b1ef5bb",
@@ -7286,15 +7446,30 @@
       "bytes": 6277,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/runtime/model-adapter/kids_story_mcp.sh": {
+      "sha256": "25eeefb2916616d979934e12199198b2b79811f615743414c0cdf225751c7fb0",
+      "bytes": 576688,
+      "purpose": "助手接入和 MCP 服务"
+    },
+    "kws/lx06-installer/runtime/model-adapter/mcp-web-tool.c": {
+      "sha256": "bc23065aa189bab2a9d356ef1cbfd0364f814212018aac71cd8854d007100666",
+      "bytes": 7390,
+      "purpose": "助手接入和 MCP 服务"
+    },
+    "kws/lx06-installer/runtime/model-adapter/mcp_channel_words.py": {
+      "sha256": "e8f601e40fb8941517c8e8434c93567b371f9b72e9d57d0918e3d91345f1792e",
+      "bytes": 6515,
+      "purpose": "助手接入和 MCP 服务"
+    },
     "kws/lx06-installer/runtime/model-adapter/mcp_task_watch.sh": {
-      "sha256": "c286c92d4c9b3d102979a1adb72dd29b2a7ea21f780b134b13634ff435c5fd25",
-      "bytes": 7300,
-      "purpose": "reviewed production archive"
+      "sha256": "03dcfcd11ad1a149097777d84cffe775dc9073163a3c202dcf8bb6ed47e258ce",
+      "bytes": 8169,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/mijia_mcp.sh": {
-      "sha256": "a4cd640297a4d527921fbc92e9e14cc8b045c3e93d216e924180249dd3a7b5b2",
-      "bytes": 64585,
-      "purpose": "reviewed production archive"
+      "sha256": "88082cb28f67291f5c26ca17e6ed598a77e11b232a740a7a668cb5f0be44521b",
+      "bytes": 66017,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/model-asr.c": {
       "sha256": "d7a4ab82e8420dcae22bb9b07a8d45dce8c1e73fd91ecdc138b67d115efceb16",
@@ -7341,15 +7516,20 @@
       "bytes": 33205,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/runtime/model-adapter/network-search-mcp.sh.tpl": {
+      "sha256": "b4f4a421024603528a8ef38145a98af4d6499add45e75c0df2d5967d101a1442",
+      "bytes": 11681,
+      "purpose": "助手接入和 MCP 服务"
+    },
     "kws/lx06-installer/runtime/model-adapter/online_music_mcp.sh": {
-      "sha256": "87f773cce4200e274d970de54f2692fa0a4983d637e82691112429a6709bc75a",
-      "bytes": 277954,
-      "purpose": "unpacked rc253 shell source"
+      "sha256": "35dee94f278dad42e5550485d2a0cc16d287cbdd761669130ceb5adf4f4532c4",
+      "bytes": 535417,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/open-door.sh": {
-      "sha256": "e0155d43d22f8d2c13640f8c345cd2a1fba6e38d9e1ddf64fb4d37fcee5284fb",
-      "bytes": 10139,
-      "purpose": "reviewed production archive"
+      "sha256": "af30561a65b1ce8a1f14332aa48469c98e51732a83a8e17d41621e852fd9e2dc",
+      "bytes": 12290,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/phone-sender-v1.md": {
       "sha256": "3c3142087ec6a568f66576e34d0af0e44caadbad1b5d4c0c7d5965be03fa25e0",
@@ -7362,14 +7542,24 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/model-adapter/script-settings.c": {
-      "sha256": "6986dfc8897860c09d6cf8a0b096c75e1cfedb3d07afae650596df29d68572f9",
-      "bytes": 20763,
-      "purpose": "reviewed production archive"
+      "sha256": "d604ed4e640fc7a87ffcd786306284d78721367a3ce8c7257342d692d891746e",
+      "bytes": 20858,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/structured-provider-template.py": {
       "sha256": "51ab90cd10be7dccc787ffcb1938aee039e3f883c08ea9010cd78ea60c141a8c",
       "bytes": 2350,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/runtime/model-adapter/super-xiaoai-helper.c": {
+      "sha256": "d885e3d901540cd250522fa0eae39d968d04d7d0e1125c7f22a86d6fc2a95f5d",
+      "bytes": 52860,
+      "purpose": "助手接入和 MCP 服务"
+    },
+    "kws/lx06-installer/runtime/model-adapter/super-xiaoai-login.sh": {
+      "sha256": "8e7401bc9dccd137ab5c65524178a9a06a11aafef4cc9bf7dabb297d0c08cb92",
+      "bytes": 56333,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/test_account_http.py": {
       "sha256": "62419cfe5d9f76c46a170091ecefd72d5a3188a109131dd36ae59156c0a0c16e",
@@ -7465,6 +7655,11 @@
       "sha256": "bbad55af075abefe4d45ffef12ec7b246781e4ea514c070127e12691ae2c0d38",
       "bytes": 32903,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/runtime/model-adapter/test_network_search_mcp.py": {
+      "sha256": "be0160d8d1d5a7daaf5243026cefb8782a5b8fa4028d74d95b32f06703f1a1f3",
+      "bytes": 2397,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/test_resident_event_cleanup.sh": {
       "sha256": "46a3db634eb8d3ac907e56d0f2cfeaf7fe48c87fc731a4c293d805f85f928f72",
@@ -7582,9 +7777,9 @@
       "purpose": "released music PCM dependency"
     },
     "kws/lx06-installer/runtime/model-adapter/voice_settings.py": {
-      "sha256": "2814a9df505524235b8a18cc9fb1b801be06739cd8bf03abc93fb75afb45aaf2",
-      "bytes": 18410,
-      "purpose": "reviewed production archive"
+      "sha256": "a829656c134b6d5ec2b3f2cf40a43215a1c5e9ffda1e6d4e4cc6e7ddbdcd93f5",
+      "bytes": 18624,
+      "purpose": "助手接入和 MCP 服务"
     },
     "kws/lx06-installer/runtime/model-adapter/xiaozhi-binding-ui.sh": {
       "sha256": "7456860be313212ee018e2cdc3f8d4198b00c0aea2f8e73a7d9f6fe255fff326",
@@ -7607,9 +7802,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-audio-metadata.inc": {
-      "sha256": "a1909f35984ab737fbcef07b6c5fab7d1a41f992c50af65cd46689679c8dfae2",
-      "bytes": 7098,
-      "purpose": "released music catalogue source"
+      "sha256": "d8a1cac128ab8e391bebd5f6d0f32373aca10741f0ce6ef791b408f1e8bf495f",
+      "bytes": 7099,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-flac.inc": {
       "sha256": "5a9c0a7550f656fb3437721d9931b374cb8bcbd0221fc5a77a42f662d3757776",
@@ -7617,19 +7812,19 @@
       "purpose": "released music PCM source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-fmp4.inc": {
-      "sha256": "38761a49045ca2a9c5da082adb3796cdf6fa483abdc0a994ac9a5f04f1d29b24",
-      "bytes": 10385,
-      "purpose": "released music PCM source"
+      "sha256": "d98795da6f52b3828166419abe3411f100611b98a1b565d735ede738204c53aa",
+      "bytes": 10985,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-mp3.inc": {
-      "sha256": "644fdd22ac32ca79a8c5bd9f11d7f1fe8e2671dfb71ccfc5a313e3c2365a7fa6",
-      "bytes": 1845,
-      "purpose": "released music PCM source"
+      "sha256": "e587ec957911c71f9d09bd323a0555f0c4c6705154b75c4bfae2edceef5eebbf",
+      "bytes": 2165,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-pcm-lane.inc": {
-      "sha256": "6a8e32de63af98bae8ce19eeb1a92e9e6409e1a3fdd7c1d7784421b923406d9e",
-      "bytes": 11373,
-      "purpose": "released music PCM source"
+      "sha256": "ca0b79b289bdc2a06cb99082ffcb0de6f2da3d10b5a9dccaabce5bb70077e560",
+      "bytes": 11490,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bili-title-number.h": {
       "sha256": "a35040d1611f37fdaf99f5f33415aef813f801947f8cc35ef938481d9711b3ef",
@@ -7637,14 +7832,14 @@
       "purpose": "released music catalogue source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bilibili-catalog.c": {
-      "sha256": "27eadd4020c4a2ddebafa733ad9c8affe8b15994c366c2f446d16e57128f0236",
-      "bytes": 42972,
-      "purpose": "released music catalogue source"
+      "sha256": "74acc882c0eb05f5b8b7795e0ec3494ec87b44237074bb79dcc700f5d6d0dded",
+      "bytes": 78933,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/bilibili-pcm.c": {
-      "sha256": "8facb1917d2f671f27f29fc9528e4aa51784f0fa8e76cf0fd328a6da213de8d1",
-      "bytes": 40092,
-      "purpose": "released music PCM source"
+      "sha256": "5d472ae7feed52a26eb0d99787b40f8b1198fc9cdd1bcfac03b2bb22f3894fa5",
+      "bytes": 59771,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/music-asr-fast.inc": {
       "sha256": "067c37fd63cf978bc73d82e7726dfbb2e8ff8087756b49f9a559d0890f9ec15f",
@@ -7661,15 +7856,20 @@
       "bytes": 2597,
       "purpose": "released music catalogue source"
     },
+    "kws/lx06-installer/runtime/music-provider/bili-lite/music-asr-normalize.inc": {
+      "sha256": "3029d6f123cc5ca6feb55b3e6122642d22e253e3eb193ced49b99906643f74d8",
+      "bytes": 44617,
+      "purpose": "音乐搜索和播放组件"
+    },
     "kws/lx06-installer/runtime/music-provider/bili-lite/music-reference.inc": {
       "sha256": "2c62a6c8e2e3ba6e829f4f4d866e830f4009180113c83ad649e250547fe64882",
       "bytes": 2266,
       "purpose": "released music PCM source"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/music-ring.c": {
-      "sha256": "fda53c4d60dee8f3f2b353df36acd086e02a574968c10ecee70429679f2f6945",
-      "bytes": 6094,
-      "purpose": "reviewed production archive"
+      "sha256": "7d2d416c79b772091ba05032aad02a2e9748e7844323d8c7c5a47980efe7e7c5",
+      "bytes": 8426,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/bili-lite/music-search-http.inc": {
       "sha256": "6bf5db71d9839f32aa1240a2b45460b4c9d63bc1146c6c269f6252ca7136a541",
@@ -7695,6 +7895,21 @@
       "sha256": "0d6d215da0de96561bf592fcb4796db4c5cb2309654a8b373b8ca53c53e1e0e6",
       "bytes": 2400,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/runtime/music-provider/chrome-fetch/chrome-fetch.c": {
+      "sha256": "01a1f3ec480accc659106dab6971d75cf000f65866c1e73dca688387a80ac9e4",
+      "bytes": 54533,
+      "purpose": "音乐搜索和播放组件"
+    },
+    "kws/lx06-installer/runtime/music-provider/chrome-fetch/test_chrome_fetch.py": {
+      "sha256": "cb44fd0f61bd9fbfd362def5677aa5c7bb7dda3a029c8cbfc97e2554ed115e8d",
+      "bytes": 6845,
+      "purpose": "音乐搜索和播放组件"
+    },
+    "kws/lx06-installer/runtime/music-provider/douyin/douyin-helper.c": {
+      "sha256": "9a13a02de5c2a41b4f26e81f4e79f64c9964151d5073201b661c0cb18ec2960e",
+      "bytes": 76952,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/free_catalog.go": {
       "sha256": "fc6f29018d4329b226eef8f4209c1483a3da0572bbad50d8d87fd488f3ec20d1",
@@ -7772,9 +7987,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/runtime/music-provider/qr-lite/bilibili-qr.sh": {
-      "sha256": "2a0abd3b76e5c3addcceb78adcd72b8c96a8ebcd923b8d5d0a94cbfee73c07e7",
-      "bytes": 5114,
-      "purpose": "reviewed production archive"
+      "sha256": "6fe4f4a59f1a2a921ba210bcf84d6eca569b7aeb6c79a2d380aa5adcff376e4b",
+      "bytes": 5266,
+      "purpose": "音乐搜索和播放组件"
     },
     "kws/lx06-installer/runtime/music-provider/qr-lite/qr-png.c": {
       "sha256": "b3faeffbe9829765936cb70bb60b9190255b2cea7dab41d8c53e91d9d7bac0c6",
@@ -7795,6 +8010,136 @@
       "sha256": "4de75ac5e7df8a3a80bbfa4c4a295744cc73640668fcb95b4423bbe565ebc603",
       "bytes": 4684,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/runtime/music-provider/song-language.h": {
+      "sha256": "94d73fc8f6857ed3e4efdf91fb6b74b2ded5739733e30495a2ee4c2a8d642dca",
+      "bytes": 2311,
+      "purpose": "音乐搜索和播放组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/README.md": {
+      "sha256": "2492d6cb6148f574c9d67bcb6f5d13d5e7cb4121841fc7d39f65b93f24554426",
+      "bytes": 6947,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/assembly.json": {
+      "sha256": "6fcf4d53a41a23c744a613faab2603775a1bbbd7fae1f2400fbb60881d864964",
+      "bytes": 857,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/package-release.py": {
+      "sha256": "8a611cbc8e53fd0028ff575d102dd45e80c7aa541c72fdfbc81e84218887f318",
+      "bytes": 15778,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/activate.sh": {
+      "sha256": "36fec91c39b34d996862e6dd1dc12efdaa65d6f1231fd21f87ea878b0ca08196",
+      "bytes": 3762,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/go.mod": {
+      "sha256": "c68911ea5cc9dae97c68511924799b5c4fa6792de1d751bc352b12adc297f309",
+      "bytes": 158,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/go.sum": {
+      "sha256": "8e6324896418634d77bfc98767b5d645ea203a9fc34a0f12da8c5c0f1b7b296a",
+      "bytes": 467,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/main.go": {
+      "sha256": "19953f9d6fb7fe73b64fe2a44c01f087b5a6a6543124226c7c18ca06cdbf0c83",
+      "bytes": 16661,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/main_test.go": {
+      "sha256": "b84b851fc1170720f51a67002d73656545b68c65ddef164b5556588c5bced2d0",
+      "bytes": 4600,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/rc54-bridge-webd": {
+      "sha256": "c02685fb6d6346c4929eeb2d1887105d86fdb1547fa26953453c3b70b767bfaa",
+      "bytes": 395216,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rebuild-ota.py": {
+      "sha256": "2758c4d7c9fa6cd065aa1efde11570617335ca1a1a5715e21c9385dd707023cc",
+      "bytes": 5622,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/README.md": {
+      "sha256": "cecb584a0d8de7be76da83ded08b50e450fe49d2382865351d7c127f29478c38",
+      "bytes": 2566,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/SHA256SUMS.txt": {
+      "sha256": "9f1cd504af9c8845ee3e648f30ae2037ecbf0d153b64252e2000c316e6968e64",
+      "bytes": 987,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/assembly.json": {
+      "sha256": "3cd02845d43352a85ffe3f9d485583e30a147b318c9e9163b9922b8153f26c86",
+      "bytes": 1050,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/build_ota.py": {
+      "sha256": "1f947a930bcd9e261611bca33af29478098fd002658b8c7c31a8fc71bc962b0c",
+      "bytes": 9976,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/build_windows.ps1": {
+      "sha256": "f9b205576d3025fff926306cafa8f532d3f5798d801539b4ac613397e1ce8688",
+      "bytes": 1110,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/package_release.py": {
+      "sha256": "d3b59e0e3ab7d3ecd7652d54ac5a2520e79a67c0fc2a93490db6ca323f3e9268",
+      "bytes": 23069,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/verify.py": {
+      "sha256": "092edcea51139499d7d343495e924b58396ecfc41a5741acaa88c8e13b20f685",
+      "bytes": 3265,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/windows/activate.sh": {
+      "sha256": "36fec91c39b34d996862e6dd1dc12efdaa65d6f1231fd21f87ea878b0ca08196",
+      "bytes": 3762,
+      "purpose": "Windows 升级工具及兼容迁移组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/windows/go.mod": {
+      "sha256": "c68911ea5cc9dae97c68511924799b5c4fa6792de1d751bc352b12adc297f309",
+      "bytes": 158,
+      "purpose": "Windows 升级工具及兼容迁移组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/windows/go.sum": {
+      "sha256": "8e6324896418634d77bfc98767b5d645ea203a9fc34a0f12da8c5c0f1b7b296a",
+      "bytes": 467,
+      "purpose": "Windows 升级工具及兼容迁移组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/windows/main.go": {
+      "sha256": "f205b0bd2e26507b25cb50a6416658fa3cf1891c4fb83363d78fa1fd42230dbf",
+      "bytes": 17263,
+      "purpose": "Windows 升级工具及兼容迁移组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/windows/main_test.go": {
+      "sha256": "fcc47ff45f60bd8f53dcb21f80eec3d7ef41ac9264f0bb799945f6e715f5bd16",
+      "bytes": 4602,
+      "purpose": "Windows 升级工具及兼容迁移组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/windows/rc54-bridge-webd": {
+      "sha256": "c02685fb6d6346c4929eeb2d1887105d86fdb1547fa26953453c3b70b767bfaa",
+      "bytes": 395216,
+      "purpose": "Windows 升级工具及兼容迁移组件"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/使用说明.md": {
+      "sha256": "c99f57e2b9fdf7b400365cbb59425bd228d8225317f3a4475dcd030e20fafe08",
+      "bytes": 2373,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
+    },
+    "kws/lx06-installer/scripts/archived-release-recipes/rc123/打包校验.json": {
+      "sha256": "be982589e62e93dff1f68cb136acc45a7b9fddb3efb78c783c7f7a8fed6e0872",
+      "bytes": 5529,
+      "purpose": "rc123 构建流程、发布说明与产物校验"
     },
     "kws/lx06-installer/scripts/archived-release-recipes/rc84/README.md": {
       "sha256": "0a50bff10d8dec91aa9894b733d018a8dc88485787937d0ee8ae0ed9c9562be9",
@@ -7892,9 +8237,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/scripts/build_official_router.sh": {
-      "sha256": "ba41a218994f3fd24bfe166a439336a22c4d94186915cfa073c0e83ba9bd6bb8",
-      "bytes": 1354,
-      "purpose": "reviewed production archive"
+      "sha256": "865f5ec9e1ab8cf1a4e44e2df20758d5b7c0f8b69e4c5dfae5a93d4e56775b8c",
+      "bytes": 1496,
+      "purpose": "构建及维护脚本"
     },
     "kws/lx06-installer/scripts/build_ota_verify.sh": {
       "sha256": "b513c6369d5eb2fa0607ed03f5f50eb2c49e1bf19e773088f337e6a080df8404",
@@ -7902,9 +8247,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/scripts/build_processed_mic.sh": {
-      "sha256": "3782603d59ede184b1a947bbc937e9654e62027bdd8cadf4a3f4c572926b63b1",
-      "bytes": 1316,
-      "purpose": "reviewed production archive"
+      "sha256": "c87d052192cfab228cde24ab0fa5260b90623b683791d30be70f1b35a2ed941d",
+      "bytes": 1498,
+      "purpose": "构建及维护脚本"
     },
     "kws/lx06-installer/scripts/build_release.py": {
       "sha256": "ad749f02f2ca5cc4decbeadf5eb9d62c9d264eee3332ec53d02e357ccde014c3",
@@ -7917,9 +8262,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/scripts/build_ssh_base.sh": {
-      "sha256": "b8b9c861a9f341b975a412217228efe91859ca2e5be1f24104b15759b6efa3c6",
-      "bytes": 39503,
-      "purpose": "reviewed production archive (portable paths)"
+      "sha256": "04937954d32fd9648196b0cd1bd3d4eb2607c8bbfc67af2c10014f3309f51745",
+      "bytes": 39601,
+      "purpose": "构建及维护脚本"
     },
     "kws/lx06-installer/scripts/build_unified.sh": {
       "sha256": "196d773cfdeb50ce8757c6f8a1248968bfe0ad811c4430a58dd2c48933823772",
@@ -7952,9 +8297,9 @@
       "purpose": "Windows、固件、ARM 客户端构建及打包工具"
     },
     "kws/lx06-installer/scripts/build_xz_pause_update.py": {
-      "sha256": "67f01a75610e8420552c847e8b0d4b479b6d7c4278d787d7adeea76b54eac47e",
-      "bytes": 5166,
-      "purpose": "写入小智设置声明、同步会话上限并嵌入 ARM 客户端及校验值"
+      "sha256": "1dd390581e7eb94e90eca6c796f70dbea84ff18fa0140fd45a7509da9621befb",
+      "bytes": 5169,
+      "purpose": "构建及维护脚本"
     },
     "kws/lx06-installer/scripts/examples/user-scripts/V20261127.5-rc42/chatgpt_account.sh": {
       "sha256": "2b3b02664ea09bfe2defc9c7c441965b2f681527013f0f26590a65962ca84095",
@@ -8191,6 +8536,126 @@
       "bytes": 1735,
       "purpose": "exact distribution script package"
     },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/chatgpt_account.sh": {
+      "sha256": "231920e67a543ee1b64250271bfbf85d22d0e2c8a201e3f57102fa2d3e8d24ab",
+      "bytes": 52909,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/deepseek_account.sh": {
+      "sha256": "b3cbce03d6df451eff42a076d589a53d384ec53e58d091809833b3a024472576",
+      "bytes": 128677,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/doubao_watch.sh": {
+      "sha256": "bcb45057cb20f567b720aff95fb03d229d7be8161c2a5588b5bb5b6c5d3cbbe9",
+      "bytes": 156548,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/grok_account.sh": {
+      "sha256": "0f0695a5049c3d45848629bfc279982c6078e7647fb6f6e2c9cd9d6f00ab8b3d",
+      "bytes": 44297,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/mcp_task_watch.sh": {
+      "sha256": "b47ce3dca5b6ef371a77ee54750d9056b01b1d0c2043f366df7af12c5c436fe6",
+      "bytes": 7339,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/mijia_mcp.sh": {
+      "sha256": "61b6b61fa0ce99104bdf0d06203fdbd163cd0766f14d85102fcd596120ae5a38",
+      "bytes": 64624,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/online_music_mcp.sh": {
+      "sha256": "87f773cce4200e274d970de54f2692fa0a4983d637e82691112429a6709bc75a",
+      "bytes": 277954,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/open-door.sh": {
+      "sha256": "8ea747f208385c1655a5b529eded8b1ad4ba70d5b4c3f31aa43274f4ed33a4c6",
+      "bytes": 10178,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/xz_watch.sh": {
+      "sha256": "5b21b36e2a1719f89041ab21a1f553bbffa752aef6b52af386dcba441da75f0d",
+      "bytes": 530808,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/文件校验.json": {
+      "sha256": "5a9d2b7871adc3b315ee589206fffb9e966b8531388bce20e5e03534c0e30cbe",
+      "bytes": 1736,
+      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/chatgpt_account.sh": {
+      "sha256": "7dd7e3849f88c357a960f790e774a27746ba085da2fe717455de6b8d4966998c",
+      "bytes": 74703,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/deepseek_account.sh": {
+      "sha256": "07824b3e5bce31677d008dbdb244e4ff006ced19310e94b8845586189ca556ee",
+      "bytes": 157793,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/doubao_watch.sh": {
+      "sha256": "840ce29987c82c3d9143e23bcec4f97db6e2261a278dbdc69e942160605f4498",
+      "bytes": 308851,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/grok_account.sh": {
+      "sha256": "2d4d2b5cad0dda42c038f39c16f8f7889842f112411a0a5945c6a71d42893dee",
+      "bytes": 66112,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/kids_story_mcp.sh": {
+      "sha256": "25eeefb2916616d979934e12199198b2b79811f615743414c0cdf225751c7fb0",
+      "bytes": 576688,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/mcp_task_watch.sh": {
+      "sha256": "03dcfcd11ad1a149097777d84cffe775dc9073163a3c202dcf8bb6ed47e258ce",
+      "bytes": 8169,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/mijia_mcp.sh": {
+      "sha256": "88082cb28f67291f5c26ca17e6ed598a77e11b232a740a7a668cb5f0be44521b",
+      "bytes": 66017,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/news_mcp.sh": {
+      "sha256": "5c92d1e96e557ef1422bac2cd37b36ce3423eb5957c8b9f7ab952646f42308b5",
+      "bytes": 223377,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/online_music_mcp.sh": {
+      "sha256": "35dee94f278dad42e5550485d2a0cc16d287cbdd761669130ceb5adf4f4532c4",
+      "bytes": 535417,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/open-door.sh": {
+      "sha256": "af30561a65b1ce8a1f14332aa48469c98e51732a83a8e17d41621e852fd9e2dc",
+      "bytes": 12290,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/super_xiaoai_account.sh": {
+      "sha256": "99ef933f3bd4e2f25f0f2ac143826c73c83176c3901d9682318e5edeeacc4e43",
+      "bytes": 176119,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/xz_watch.sh": {
+      "sha256": "d46ac1fbb6a43ac80ae2a5d7e93bac81abe58c105f9d01592fb3b547459c59f1",
+      "bytes": 550137,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/使用说明.md": {
+      "sha256": "29f05e414a598bc15642fa5d32c40e11920e22b57679cda292532121808d4c58",
+      "bytes": 1110,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
+    "kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/文件校验.json": {
+      "sha256": "410ef4c023f0ec6dfc433460184e499070fede56e7e218292d81d7eed2f4601b",
+      "bytes": 2146,
+      "purpose": "Web88 配套脚本、使用说明及文件校验"
+    },
     "kws/lx06-installer/scripts/export_github.py": {
       "sha256": "c4d8e9974be947e25dd2d6241333d3c38496c3fb7c782cbcac51bcfc4e4a9749",
       "bytes": 44185,
@@ -8237,9 +8702,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/scripts/patch_boot_network.py": {
-      "sha256": "3f7b04331d546b9cbb0468c9ff8e1c54e560e491fd32422871b809e910febcad",
-      "bytes": 2001,
-      "purpose": "reviewed production archive"
+      "sha256": "859d9795ccc6a28e8d8d8cae309afe7f31e9fc835ce54336a18723dccb28fdb3",
+      "bytes": 3534,
+      "purpose": "构建及维护脚本"
     },
     "kws/lx06-installer/scripts/patch_stock_led.py": {
       "sha256": "1405e1e4adc03641bc504a2b33aaacb37db8911bf7f69b7392bcd0ef892cabc5",
@@ -8302,9 +8767,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/scripts/stage_passive_wake.py": {
-      "sha256": "a15269990079793eb22b9cae0501c4ce0fb7f11ed30aaddc31a741eea8f641c2",
-      "bytes": 6771,
-      "purpose": "本版公开源码、验证或下载说明"
+      "sha256": "013f5c83b1d8bf7b34abe84a2ef2fd9578d5652dec2c1312ac947f843413bc4e",
+      "bytes": 6485,
+      "purpose": "构建及维护脚本"
     },
     "kws/lx06-installer/scripts/test_official_forward_stock_abi.sh": {
       "sha256": "e8bc6d4b3cf20e59157e1faac403a030f68495b4983a129606d4d78daf009b1f",
@@ -8330,6 +8795,16 @@
       "sha256": "137737f6fe3778e12211a2dbfbd6ccb652abc83d47af30b629b607e20ae97678",
       "bytes": 2517,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/site_windows.go": {
+      "sha256": "6193f87d77c83303ff4b5f9a590a01dba8ded6d47c59ea6741b610e35c304b4f",
+      "bytes": 4286,
+      "purpose": "一键刷机及设备管理"
+    },
+    "kws/lx06-installer/speaker_session.go": {
+      "sha256": "a5775ab5a1fc70fb05c90f0ed5b98f98610113040a62c7dbe8a6df38d27765f9",
+      "bytes": 4990,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/ssh_client.go": {
       "sha256": "5c6315c870bf66e632cf853aa16a194f370cf77655032d12d06c3ccdb08f7158",
@@ -8362,9 +8837,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/tests/ota_http_harness.c": {
-      "sha256": "0fae8fa790e50891a868c79140d0d806d4154ee42a765ceee20fc06ade656e74",
-      "bytes": 21762,
-      "purpose": "reviewed production archive"
+      "sha256": "46968da2b156614b08332e5a6b666c9ab3eb6997f2a860d574dfca8469c0c0b9",
+      "bytes": 24113,
+      "purpose": "功能回归测试"
     },
     "kws/lx06-installer/tests/ota_socket_harness.c": {
       "sha256": "82ea6b92177763157fa688cf534534443c0024edc214df3993b37fefa4516c07",
@@ -8411,10 +8886,30 @@
       "bytes": 2234,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/tests/test_bilibili_catalog.py": {
+      "sha256": "de6b1da3e8e811ad3e7fa86b3b4144a91966ed7361375d55c87caaef73eb13d6",
+      "bytes": 27081,
+      "purpose": "功能回归测试"
+    },
+    "kws/lx06-installer/tests/test_bilibili_pcm_lane.py": {
+      "sha256": "21e9ab9d5b0ba475e7b20f0a01bc4b94fd9bf6b0c4180121045193def934d2a1",
+      "bytes": 7006,
+      "purpose": "功能回归测试"
+    },
+    "kws/lx06-installer/tests/test_bilibili_pcm_resume.py": {
+      "sha256": "645678eb753f3b7e20441a554850eb39bf8d034218f334fe85a29219a98613de",
+      "bytes": 12180,
+      "purpose": "功能回归测试"
+    },
     "kws/lx06-installer/tests/test_boot_network.py": {
-      "sha256": "37ef3a465f6608f87a021a0e72a45a05037534c7efaf8a84e8d1052bfc122f1b",
-      "bytes": 2211,
-      "purpose": "reviewed production archive"
+      "sha256": "0609c86caaf76e4a281c4eeab21625bb8198d267fca825cb0fba4ad3d11b25cc",
+      "bytes": 3333,
+      "purpose": "功能回归测试"
+    },
+    "kws/lx06-installer/tests/test_dialog_lights.py": {
+      "sha256": "e9dd0df0bbc4e93646c1c484e252e6ec578ff3ea611a714a5b9d7ad87968503c",
+      "bytes": 9683,
+      "purpose": "功能回归测试"
     },
     "kws/lx06-installer/tests/test_extension_mode_http.py": {
       "sha256": "fd1b0275df58c60682a88fbec167589578b60f83de6ed5d49ebbcebf3e090855",
@@ -8425,6 +8920,11 @@
       "sha256": "82d17aed466a5e46587b641c78aaae9983526f19283577e6667d52f5760619d9",
       "bytes": 3118,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/tests/test_keeper_integration.py": {
+      "sha256": "87329eb49ae1f3dbb736e7a034a31d3a00479261b69840b6c8db62f2e0bf4281",
+      "bytes": 16592,
+      "purpose": "功能回归测试"
     },
     "kws/lx06-installer/tests/test_keeper_root_peers.py": {
       "sha256": "e7413b3b98d7114a064bf66e6d9cf9a5d7ff259472d82dcca66941b1101c8f84",
@@ -8462,9 +8962,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/tests/test_official_music_handoff.py": {
-      "sha256": "6ee9e0a9966b54a07f631454a6bedf5775e58ce99f127aa029d376bc9feeb127",
-      "bytes": 19141,
-      "purpose": "reviewed production archive"
+      "sha256": "af398ec69ed5738560556c78f8acb0e9ad164478bc12de5808b3097f9cd6d8c9",
+      "bytes": 22301,
+      "purpose": "功能回归测试"
     },
     "kws/lx06-installer/tests/test_official_switch_safety.py": {
       "sha256": "183e9b9db9a0d93959fce196b63adbf1197a3c8e0f0c6c26290650b4c8521917",
@@ -8492,9 +8992,9 @@
       "purpose": "reviewed production archive"
     },
     "kws/lx06-installer/tests/test_online_upgrade_http.py": {
-      "sha256": "73d45899f19ac3d01688634cd80c53cd499ecd8f0982dde93554283756c03b13",
-      "bytes": 10695,
-      "purpose": "reviewed production archive"
+      "sha256": "68aac3e62aae89c6f52f5b136bd09591707340438e3619587c22edb4fb12c110",
+      "bytes": 11877,
+      "purpose": "功能回归测试"
     },
     "kws/lx06-installer/tests/test_online_upgrade_native.py": {
       "sha256": "90ba52ade13aedb00d19f217851884171f1f168f3412a350bdaa1e612558c7d8",
@@ -8941,6 +9441,11 @@
       "bytes": 666,
       "purpose": "reviewed production archive"
     },
+    "kws/lx06-installer/third_party/go-webview2/pkg/edge/cookie_manager.go": {
+      "sha256": "a06b0c7434be375d7e7c1daccbc4baf4f6328e4846c32a0cc628d61a90991e90",
+      "bytes": 7351,
+      "purpose": "第三方组件及集成代码"
+    },
     "kws/lx06-installer/third_party/go-webview2/pkg/edge/corewebview2.go": {
       "sha256": "0f016381bf95a9a0962b103ddbd831eb78b4518f2000b574958d7d8814dcb345",
       "bytes": 14045,
@@ -8950,6 +9455,11 @@
       "sha256": "d26674b4851a7365600a2d9c1db7846934d3c13f8b69020db6745751d72e01fe",
       "bytes": 6064,
       "purpose": "reviewed production archive"
+    },
+    "kws/lx06-installer/third_party/go-webview2/pkg/edge/panel_windows.go": {
+      "sha256": "fe1803c40872e91b33758be5219df1df765c50d6792fcc6dbbf2820b649fdd4a",
+      "bytes": 981,
+      "purpose": "第三方组件及集成代码"
     },
     "kws/lx06-installer/third_party/go-webview2/webview.go": {
       "sha256": "d3ed56a01e9287352e9921169d60dcdcd6c3b67fd8a28abe07cd6d1aeaf43f1c",
@@ -9042,19 +9552,19 @@
       "purpose": "Windows 刷机程序、固件包读取或驱动管理"
     },
     "kws/lx06-installer/web/index.html": {
-      "sha256": "a0abd06fef2b1abf26e0210a06b239255adbf0e34ad92a77a5186b43e52d27dc",
-      "bytes": 48611,
-      "purpose": "Windows 安装器界面及驱动错误和日志面板"
+      "sha256": "e0b73ac9ba78d287a603e9c2f7004ae3e71e02fe145ec5befc7054e84f2cc3b3",
+      "bytes": 61967,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/webview_stub.go": {
-      "sha256": "8b45ad370c02097c106998a58820b0ef76265971857df6f36737a0827a31cfd4",
-      "bytes": 162,
-      "purpose": "Windows 刷机程序、固件包读取或驱动管理"
+      "sha256": "f293515fef218e71aaef93de705c3c474746131a6ef4292983a72fbd5c748cc2",
+      "bytes": 368,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/webview_windows.go": {
-      "sha256": "9c20e9f67e407e4d5bd30e0c86040a4896495a523468544708e9300197676c28",
-      "bytes": 3765,
-      "purpose": "Windows 刷机程序、固件包读取或驱动管理"
+      "sha256": "87d97289991383359051834785358ee41b2cfbde12129468b1689319d6321444",
+      "bytes": 4699,
+      "purpose": "一键刷机及设备管理"
     },
     "kws/lx06-installer/人工验收.md": {
       "sha256": "a3fa56ca8825048b2295b54be9f3b6dadd64ebffa3e7b957c96c72ad9cd27cb3",
@@ -9107,9 +9617,9 @@
       "purpose": "released Xiaozhi client source"
     },
     "kws/scratch/xz-client-rewrite/src/greeting.c": {
-      "sha256": "d3a925b09cd75e83abe283a2ac4451341e74231bdcb2801a948feeb660f889e9",
-      "bytes": 26170,
-      "purpose": "released Xiaozhi client source"
+      "sha256": "225f58a6fd7c90a54b386290ed042aba71ba60e8ea9d939d55b8ef837b067fe6",
+      "bytes": 32664,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/src/greeting.h": {
       "sha256": "249092414838c0889f3310b630d82e76a2c321922599596c1453d729bec8fecf",
@@ -9117,14 +9627,14 @@
       "purpose": "released Xiaozhi client source"
     },
     "kws/scratch/xz-client-rewrite/src/home_mcp.c": {
-      "sha256": "4e1dcf7b0f96c512e093efde6ef8b25a6757de0804960428dc2f47a4adb5954d",
-      "bytes": 113308,
-      "purpose": "released Xiaozhi client source"
+      "sha256": "e5cbe64c22c88f1fc240bbf652d777d6a7122249e41879c6fae6f3a7321979cd",
+      "bytes": 147510,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/src/home_mcp.h": {
-      "sha256": "d14a9db96641ca0f44a57ca0dd29942607c9ed8366d78c8d0c30fed130f7ebf3",
-      "bytes": 3919,
-      "purpose": "released Xiaozhi client source"
+      "sha256": "755b1c34307748d30f93fff44bc78d004ecff81b6692fd44d88231987f118669",
+      "bytes": 5074,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/src/identity.c": {
       "sha256": "ec117e2afd3a210917d72195fd6b3345f055eac01b7ba7004f5a617549e5aac6",
@@ -9152,9 +9662,9 @@
       "purpose": "released Xiaozhi client source"
     },
     "kws/scratch/xz-client-rewrite/src/main.c": {
-      "sha256": "d3d6096917b42053390dca24aac4da436938a2d4cf48800724760a410232a474",
-      "bytes": 125977,
-      "purpose": "released Xiaozhi client source"
+      "sha256": "5dfa106886f2e1a39d51b83a00d9204ec7979df33a4182cdc341328f2889519a",
+      "bytes": 143593,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/src/music_channels.inc": {
       "sha256": "50fd37d2b694e92b1f0dda54870e9d6d55e6177254c5c90fed7d6b06686552a2",
@@ -9282,9 +9792,9 @@
       "purpose": "released Xiaozhi client source"
     },
     "kws/scratch/xz-client-rewrite/tests/test_greeting_runtime.py": {
-      "sha256": "d6b3244ff5cc86cf143615bbe049f41621e4309e9509d448c1e60ac7a893100e",
-      "bytes": 24657,
-      "purpose": "released Xiaozhi client source"
+      "sha256": "958ba275d69ae0229bd1615d1860501d6c0839082a32812e2c823de674d447d2",
+      "bytes": 25878,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/tests/test_home_feedback_runtime.py": {
       "sha256": "433666b05a654e5bf0d65f2503e02f8c0f627437958ea56ef0ed0b6e7163ef8b",
@@ -9292,9 +9802,9 @@
       "purpose": "released Xiaozhi client source"
     },
     "kws/scratch/xz-client-rewrite/tests/test_home_mcp.c": {
-      "sha256": "4b9d536060194de0854e1ea1ee1e904382df8d99496fbcb573ce3b1d0ff91dbf",
-      "bytes": 27332,
-      "purpose": "released Xiaozhi client source"
+      "sha256": "a730bd209bd65560e56908203aad19a7e7f9841d1f745096b21ebbbe28b0310e",
+      "bytes": 36334,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/tests/test_identity.c": {
       "sha256": "df80645604068476b70d117423b3f7aaa7db7b0475ac0f8f85e857cecefc16a4",
@@ -9337,9 +9847,9 @@
       "purpose": "released Xiaozhi client source"
     },
     "kws/scratch/xz-client-rewrite/tests/test_package_lx06.py": {
-      "sha256": "48ff6283eb3e27369467cf315dfa935030c8f01b838cd6d92d4c562a2f8f2183",
-      "bytes": 3630,
-      "purpose": "小智 C 客户端、协议、手动断句和 ARM 构建"
+      "sha256": "34534ff7a9955f9c86bc51301343cad83b301ec55495f7883bed9b8a2e2af476",
+      "bytes": 3479,
+      "purpose": "小智客户端及测试"
     },
     "kws/scratch/xz-client-rewrite/tests/test_playback_tail_runtime.py": {
       "sha256": "9cfb061a7a4eeb3f62e5c1231e66c82a61d94893421e14964047e258d8d56f11",
@@ -9405,136 +9915,6 @@
       "sha256": "7696f748c4c3229cd4e1171c1efa8b787bfe5ab4d19363b05038c344b4f1c5df",
       "bytes": 2985,
       "purpose": "released Xiaozhi client source"
-    },
-    "downloads/V20261208.1-rc105/README.md": {
-      "sha256": "c9af40f4b0925e76d96d705780728467361cbce2a4b5deea86297b0d69741605",
-      "bytes": 5270,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "downloads/V20261208.1-rc105/SHA256SUMS.txt": {
-      "sha256": "94e51bae63d1a4e01f7652ae99426e3fa68a62d2eb01aa9a8e19cc70926a850d",
-      "bytes": 402,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/hooks/wakeword/wake-report.sh": {
-      "sha256": "71a7bfdb0bc40f3e8f3fef1ad1e8e5e5292c9a3711ff4938da9b534bedb64ab7",
-      "bytes": 1335,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/hooks/wakeword/wake-training.sh": {
-      "sha256": "7a858b2162e994502ff1944f3f6e5432ae18040773ecb99c468a21e9a2b6cb2d",
-      "bytes": 1759,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/hooks/webd/wake-report-api.inc": {
-      "sha256": "727cb65f272b30704265827ef7d86a2788964dd87631683f59c5e34b39e3501f",
-      "bytes": 3866,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/hooks/webd/wake-training-api.inc": {
-      "sha256": "be583d0f50f9db7e49f84bc201f31b40b9647dede1ac68e3d2dbaa9232cad19c",
-      "bytes": 5573,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/README.md": {
-      "sha256": "2492d6cb6148f574c9d67bcb6f5d13d5e7cb4121841fc7d39f65b93f24554426",
-      "bytes": 6947,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/assembly.json": {
-      "sha256": "6fcf4d53a41a23c744a613faab2603775a1bbbd7fae1f2400fbb60881d864964",
-      "bytes": 857,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/package-release.py": {
-      "sha256": "8a611cbc8e53fd0028ff575d102dd45e80c7aa541c72fdfbc81e84218887f318",
-      "bytes": 15778,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/activate.sh": {
-      "sha256": "36fec91c39b34d996862e6dd1dc12efdaa65d6f1231fd21f87ea878b0ca08196",
-      "bytes": 3762,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/go.mod": {
-      "sha256": "c68911ea5cc9dae97c68511924799b5c4fa6792de1d751bc352b12adc297f309",
-      "bytes": 158,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/go.sum": {
-      "sha256": "8e6324896418634d77bfc98767b5d645ea203a9fc34a0f12da8c5c0f1b7b296a",
-      "bytes": 467,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/main.go": {
-      "sha256": "19953f9d6fb7fe73b64fe2a44c01f087b5a6a6543124226c7c18ca06cdbf0c83",
-      "bytes": 16661,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/main_test.go": {
-      "sha256": "b84b851fc1170720f51a67002d73656545b68c65ddef164b5556588c5bced2d0",
-      "bytes": 4600,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rc54-migration/rc54-bridge-webd": {
-      "sha256": "c02685fb6d6346c4929eeb2d1887105d86fdb1547fa26953453c3b70b767bfaa",
-      "bytes": 395216,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/archived-release-recipes/rc105/rebuild-ota.py": {
-      "sha256": "2758c4d7c9fa6cd065aa1efde11570617335ca1a1a5715e21c9385dd707023cc",
-      "bytes": 5622,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/chatgpt_account.sh": {
-      "sha256": "231920e67a543ee1b64250271bfbf85d22d0e2c8a201e3f57102fa2d3e8d24ab",
-      "bytes": 52909,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/deepseek_account.sh": {
-      "sha256": "b3cbce03d6df451eff42a076d589a53d384ec53e58d091809833b3a024472576",
-      "bytes": 128677,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/doubao_watch.sh": {
-      "sha256": "bcb45057cb20f567b720aff95fb03d229d7be8161c2a5588b5bb5b6c5d3cbbe9",
-      "bytes": 156548,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/grok_account.sh": {
-      "sha256": "0f0695a5049c3d45848629bfc279982c6078e7647fb6f6e2c9cd9d6f00ab8b3d",
-      "bytes": 44297,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/mcp_task_watch.sh": {
-      "sha256": "b47ce3dca5b6ef371a77ee54750d9056b01b1d0c2043f366df7af12c5c436fe6",
-      "bytes": 7339,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/mijia_mcp.sh": {
-      "sha256": "61b6b61fa0ce99104bdf0d06203fdbd163cd0766f14d85102fcd596120ae5a38",
-      "bytes": 64624,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/online_music_mcp.sh": {
-      "sha256": "87f773cce4200e274d970de54f2692fa0a4983d637e82691112429a6709bc75a",
-      "bytes": 277954,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/open-door.sh": {
-      "sha256": "8ea747f208385c1655a5b529eded8b1ad4ba70d5b4c3f31aa43274f4ed33a4c6",
-      "bytes": 10178,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/xz_watch.sh": {
-      "sha256": "5b21b36e2a1719f89041ab21a1f553bbffa752aef6b52af386dcba441da75f0d",
-      "bytes": 530808,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
-    },
-    "kws/lx06-installer/scripts/examples/user-scripts/V20261208.1-rc105/文件校验.json": {
-      "sha256": "5a9d2b7871adc3b315ee589206fffb9e966b8531388bce20e5e03534c0e30cbe",
-      "bytes": 1736,
-      "purpose": "V20261208.1-rc105 源码、脚本或打包文档"
     }
   }
 }

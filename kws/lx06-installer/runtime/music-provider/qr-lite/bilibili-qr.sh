@@ -99,6 +99,7 @@ while [ "$(now)" -lt "$end" ]; do
             saved=$(mktemp "$accounts/.bili-login.XXXXXX") || fail '无法保存登录状态。'
             printf '%s' "$cookies" >"$saved" && mv -f "$saved" "$credential" || fail '无法保存登录状态。'
             saved=
+            rm -f /tmp/lx06-online-music/bili-expired /tmp/lx06-online-music/bilibili-jar.txt /tmp/lx06-online-music/bilibili-jar.lock 2>/dev/null || :
             printf '%s\n' '{"message":"哔哩哔哩登录成功。"}'
             exit 0;;
     esac

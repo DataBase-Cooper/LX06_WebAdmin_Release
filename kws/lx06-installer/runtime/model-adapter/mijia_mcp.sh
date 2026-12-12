@@ -1,4 +1,6 @@
 #!/bin/sh
+# LX06-LOG-NAME: 米家
+# LX06-SCRIPT-VERSION: V20261212-rc123
 # Use the built-in home service and explicit manual bindings.
 # LX06-HOME-MCP: 1
 # LX06-HOME-MCP-CAPABILITIES: 1
@@ -15,7 +17,7 @@
 # LX06-MCP-XIAOAI-REPLY: silent
 # LX06-RUN: root
 # LX06-EXTENSION-BEGIN
-# {"version":1,"title":"智能家居","description":"自定义设备每页显示 10 条。设备脚本须声明 LX06-HOME-DEVICE-ACTION 和 LX06-RUN: root，并实现设备通道入口。","load":"load","fields":[{"name":"speaker_room","label":"音箱所在房间（选填）","type":"text","maxBytes":96,"placeholder":"例如：客厅"},{"name":"manual_devices","label":"自定义设备","type":"textarea"},{"name":"device_scripts","label":"设备动作脚本","type":"select","dynamic":true,"options":["unbound"]}],"actions":[{"id":"load","label":"读取配置","fields":[]},{"id":"save","label":"保存自定义设备","fields":["speaker_room","manual_devices"]}],"flow":{"initial":"home","steps":[{"id":"home","title":"智能家居","fields":["speaker_room","manual_devices"],"actions":["save"]}]},"row_types":[{"id":"device","fields":[{"name":"name","label":"MCP通道词","type":"text","maxBytes":192,"required":true,"placeholder":"多个通道词用逗号分隔，例如：打开玻璃门,打开小区门"},{"name":"target","label":"执行方式","type":"text","options_source":"device_scripts","maxBytes":80,"required":true},{"name":"kind","label":"操作","type":"select","options":["开关","打开","关闭","升降","情景","按脚本支持","仅登记"],"optionLabels":["打开和关闭","仅打开","仅关闭","升降和停止","执行情景","按脚本支持","仅登记"]}]}],"repeat_inputs":[{"id":"manual_devices","row_type":"device","display_field":"name","maxRows":16}],"conditions":[{"id":"legacy-mode-hidden","source":"row.name","equals":":legacy:"}],"visibility":[{"target":"row_types.device.fields.kind","conditions":["legacy-mode-hidden"]}]}
+# {"version":1,"title":"智能家居","description":"自定义设备每页显示 10 条。设备脚本须声明 LX06-HOME-DEVICE-ACTION 和 LX06-RUN: root，并实现设备通道入口。","load":"load","fields":[{"name":"speaker_room","label":"音箱所在房间（选填）","type":"text","maxBytes":96,"placeholder":"例如：客厅"},{"name":"end_dialog_after_control","label":"控制后结束对话（小智/豆包/超级小爱控制完成后自动退出，无需再说结束词）","type":"checkbox","widget":"switch","default":"false"},{"name":"manual_devices","label":"自定义设备","type":"textarea"},{"name":"device_scripts","label":"设备动作脚本","type":"select","dynamic":true,"options":["unbound"]}],"actions":[{"id":"load","label":"读取配置","fields":[]},{"id":"save","label":"保存配置","fields":["speaker_room","end_dialog_after_control","manual_devices"]}],"flow":{"initial":"home","steps":[{"id":"home","title":"智能家居","fields":["speaker_room","end_dialog_after_control","manual_devices"],"actions":["save"]}]},"row_types":[{"id":"device","fields":[{"name":"name","label":"MCP通道词","type":"text","maxBytes":192,"required":true,"placeholder":"多个通道词用逗号分隔，例如：打开玻璃门,打开小区门"},{"name":"target","label":"执行方式","type":"text","options_source":"device_scripts","maxBytes":80,"required":true},{"name":"kind","label":"操作","type":"select","options":["开关","打开","关闭","升降","情景","按脚本支持","仅登记"],"optionLabels":["打开和关闭","仅打开","仅关闭","升降和停止","执行情景","按脚本支持","仅登记"]}]}],"repeat_inputs":[{"id":"manual_devices","row_type":"device","display_field":"name","maxRows":16}],"conditions":[{"id":"legacy-mode-hidden","source":"row.name","equals":":legacy:"}],"visibility":[{"target":"row_types.device.fields.kind","conditions":["legacy-mode-hidden"]}]}
 # LX06-EXTENSION-END
 
 set -e
@@ -40,9 +42,32 @@ generate() (
         query_*) json_add_string query_message "$3";;
         batch) [ -z "${query_message:-}" ] || json_add_string query_message "$query_message";;
     esac
+    if [ "$1" = 0 ] && [ "${action:-}" != inventory ] && [ "${LX06_HOME_BATCH_ITEM:-}" != 1 ]; then
+        if [ "$(saved_value end_dialog_after_control 2>/dev/null || :)" = true ]; then
+            json_add_int end_dialog 1
+        fi
+    fi
     json_dump
 )
-end() { generate "$@"; exit 0; }
+mijia_log() {
+    local lf=/tmp/lx06-keeper-logs/mijia_mcp.sh.log tag='[成功]' ts sz
+    [ "$1" = 0 ] || tag='[警告]'
+    ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || :)
+    ( umask 077; mkdir -p /tmp/lx06-keeper-logs 2>/dev/null || :
+      if [ -f "$lf" ] && [ ! -L "$lf" ]; then
+          sz=$(wc -c <"$lf" 2>/dev/null || echo 0)
+          case "$sz" in ''|*[!0-9]*) sz=0;; esac
+          [ "$sz" -le 60000 ] || mv -f "$lf" "$lf.1" 2>/dev/null || :
+      fi
+      [ ! -L "$lf" ] && printf '%s %s %s\n' "$ts" "$tag" "$2" >>"$lf" ) 2>/dev/null || :
+}
+end() {
+    if [ "${1:-}" = 0 ] || [ "${1:-}" = 1 ]; then
+        mijia_log "$1" "${3:-}"
+    fi
+    generate "$@"
+    exit 0
+}
 get() { printf '%s\n' "$1" | jsonfilter -e "$2"; }
 name_ok() {
     [ -n "$1" ] && [ "$(printf '%s' "$1" | wc -c)" -le 96 ] || return 1
@@ -195,7 +220,7 @@ clause_lines() {
                 s/^((打开|开启|关闭|关掉).+灯)[[:blank:]]*((再)?(打开|开启|关闭|关掉).+灯)[[:blank:]]*$/\1\n\3/;
                 s/^((打开|开启|关闭|关掉).+空调)[[:blank:]]*((再)?(打开|开启|关闭|关掉).+空调)[[:blank:]]*$/\1\n\3/;
                 /^查询/ s/状态[[:blank:]]*(查询)/状态\n\1/g' |
-        sed -E 's/^([^，。！？]+灯(光|带|泡)?(调到|调整到|调至|设为|设置为)(最亮|最暗|百分之[一二两三四五六七八九十百零0-9]+))[[:blank:]]*((再)?(切换到|切换为|切换成|切到|进入|执行|启动)[^[:blank:]]+模式)[[:blank:]]*$/\1\n\5/;
+        sed -E 's/^(.+灯(光|带|泡)?(调到|调整到|调至|设为|设置为)(最亮|最暗|百分之([0-9]|一|二|两|三|四|五|六|七|八|九|十|百|零)+))[[:blank:]]*((再)?(切换到|切换为|切换成|切到|进入|执行|启动)[^[:blank:]]+模式)[[:blank:]]*$/\1\n\6/;
                 s/^((请帮我|帮我)?(查个天气|查下天气|查一下天气|查询天气|查天气))[[:blank:]]*([^[:blank:]]+(空调|灯|窗帘|插座)(的)?(现在)?(状态是什么|是什么状态|状态怎么样))[[:blank:]]*$/\1\n\4/;
                 s/^((打开|开启|关闭|关掉|开)[^[:blank:]]+灯)[[:blank:]]*([^[:blank:]]+(空调|窗帘|插座)(的)?(现在)?(状态是什么|是什么状态|状态怎么样))[[:blank:]]*$/\1\n\3/'
 }
@@ -609,7 +634,7 @@ instruction_cursor() {
 
 native_query_result() {
     local dialog=$1 info=$2 cursor=$3 command_text=$4
-    local answer line text identity start_size start_id previous='' attempt=0 limit=8 exact_id=0
+    local answer line text identity start_size start_id previous='' attempt=0 limit=20 exact_id=0
     answer=$(get "$info" '@.nlp_result.text' 2>/dev/null) || answer=''
     if [ "$answer" != "$command_text" ] && query_reading "$answer"; then return 0; fi
     start_id=${cursor%:*}
@@ -619,8 +644,8 @@ native_query_result() {
     # even if the pre-request byte offset is no longer valid.
     case "$dialog" in *[!0-9a-fA-F]*) ;; *) [ "${#dialog}" -ne 32 ] || exact_id=1;; esac
     [ "$exact_id" = 1 ] || { [ -n "$start_id" ] && [ -n "$start_size" ]; } || return 1
-    [ "${capture_tts:-0}" != 1 ] || limit=36
-    if [ "${LX06_HOME_FAST_QUERY:-0}" = 1 ]; then limit=12; fi
+    [ "${capture_tts:-0}" != 1 ] || limit=80
+    if [ "${LX06_HOME_FAST_QUERY:-0}" = 1 ]; then limit=28; fi
     while [ "$attempt" -lt "$limit" ]; do
         # A rotation or truncation removes our starting cursor. Only inspect
         # fresh, bounded lines belonging to this exact returned dialog.
@@ -655,7 +680,7 @@ native_query_result() {
                    [ "$attempt" -lt "$((limit - 1))" ]; then
                     previous=$answer
                     attempt=$((attempt+1))
-                    sleep 0.25
+                    sleep 0.12
                     continue
                 fi
                 if [ "$exact_id" != 1 ]; then
@@ -669,7 +694,7 @@ native_query_result() {
             return 1
         fi
         attempt=$((attempt+1))
-        [ "$attempt" -eq "$limit" ] || sleep 0.25
+        [ "$attempt" -eq "$limit" ] || sleep 0.10
     done
     return 1
 }
@@ -903,10 +928,13 @@ show() (
     if [ "${2:-}" = load ] || [ "${2:-}" = save ]; then
         rows=$(device_rows) || rows='[]'
         room=$(configured_room) || room=''
+        end_ctrl=$(saved_value end_dialog_after_control 2>/dev/null) || end_ctrl='false'
+        case "$end_ctrl" in true|false) ;; *) end_ctrl='false';; esac
         json_init
         json_add_string message "$1"
         json_add_object values
         json_add_string speaker_room "$room"
+        json_add_string end_dialog_after_control "$end_ctrl"
         json_add_string manual_devices "$rows"
         json_close_object
         json_dump
@@ -967,7 +995,7 @@ EOF
                 done
                 if [ "$i" = 16 ] && get "$rows" '@[16]' >/dev/null; then exit 1; fi
                 printf '%s' "$payload" | "$settings" save "$installed" >/dev/null || exit 1
-                show '自定义设备已保存。' save;;
+                show '智能家居配置已保存。' save;;
             *) exit 2;;
         esac
         exit;;

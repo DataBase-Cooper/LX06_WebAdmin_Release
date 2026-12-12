@@ -1,0 +1,160 @@
+{
+  "version": "V20261212-rc123",
+  "script_version": "V20261212-rc123",
+  "base_version": "V20261212-rc122",
+  "build_date": "2026-12-12",
+  "default_wake_threshold": 0.6,
+  "wake_model": "V5.1-Dual-2000h",
+  "scripts_count": 12,
+  "scripts_dir_name": "12个配套脚本",
+  "ota": {
+    "version": "V20261212-rc123",
+    "base_version": "V20261212-rc122",
+    "ota_file": "V20261212-rc123.lx06ota",
+    "sha256": "3565f3392ff6de48f1a830ee17d33971a86ddf9603deffa555caffc515a59155",
+    "bytes": 46247936,
+    "kernel_size": 6291456,
+    "kernel_sha256": "46b3fdb5791ec80072f490172e0581d4f4363a1b4719d6fdbcdadac190de34d4",
+    "rootfs_size": 39952384,
+    "rootfs_sha256": "b335f786326804f700f7de4f4df1c78daf73b99922e7225cb3122b335ba20adc",
+    "rootfs_budget_bytes": 41680896,
+    "rootfs_headroom_bytes": 1728512,
+    "updated_files": {
+      "lx06-firmware-version": "c333d6436c2e3f4614ff76f9468f2604d1dd7687b4a6ccb7109c4ea6ae150520",
+      "usr/lib/lx06/wake-stack.json": "d44d578097d8b8c08f63c7626e62bcc60ed61473ec32c4a8dc994c57cdb89dd4",
+      "usr/bin/lx06-dialogued": "52a9a31b973dfef03d0feff6ae84c16b5dcd4dd2ce75bb8cb032dbedabb4a342",
+      "usr/lib/lx06/web/index.html": "8dc35763f414747d840bdffb67c75313c2412d5aa375d21b2a4a90d7b90b2769",
+      "usr/lib/lx06/xiaoai/official-router": "1e3df138c93a473d70db69e14320cf0636beeb423d00f7b08d604291215a0105"
+    }
+  },
+  "archives": {
+    "LX06Installer-V20261212-rc123.zip": {
+      "bytes": 130918773,
+      "sha256": "6034863c1ade851262fcb6ed02ae2d77218c3346291c33dbf562353d549e2058"
+    },
+    "LX06OTA-and-Scripts-V20261212-rc123.zip": {
+      "bytes": 52141096,
+      "sha256": "06a66f7a9c6439d3aaf68fceee96eabd545dc1d9ef89b2c97a4535052d4bce15"
+    },
+    "LX06Scripts-V20261212-rc123.zip": {
+      "bytes": 1041762,
+      "sha256": "e490cbec30352737f5b56af7e76d570af8af757c06946832c19a8530b4e7a54a"
+    }
+  },
+  "windows_tools": {
+    "LX06Installer.exe": {
+      "bytes": 8414208,
+      "sha256": "98fffbf046df8f94b5047b237155ce187fe1bc85588d8d0d2914b78c0691a0d3"
+    },
+    "elevhelper.exe": {
+      "bytes": 2501632,
+      "sha256": "d3185706a906241387baf6a34a84dd2ee04f8c68c9cc59d45575c536403375fe"
+    },
+    "LX06-Upgrade.exe": {
+      "bytes": 7349248,
+      "sha256": "bf608d29c0a76d29eaa7f850a4f3d069797ecc4bd6304718b0dc0636f3264652"
+    },
+    "LX06-DouyinLogin.exe": {
+      "bytes": 6681088,
+      "sha256": "750ab2c8fffdd01cbc817c9096e5c36e8eeffb75fb06e7d6be5672a44e8cbd67"
+    }
+  },
+  "scripts": [
+    {
+      "name": "chatgpt_account.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "ChatGPT",
+      "ext_json_bytes": 6019,
+      "bytes": 74703,
+      "sha256": "7dd7e3849f88c357a960f790e774a27746ba085da2fe717455de6b8d4966998c"
+    },
+    {
+      "name": "deepseek_account.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "DeepSeek",
+      "ext_json_bytes": 6383,
+      "bytes": 157793,
+      "sha256": "07824b3e5bce31677d008dbdb244e4ff006ced19310e94b8845586189ca556ee"
+    },
+    {
+      "name": "doubao_watch.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "豆包",
+      "ext_json_bytes": 6372,
+      "bytes": 308851,
+      "sha256": "840ce29987c82c3d9143e23bcec4f97db6e2261a278dbdc69e942160605f4498"
+    },
+    {
+      "name": "grok_account.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "Grok",
+      "ext_json_bytes": 5731,
+      "bytes": 66112,
+      "sha256": "2d4d2b5cad0dda42c038f39c16f8f7889842f112411a0a5945c6a71d42893dee"
+    },
+    {
+      "name": "kids_story_mcp.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "故事",
+      "ext_json_bytes": 4653,
+      "bytes": 576688,
+      "sha256": "25eeefb2916616d979934e12199198b2b79811f615743414c0cdf225751c7fb0"
+    },
+    {
+      "name": "mcp_task_watch.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "任务",
+      "ext_json_bytes": 989,
+      "bytes": 8169,
+      "sha256": "03dcfcd11ad1a149097777d84cffe775dc9073163a3c202dcf8bb6ed47e258ce"
+    },
+    {
+      "name": "mijia_mcp.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "米家",
+      "ext_json_bytes": 1916,
+      "bytes": 66017,
+      "sha256": "88082cb28f67291f5c26ca17e6ed598a77e11b232a740a7a668cb5f0be44521b"
+    },
+    {
+      "name": "news_mcp.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "网络搜索",
+      "ext_json_bytes": 1819,
+      "bytes": 223377,
+      "sha256": "5c92d1e96e557ef1422bac2cd37b36ce3423eb5957c8b9f7ab952646f42308b5"
+    },
+    {
+      "name": "online_music_mcp.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "音乐",
+      "ext_json_bytes": 5578,
+      "bytes": 535417,
+      "sha256": "35dee94f278dad42e5550485d2a0cc16d287cbdd761669130ceb5adf4f4532c4"
+    },
+    {
+      "name": "open-door.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "门禁",
+      "ext_json_bytes": 1398,
+      "bytes": 12290,
+      "sha256": "af30561a65b1ce8a1f14332aa48469c98e51732a83a8e17d41621e852fd9e2dc"
+    },
+    {
+      "name": "super_xiaoai_account.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "超级小爱",
+      "ext_json_bytes": 6034,
+      "bytes": 176119,
+      "sha256": "99ef933f3bd4e2f25f0f2ac143826c73c83176c3901d9682318e5edeeacc4e43"
+    },
+    {
+      "name": "xz_watch.sh",
+      "script_version": "V20261212-rc123",
+      "log_name": "小智",
+      "ext_json_bytes": 8059,
+      "bytes": 550137,
+      "sha256": "d46ac1fbb6a43ac80ae2a5d7e93bac81abe58c105f9d01592fb3b547459c59f1"
+    }
+  ]
+}

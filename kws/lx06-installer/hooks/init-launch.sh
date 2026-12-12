@@ -19,6 +19,7 @@ retired_init_matches() {
   case "$(stat -c %s /data/init.sh)" in
     3953) expected=01e41537e6a16acde147fc75c26c8d60fff31358f6b824e75f006b5c236246f5 ;;
     5637) expected=726dfc573374988474c63f94928aeb116241b06217a09503101a0a582de87d44 ;;
+    2981) expected=1c4e9570580300ebb5a0db595ea1d7c87aad7161e18def7f1dc465c96be84f4e ;;
     *) return 1 ;;
   esac
   actual=$(sha256sum /data/init.sh) || return 1

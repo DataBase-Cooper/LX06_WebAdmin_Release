@@ -81,6 +81,8 @@ extern int __fxstatat64(int, int, const char *, struct stat64 *, int);
 #include <sys/statvfs.h>
 #include <sys/time.h>
 #include <sys/file.h> /* flock（standalone 单实例护栏） */
+#include <sys/ioctl.h>
+#include <mtd/mtd-user.h>
 #include "../xiaoai/session-owner.h"
 #include "../xiaoai/session-epoch.h"
 #include <math.h>
@@ -1085,7 +1087,7 @@ static struct lk_reply keeper_cached;
 static struct lk_reply keeper_last;   /* 最近一次成功快照：daemon 瞬断时 UI 沿用，不误报安全模式 */
 static int keeper_ever_ok;
 static int64_t keeper_cached_until;
-static int keeper_cached_ok, keeper_batch;
+static int keeper_cached_ok, keeper_batch, keeper_cached_error;
 static void keeper_invalidate(void) { keeper_cached_until = 0; keeper_cached_ok = 0; }
 /* 成功和不可用都缓存最多 250ms；一次列表共享一份快照，缺失不沿用旧 running。
  * 瞬断（如 load 尖峰/lk_call 500ms 超时）时回退 keeper_last 的 safe/reason，
@@ -1098,9 +1100,11 @@ static int keeper_status_read(int force) {
   q.magic = LK_MAGIC; q.action = LK_STATUS;
   if (lk_call(&q, &keeper_cached, 500) == 0) {
     keeper_cached_ok = 1;
+    keeper_cached_error = 0;
     keeper_last = keeper_cached;
     keeper_ever_ok = 1;
   } else {
+    keeper_cached_error = errno;
     keeper_cached_ok = 0;
     keeper_cached = keeper_last;
   }
@@ -1142,6 +1146,7 @@ static int app_running(const char *name) { return app_status(name) == 1; }
 #define APP_EXTENSION_SKILL (1U << 25) /* Homepage type metadata only. */
 #include "../xiaoai/script-audio-mode.h"
 #include "app-script-version.h"
+#include "app-log-name.h"
 static int app_mcp_tool_marker(const unsigned char *text, size_t length) {
   static const char prefix[] = "LX06-MCP-TOOL: ";
   size_t offset = sizeof(prefix) - 1;
@@ -1225,6 +1230,21 @@ static unsigned app_file_marker_flags(const char *name) {
   close(f);
   if (n <= 0) return 0;
   return app_marker_flags(hd, (size_t)n);
+}
+static void app_file_log_name(const char *name, char out[LX06_LOG_NAME_MAX + 1]) {
+  unsigned char hd[8192];
+  int d, f;
+  ssize_t n;
+  out[0] = 0;
+  d = app_trusted_dir(APPPERSIST, 0755, 0);
+  if (d < 0) return;
+  f = app_open_file(d, name, O_RDONLY);
+  close(d);
+  if (f < 0) return;
+  n = pread(f, hd, sizeof(hd), 0);
+  close(f);
+  if (n <= 0) return;
+  app_log_name(hd, (size_t)n, out);
 }
 /* Phone is an explicit saved-script mode, never inferred from --wakeup.
  * This is routing/UI metadata only; the normal native receiver rematches it. */
@@ -2013,6 +2033,113 @@ static void h_systemstats(int fd) {
   send_json(fd, body);
 }
 static int resident_line_clean(const char *p, size_t n, char *out, size_t outsz); /* 定义在下方常驻块区 */
+
+/* /api/status 脚本元数据缓存：按 (name, dev, ino, size, mtime) 命中，
+ * 避免每次轮询重复 pread 8KB + calloc + ext_read 整段 JSON 校验。 */
+struct app_status_meta_cache {
+  int used;
+  char name[65];
+  dev_t dev;
+  ino_t ino;
+  off_t size;
+  time_t mtime;
+  unsigned markers;
+  int hasext;
+  struct lx06_script_audio_metadata audio_meta;
+  char version[LX06_SCRIPT_VERSION_MAX + 1];
+  char log_name[LX06_LOG_NAME_MAX + 1];
+};
+static struct app_status_meta_cache g_app_meta_cache[32];
+static unsigned g_app_meta_next = 0;
+
+static int app_meta_cache_lookup(const char *name, const LX06_STATBUF *st,
+                                 unsigned *markers, int *hasext,
+                                 struct lx06_script_audio_metadata *audio_meta,
+                                 char version[LX06_SCRIPT_VERSION_MAX + 1],
+                                 char log_name[LX06_LOG_NAME_MAX + 1]) {
+  unsigned i;
+  for (i = 0; i < sizeof(g_app_meta_cache) / sizeof(g_app_meta_cache[0]); i++) {
+    const struct app_status_meta_cache *e = &g_app_meta_cache[i];
+    if (e->used && !strcmp(e->name, name) &&
+        e->dev == st->st_dev && e->ino == st->st_ino &&
+        e->size == st->st_size && e->mtime == st->st_mtime) {
+      *markers = e->markers;
+      *hasext = e->hasext;
+      *audio_meta = e->audio_meta;
+      memcpy(version, e->version, sizeof(e->version));
+      memcpy(log_name, e->log_name, sizeof(e->log_name));
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void app_meta_cache_store(const char *name, const LX06_STATBUF *st,
+                                 unsigned markers, int hasext,
+                                 const struct lx06_script_audio_metadata *audio_meta,
+                                 const char version[LX06_SCRIPT_VERSION_MAX + 1],
+                                 const char log_name[LX06_LOG_NAME_MAX + 1]) {
+  unsigned i, slot = sizeof(g_app_meta_cache) / sizeof(g_app_meta_cache[0]);
+  for (i = 0; i < sizeof(g_app_meta_cache) / sizeof(g_app_meta_cache[0]); i++) {
+    if (!g_app_meta_cache[i].used || !strcmp(g_app_meta_cache[i].name, name)) { slot = i; break; }
+  }
+  if (slot >= sizeof(g_app_meta_cache) / sizeof(g_app_meta_cache[0]))
+    slot = (g_app_meta_next++) % (sizeof(g_app_meta_cache) / sizeof(g_app_meta_cache[0]));
+  struct app_status_meta_cache *e = &g_app_meta_cache[slot];
+  e->used = 1;
+  snprintf(e->name, sizeof(e->name), "%s", name);
+  e->dev = st->st_dev;
+  e->ino = st->st_ino;
+  e->size = st->st_size;
+  e->mtime = st->st_mtime;
+  e->markers = markers;
+  e->hasext = hasext;
+  e->audio_meta = *audio_meta;
+  memcpy(e->version, version, sizeof(e->version));
+  memcpy(e->log_name, log_name, sizeof(e->log_name));
+}
+
+static int webd_dropbear_running(void) {
+  static long cached_pid = 0;
+  char comm[300], cbuf[64];
+  FILE *cf;
+  if (cached_pid > 1 && cached_pid != (long)getpid()) {
+    snprintf(comm, sizeof(comm), "/proc/%ld/comm", cached_pid);
+    cf = fopen(comm, "r");
+    if (cf) {
+      int hit = fgets(cbuf, sizeof(cbuf), cf) != NULL &&
+                (cbuf[strcspn(cbuf, "\n")] = 0, strcmp(cbuf, "dropbear") == 0);
+      fclose(cf);
+      if (hit) return 1;
+    }
+    cached_pid = 0;
+  }
+  DIR *d = opendir("/proc");
+  if (!d) return 0;
+  struct dirent *de;
+  while ((de = readdir(d)) != NULL) {
+    long pid;
+    if (de->d_name[0] < '0' || de->d_name[0] > '9') continue;
+    pid = atol(de->d_name);
+    if (pid <= 1 || pid == (long)getpid()) continue;
+    snprintf(comm, sizeof(comm), "/proc/%s/comm", de->d_name);
+    cf = fopen(comm, "r");
+    if (!cf) continue;
+    if (fgets(cbuf, sizeof(cbuf), cf)) {
+      cbuf[strcspn(cbuf, "\n")] = 0;
+      if (strcmp(cbuf, "dropbear") == 0) {
+        fclose(cf);
+        closedir(d);
+        cached_pid = pid;
+        return 1;
+      }
+    }
+    fclose(cf);
+  }
+  closedir(d);
+  return 0;
+}
+
 static void h_status(int fd) {
   enum { apps_json_limit = 16000 + 4096 };
   int scripts_callable=lx06_scripts_allowed();
@@ -2049,23 +2176,7 @@ static void h_status(int fd) {
     }
     fclose(f);
   }
-  d = opendir("/proc");
-  if (d) {
-    while (!sshon && (de = readdir(d)) != NULL) {
-      char comm[300], cbuf[64];
-      FILE *cf;
-      if (de->d_name[0] < '0' || de->d_name[0] > '9') continue;
-      snprintf(comm, sizeof(comm), "/proc/%s/comm", de->d_name);
-      cf = fopen(comm, "r");
-      if (!cf) continue;
-      if (fgets(cbuf, sizeof(cbuf), cf)) {
-        cbuf[strcspn(cbuf, "\n")] = 0;
-        if (strcmp(cbuf, "dropbear") == 0 && (long)atoi(de->d_name) != (long)getpid()) sshon = 1;
-      }
-      fclose(cf);
-    }
-    closedir(d);
-  }
+  sshon = webd_dropbear_running();
   {
     size_t len = 0;
     char listed[256][65];
@@ -2114,6 +2225,8 @@ static void h_status(int fd) {
       }
     }
     /* appmeta 顺序为主，再补登记失败但已保存的原件；不得静默漏掉条目。 */
+    int persist_dirfd = app_trusted_dir(APPPERSIST, 0755, 0);
+    int app_dirfd = app_trusted_dir(APPDIR, 0700, 0);
     keeper_status_read(1); keeper_batch = 1;
     for (pass = 0; pass < 3 && !failed; pass++) {
       int dirfd = -1;
@@ -2123,11 +2236,12 @@ static void h_status(int fd) {
         if (!d && dirfd >= 0) close(dirfd);
       }
       for (mi = 0; !failed; mi++) {
-        char nm[65], entry[448];
+        char nm[65], entry[640];
         char version[LX06_SCRIPT_VERSION_MAX + 1] = "";
+        char log_name[LX06_LOG_NAME_MAX + 1] = "";
         long mt = 0, sz = -1;
         unsigned k;
-        int dup = 0, stt, fdir, af, hasext = 0;
+        int dup = 0, stt, af, hasext = 0;
         unsigned markers = 0;
         struct lx06_script_audio_metadata audio_meta = {LX06_AUDIO_UNSPECIFIED, LX06_PHONE_NONE};
         LX06_STATBUF ast;
@@ -2142,24 +2256,28 @@ static void h_status(int fd) {
         if (!app_name_safe(nm)) continue;
         for (k = 0; k < listed_n; k++) if (!strcmp(listed[k], nm)) dup = 1;
         if (dup) continue;
-        fdir = app_trusted_dir(APPPERSIST, 0755, 0);
-        af = fdir < 0 ? -1 : app_open_file(fdir, nm, O_RDONLY);
-        if (fdir >= 0) close(fdir);
-        if (af < 0) {
-          fdir = app_trusted_dir(APPDIR, 0700, 0);
-          af = fdir < 0 ? -1 : app_open_file(fdir, nm, O_RDONLY);
-          if (fdir >= 0) close(fdir);
+        af = persist_dirfd < 0 ? -1 : app_open_file(persist_dirfd, nm, O_RDONLY);
+        if (af < 0 && app_dirfd >= 0) {
+          af = app_open_file(app_dirfd, nm, O_RDONLY);
         }
         if (af >= 0) {
-          if (LX06_FSTAT(af, &ast) == 0) sz = (long)ast.st_size;
-          unsigned char header[8193]={0};ssize_t hn=pread(af,header,8192,0);
-          if (hn > 0) {
-            markers = app_marker_flags(header, (size_t)hn);
-            audio_meta = lx06_script_audio_parse(header, (size_t)hn);
-            app_script_version(header, (size_t)hn, version);
+          int have_stat = (LX06_FSTAT(af, &ast) == 0);
+          if (have_stat) {
+            sz = (long)ast.st_size;
+            if (mt <= 0 || (long)ast.st_mtime > mt) mt = (long)ast.st_mtime;
           }
-          struct ext_schema *schema = calloc(1, sizeof(*schema));
-          if (schema) { hasext = ext_read(af, schema) == 1; free(schema); }
+          if (!have_stat || !app_meta_cache_lookup(nm, &ast, &markers, &hasext, &audio_meta, version, log_name)) {
+            unsigned char header[8193]={0};ssize_t hn=pread(af,header,8192,0);
+            if (hn > 0) {
+              markers = app_marker_flags(header, (size_t)hn);
+              audio_meta = lx06_script_audio_parse(header, (size_t)hn);
+              app_script_version(header, (size_t)hn, version);
+              app_log_name(header, (size_t)hn, log_name);
+            }
+            struct ext_schema *schema = calloc(1, sizeof(*schema));
+            if (schema) { hasext = ext_read(af, schema) == 1; free(schema); }
+            if (have_stat) app_meta_cache_store(nm, &ast, markers, hasext, &audio_meta, version, log_name);
+          }
           close(af);
         }
         else if (pass) continue;
@@ -2173,11 +2291,12 @@ static void h_status(int fd) {
           for (rk = 0; rk < res_n; rk++)
             if (!strcmp(res_names[rk], nm)) isres = 1;
           snprintf(entry, sizeof(entry),
-            "%s{\"name\":\"%s\",\"size\":%ld,\"status\":%d,\"installed\":%ld,\"uninstallable\":1,\"conflict\":0,\"resident\":%d,\"resident_declared\":%d,\"root\":%d,\"extension\":%d,\"callable\":%d,\"audio_mode\":\"%s\"%s%s%s%s}",
+            "%s{\"name\":\"%s\",\"size\":%ld,\"status\":%d,\"installed\":%ld,\"uninstallable\":1,\"conflict\":0,\"resident\":%d,\"resident_declared\":%d,\"root\":%d,\"extension\":%d,\"callable\":%d,\"audio_mode\":\"%s\"%s%s%s%s%s%s%s}",
             first ? "" : ",", nm, sz, stt < 0 ? 0 : stt, mt, isres, !!(markers & APP_DECLARED_RESIDENT), isroot,
             hasext, scripts_callable, lx06_script_audio_name(audio_meta.mode),
             (markers & APP_EXTENSION_SKILL) ? ",\"extension_skill\":1" : "",
-            version[0] ? ",\"version\":\"" : "", version, version[0] ? "\"" : "");
+            version[0] ? ",\"version\":\"" : "", version, version[0] ? "\"" : "",
+            log_name[0] ? ",\"log_name\":\"" : "", log_name, log_name[0] ? "\"" : "");
         }
         if (listed_n >= 256 || len + strlen(entry) + 4 >= apps_json_limit) { failed = 1; break; }
         strcpy(listed[listed_n++], nm);
@@ -2187,6 +2306,8 @@ static void h_status(int fd) {
       if (pass && d) closedir(d);
     }
     keeper_batch = 0;
+    if (persist_dirfd >= 0) close(persist_dirfd);
+    if (app_dirfd >= 0) close(app_dirfd);
     if (failed) {
       free(appsj); send_err(fd, 503, "Service Unavailable", "{\"ok\":false,\"error\":\"应用列表超过响应预算，请清理管理记录\"}"); return;
     }
@@ -3128,10 +3249,13 @@ static void h_apps_log(int fd, const char *query) {
   /* 运行中持续跟随；被链接的日志（如对话日志）只要 15s 内有更新也持续
      跟随 → 连续对话可实时看到，写完静默 15s 后自动停轮询。 */
   int isdone = running ? 0 : (offset + got >= sz && !active ? 1 : 0);
+  char log_name[LX06_LOG_NAME_MAX + 1] = "";
+  app_file_log_name(name, log_name);
     snprintf(js, sizeof(js),
       "{\"ok\":true,\"offset\":%ld,\"next\":%ld,\"done\":%s,"
-      "\"size\":%ld,\"on\":%d,\"rotated\":%d,\"copy_codes\":%d,\"source\":\"%s\",\"note\":\"%s\",\"data\":\"%s\"}",
-      offset, offset + got, isdone ? "true" : "false", sz, on, rotated, !!(app_file_marker_flags(name)&APP_COPY_CODES),source, note, esc);
+      "\"size\":%ld,\"on\":%d,\"rotated\":%d,\"copy_codes\":%d%s%s%s,\"source\":\"%s\",\"note\":\"%s\",\"data\":\"%s\"}",
+      offset, offset + got, isdone ? "true" : "false", sz, on, rotated, !!(app_file_marker_flags(name)&APP_COPY_CODES),
+      log_name[0] ? ",\"log_name\":\"" : "", log_name, log_name[0] ? "\"" : "", source, note, esc);
   }
   send_json(fd, js);
 }
@@ -3613,6 +3737,8 @@ static void h_core(int fd) {
   int pending=0;
   double cpu=cpu_usage_pct();
   int available = keeper_status_read(1), ssh = 0, engine = 0;
+  const char *keeper_state = available ? "running" :
+    (keeper_cached_error == ENOENT || keeper_cached_error == ECONNREFUSED) ? "offline" : "unresponsive";
   int passive_tap = 0, capturing = 0;
   pid_t engine_pid = 0;
   double temp_c = -1;
@@ -3737,11 +3863,11 @@ static void h_core(int fd) {
       "\"cpu\":%.1f,\"memory\":%.1f,\"mem_total_kb\":%ld,\"mem_avail_kb\":%ld,"
       "\"data_total_kb\":%ld,\"data_used_kb\":%ld,\"tmp_total_kb\":%ld,\"tmp_used_kb\":%ld,\"crash_pending\":%d,"
       "\"fs\":{\"data_free_kb\":%ld,\"tmp_free_kb\":%ld},"
-      "\"core\":{\"ssh\":%d,\"webd\":1,\"engine\":%d,\"engine_state\":\"%s\",\"wdt\":%d,\"keeper\":%d,\"safe_mode\":%u,\"user_apps\":%u,\"temp_c\":%s,\"noise\":{\"source\":\"%s\",\"state\":\"%s\",\"mapped\":%d,\"capturing\":%d,\"frames_observed\":%d,\"record\":%d,\"threshold\":%d,\"wake\":%d,\"script\":null,\"enabled\":%d}},"
+      "\"core\":{\"ssh\":%d,\"webd\":1,\"engine\":%d,\"engine_state\":\"%s\",\"wdt\":%d,\"keeper\":%d,\"keeper_state\":\"%s\",\"safe_mode\":%u,\"user_apps\":%u,\"temp_c\":%s,\"noise\":{\"source\":\"%s\",\"state\":\"%s\",\"mapped\":%d,\"capturing\":%d,\"frames_observed\":%d,\"record\":%d,\"threshold\":%d,\"wake\":%d,\"script\":null,\"enabled\":%d}},"
       "\"keeper\":{\"available\":%d,\"safe\":%u,\"reason\":\"%s\",\"rss_kb\":%llu,\"budget_kb\":%llu},\"apps\":[",
       up, mt, ma, cpu, mt>0 ? 100.0*(mt-ma)/mt : 0.0, mt, ma,
       dtot,dused,ttot,tused,pending,dfree,tfree,ssh, engine, engine_state, access("/dev/watchdog0", F_OK) == 0,
-      available, available ? !!keeper_cached.safe_mode : 0, available ? keeper_cached.jobs : 0, tjs,
+      available, keeper_state, available ? !!keeper_cached.safe_mode : 0, available ? keeper_cached.jobs : 0, tjs,
       source, state, passive_tap, capturing, frames, frames && rec, frames && wake, frames && wake, frames,
       available, available ? keeper_cached.safe_mode : (keeper_ever_ok ? keeper_last.safe_mode : 1), reason,
       (unsigned long long)keeper_cached.rss_kb, (unsigned long long)keeper_cached.budget_kb);
@@ -4559,6 +4685,64 @@ static int ww_official_read(void) {
   close(f);
   return c[0] != '0';
 }
+#define WW_OFFICIAL_INTERRUPT_DEFAULT "等一下,等等"
+#define WW_OFFICIAL_GOODBYE_DEFAULT "结束对话,闭嘴"
+static int ww_official_continuous_read(void) {
+  /* 官方小爱连续对话已移除，连续对话由超级小爱等独立脚本承担。 */
+  return 0;
+}
+static void ww_official_words_read(const char *name, const char *fallback, char *out, size_t cap) {
+  char path[128];
+  if (!cap) return;
+  out[0] = 0;
+  snprintf(path, sizeof(path), "%s/%s", WWBASE, name);
+  int f = open(path, O_RDONLY | O_CLOEXEC);
+  if (f < 0) {
+    snprintf(out, cap, "%s", fallback);
+    return;
+  }
+  ssize_t n = read(f, out, cap - 1);
+  close(f);
+  if (n < 0) { snprintf(out, cap, "%s", fallback); return; }
+  while (n > 0 && (out[n - 1] == '\n' || out[n - 1] == '\r')) --n;
+  out[n] = 0;
+}
+static int ww_official_words_apply(const char *name, const char *val) {
+  size_t len = strlen(val);
+  if (len > 255) return -1;
+  for (size_t i = 0; i < len; ++i) {
+    unsigned char ch = (unsigned char)val[i];
+    if (ch < 0x20 || ch == 0x7f) return -1;
+  }
+  if (mkdir(WWBASE, 0755) != 0 && errno != EEXIST) return -1;
+  char tmp[160], dst[128];
+  snprintf(tmp, sizeof(tmp), "%s/%s.tmp.XXXXXX", WWBASE, name);
+  snprintf(dst, sizeof(dst), "%s/%s", WWBASE, name);
+  int f = mkstemp(tmp);
+  if (f < 0) return -1;
+  int ok = fchmod(f, 0644) == 0 &&
+           (len == 0 || write(f, val, len) == (ssize_t)len) &&
+           write(f, "\n", 1) == 1 &&
+           fsync(f) == 0;
+  if (close(f) != 0) ok = 0;
+  if (!ok || rename(tmp, dst) != 0) {
+    unlink(tmp); return -1;
+  }
+  return 0;
+}
+static int ww_official_continuous_apply(int on) {
+  if (mkdir(WWBASE, 0755) != 0 && errno != EEXIST) return -1;
+  char tmp[] = WWBASE "/official_continuous.tmp.XXXXXX";
+  int f = mkstemp(tmp);
+  if (f < 0) return -1;
+  int ok = fchmod(f, 0644) == 0 && write(f, on ? "1" : "0", 1) == 1 && fsync(f) == 0;
+  if (close(f) != 0) ok = 0;
+  if (!ok || rename(tmp, WWBASE "/official_continuous") != 0) {
+    unlink(tmp); return -1;
+  }
+  ww_log("OFFICIAL-CONTINUOUS on=%d", on);
+  return 0;
+}
 /* pns KWS 门：xiaoai-ctl kws（DOWN socket 直注，即时生效，幂等）。 */
 static void ww_kws_gate(int on) {
   if (fork() == 0) {
@@ -4736,11 +4920,35 @@ static int lx06_listen_alive(void) {
   lx06_listen_pid = 0;
   return 0;
 }
+/* 唤醒瞬间立即通知 music-pcm 平滑压低音量（T=0ms，不等脚本启动或小爱答应）。 */
+static void lx06_notify_music_wake_duck(void) {
+  struct timespec ts;
+  char tmp[] = "/tmp/lx06-online-music/pcm-wake-duck.webd";
+  char dst[] = "/tmp/lx06-online-music/pcm-wake-duck";
+  char buf[32];
+  int fd, n;
+  if (access("/tmp/lx06-online-music", F_OK) != 0) return;
+  if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0 || ts.tv_sec < 0) return;
+  n = snprintf(buf, sizeof(buf), "%llu\n",
+               (unsigned long long)ts.tv_sec * 1000ULL + (unsigned long long)ts.tv_nsec / 1000000ULL);
+  if (n <= 0 || (size_t)n >= sizeof(buf)) return;
+  fd = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
+  if (fd < 0) return;
+  if (write(fd, buf, (size_t)n) == (ssize_t)n) {
+    close(fd);
+    (void)rename(tmp, dst);
+  } else {
+    close(fd);
+    unlink(tmp);
+  }
+}
+
 static int lx06_launch_script(const char *name, const char *wake_text, const char *source) {
   unsigned flags, run;
   char args[256];
   long pid;
   if (!name || !wake_text || !lx06_scripts_allowed()) return -1;
+  lx06_notify_music_wake_duck();
   if (strlen(wake_text) > 120) return -1;
   int phone=app_phone_sender(name);
   const char *phone_source=NULL;
@@ -4838,11 +5046,23 @@ static void lx06_listen_reap(void) {
   else if (!strcmp(status, "cancel")) ww_log("LISTEN %s", "cancel");
 }
 static int lx06_stop_official_tts(void) {
-  void (*previous)(int) = signal(SIGCHLD, SIG_DFL);
-  if (previous == SIG_ERR) return -1;
-  int status = system("/bin/wakeup.sh --lx06-stop-tts >/dev/null 2>&1");
-  signal(SIGCHLD, previous);
-  return status == 0 ? 0 : -1;
+  /* Stop any prior official TTS asynchronously so bound scripts (DeepSeek,
+   * Grok, ChatGPT, etc.) can start playing their cached greeting immediately
+   * instead of blocking 400-900ms on ubus mediaplayer stop. */
+  pid_t p = fork();
+  if (p < 0) return -1;
+  if (p == 0) {
+    pid_t g = fork();
+    if (g == 0) {
+      int null = open("/dev/null", O_WRONLY);
+      if (null >= 0) { dup2(null, 1); dup2(null, 2); close(null); }
+      execl("/bin/wakeup.sh", "wakeup.sh", "--lx06-stop-tts", (char *)NULL);
+      _exit(127);
+    }
+    _exit(0);
+  }
+  while (waitpid(p, NULL, 0) < 0 && errno == EINTR) {}
+  return 0;
 }
 
 static void lx06_bind_poll(void) {
@@ -4885,6 +5105,7 @@ static void lx06_bind_poll(void) {
 }
 static void ww_dispatch(const ww_word_t *word,const char *event) {
     if(word->link[0]&&!lx06_scripts_allowed()) {ww_log("TRIGGER-DISABLED label=%s",word->name);return;}
+    lx06_notify_music_wake_duck();
     {
       int ran = 0;
       if (word->link[0] && (app_file_marker_flags(word->link) & APP_LOCAL_WAKEWORD)) {
@@ -5046,8 +5267,6 @@ static int ww_cloud_on(void) {
 #include "../wakeword/wake_policy.h"
 #include "local-wake-epoch.inc"
 #include "wake-log-api.inc"
-#include "wake-report-api.inc"
-#include "wake-training-api.inc"
 /* GET /api/wakeword — 总览（词列表/守护状态/余量/录音进度/可链接脚本）。 */
 static void h_ww_list(int fd) {
   if (oww_managed()) { h_oww_status(fd); return; }
@@ -5079,10 +5298,15 @@ static void h_ww_list(int fd) {
       closedir(bd);
     }
     int service = ww_service_up();
+    char intr[256], bye[256], intr_e[600], bye_e[600];
+    ww_official_words_read("official_interrupt", WW_OFFICIAL_INTERRUPT_DEFAULT, intr, sizeof(intr));
+    ww_official_words_read("official_goodbye", WW_OFFICIAL_GOODBYE_DEFAULT, bye, sizeof(bye));
+    json_escape(intr, strlen(intr), intr_e, sizeof(intr_e));
+    json_escape(bye, strlen(bye), bye_e, sizeof(bye_e));
     k += snprintf(js + k, sizeof(js) - (size_t)k,
-      "{\"ok\":true,\"local_wake\":1,\"dispatch_ready\":%s,\"management_ui_read_only\":false,\"service\":%d,\"data_free_kb\":%ld,\"official\":%d,\"official_bind\":\"%s\",\"official_fallback\":%d,\"cloud_verify\":%d,\"bindable\":[",
+      "{\"ok\":true,\"local_wake\":1,\"dispatch_ready\":%s,\"management_ui_read_only\":false,\"service\":%d,\"data_free_kb\":%ld,\"official\":%d,\"official_continuous\":%d,\"official_interrupt\":\"%s\",\"official_goodbye\":\"%s\",\"official_bind\":\"%s\",\"official_fallback\":%d,\"cloud_verify\":%d,\"bindable\":[",
       service && (ww_epoch_capture_enabled() || access(WWHOME "/paired-capture-v1", R_OK)==0) ? "true" : "false", service,
-      data_free_kb(), ww_official_read(), bound, fallback, ww_cloud_on());
+      data_free_kb(), ww_official_read(), ww_official_continuous_read(), intr_e, bye_e, bound, fallback, ww_cloud_on());
     for (int i = 0; i < bi; i++) {
       char ae[128];
       json_escape(bindable[i], strlen(bindable[i]), ae, sizeof(ae));
@@ -5164,6 +5388,38 @@ static void h_ww_official(int fd, const char *body) {
     app_http_error(fd, 500, "无法保存官方唤醒词开关"); return;
   }
   send_json(fd, on ? "{\"ok\":true,\"on\":1}" : "{\"ok\":true,\"on\":0}");
+}
+static void h_ww_official_continuous(int fd, const char *body) {
+  char en[8] = "", intr[256] = "", bye[256] = "";
+  int have_on = 0, have_intr = 0, have_bye = 0;
+  if (app_json_strx(body, "on", en, sizeof(en), &have_on) != 0 ||
+      app_json_strx(body, "interrupt", intr, sizeof(intr), &have_intr) != 0 ||
+      app_json_strx(body, "goodbye", bye, sizeof(bye), &have_bye) != 0 ||
+      (!have_on && !have_intr && !have_bye)) {
+    app_http_error(fd, 400, "参数无效"); return;
+  }
+  if (have_on) {
+    int on = (en[0] == '1' || !strcmp(en, "true"));
+    if (ww_official_continuous_apply(on) != 0) {
+      app_http_error(fd, 500, "无法保存官方小爱连续对话开关"); return;
+    }
+  }
+  if (have_intr && ww_official_words_apply("official_interrupt", intr) != 0) {
+    app_http_error(fd, 400, "打断词格式无效或过长"); return;
+  }
+  if (have_bye && ww_official_words_apply("official_goodbye", bye) != 0) {
+    app_http_error(fd, 400, "结束词格式无效或过长"); return;
+  }
+  int cur_on = ww_official_continuous_read();
+  char cur_intr[256], cur_bye[256], intr_e[600], bye_e[600], resp[1400];
+  ww_official_words_read("official_interrupt", WW_OFFICIAL_INTERRUPT_DEFAULT, cur_intr, sizeof(cur_intr));
+  ww_official_words_read("official_goodbye", WW_OFFICIAL_GOODBYE_DEFAULT, cur_bye, sizeof(cur_bye));
+  json_escape(cur_intr, strlen(cur_intr), intr_e, sizeof(intr_e));
+  json_escape(cur_bye, strlen(cur_bye), bye_e, sizeof(bye_e));
+  snprintf(resp, sizeof(resp),
+           "{\"ok\":true,\"on\":%d,\"official_continuous\":%d,\"official_interrupt\":\"%s\",\"official_goodbye\":\"%s\"}",
+           cur_on, cur_on, intr_e, bye_e);
+  send_json(fd, resp);
 }
 /* WT1-OFFICIAL-BIND-API §2.9. confirm=1 is required before a non-empty bind. */
 static int lx06_finish_previous_binding(const char *previous) {
@@ -5852,9 +6108,38 @@ static void h_ww_rec_play(int fd, const char *body) {
 
 /* --- Online upgrade integrity preflight (NO flash/DATA/env writes) --- */
 static void ota_record_install_rejection(int code, const char *json);
+/* RFC 7230 §6.6 graceful close: closing a TCP socket with unread upload bytes
+ * triggers kernel RST and wipes the HTTP 413/422/503 JSON before Chrome/Edge
+ * can read it. Half-close writes first, then drain briefly on real sockets. */
+static void ota_graceful_close_fd(int fd) {
+  int64_t deadline;
+  size_t drained = 0;
+  char discard[4096];
+  if (fd < 0) return;
+  if (shutdown(fd, SHUT_WR) != 0) return; /* pipes / non-sockets: skip drain */
+  deadline = lk_now_ms() + 150;
+  while (drained < 262144) {
+    struct pollfd pfd;
+    int64_t rem = deadline - lk_now_ms();
+    int ready;
+    ssize_t n;
+    if (rem <= 0) break;
+    pfd.fd = fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    ready = poll(&pfd, 1, rem < 25 ? (int)rem : 25);
+    if (ready < 0 && errno == EINTR) continue;
+    if (ready <= 0) break;
+    n = recv(fd, discard, sizeof(discard), MSG_DONTWAIT);
+    if (n < 0 && (errno == EINTR || errno == EAGAIN)) continue;
+    if (n <= 0) break;
+    drained += (size_t)n;
+  }
+}
 static int ota_http_reject(conn_t *c, int code, const char *reason, const char *json) {
   if (c->ota_install_validated) ota_record_install_rejection(code, json);
   send_err(c->fd, code, reason, json);
+  ota_graceful_close_fd(c->fd);
   conn_close(c);
   return 1;
 }
@@ -5864,15 +6149,29 @@ static void ota_receipt_feed(const conn_t *c, const void *bytes, size_t size);
 static const char *ota_receipt_remember(const conn_t *c, const ota_manifest *m, const char *source,
                                         char attempt[33]);
 
-/* tmpfs quota measures filesystem capacity. Keep 16 MiB of physical
- * headroom after the remaining bytes of a staged upload land. */
+/* tmpfs quota measures filesystem capacity. Legacy install-v1 keeps 16 MiB
+ * headroom after the staged file; streaming install-v2 only holds 64 KiB
+ * blocks in RAM so 10 MiB headroom is safe even on 128 MiB LX06 speakers. */
 #ifndef OTA_MEMINFO_PATH
 #define OTA_MEMINFO_PATH "/proc/meminfo"
 #endif
 #define OTA_MEMORY_RESERVE_KB (16 * 1024)
+#define OTA_STREAM_RESERVE_KB (10 * 1024)
 #define OTA_MEMORY_RECHECK_BYTES (1024 * 1024)
 #define OTA_BLOCK_BYTES 65536u
 #define OTA_BODY_MAX (4096u + 46u * 1024u * 1024u)
+static void ota_write_sysctl(const char *path, const char *val) {
+  int fd = open(path, O_WRONLY | O_CLOEXEC);
+  if (fd >= 0) {
+    (void)!write(fd, val, strlen(val));
+    close(fd);
+  }
+}
+static void ota_reclaim_memory(void) {
+  sync();
+  ota_write_sysctl("/proc/sys/vm/drop_caches", "3\n");
+  ota_write_sysctl("/proc/sys/vm/compact_memory", "1\n");
+}
 static long ota_available_memory_kb(void) {
   FILE *f = fopen(OTA_MEMINFO_PATH, "r");
   char line[160];
@@ -5887,8 +6186,20 @@ static long ota_available_memory_kb(void) {
 static long ota_required_memory_kb(size_t remaining) {
   return OTA_MEMORY_RESERVE_KB + (long)((remaining + 1023ULL) / 1024ULL);
 }
+static long ota_required_stream_memory_kb(void) {
+  return OTA_STREAM_RESERVE_KB + (long)((OTA_BLOCK_BYTES + 1023ULL) / 1024ULL);
+}
+static int ota_ensure_memory_kb(long required, long *out_avail) {
+  long avail = ota_available_memory_kb();
+  if (avail < required) {
+    ota_reclaim_memory();
+    avail = ota_available_memory_kb();
+  }
+  if (out_avail) *out_avail = avail;
+  return avail >= required;
+}
 static int ota_staging_memory_ok(size_t remaining) {
-  return ota_available_memory_kb() >= ota_required_memory_kb(remaining);
+  return ota_ensure_memory_kb(ota_required_memory_kb(remaining), NULL);
 }
 static int ota_http_memory_reject(conn_t *c, const char *version, long available, long required) {
   char result[256];
@@ -5946,12 +6257,11 @@ static void ota_http_data(conn_t *c, const void *bytes, size_t size) {
   }
   if (c->ota_prepare) {
     char attempt[33], boot_id[37];
-    /* The complete verification body is already consumed. Report a memory
-       rejection here, while the HTTP error can reach the browser, before it
-       starts the second upload. The installer still checks again. */
-    long available = ota_available_memory_kb();
-    long required = ota_required_memory_kb(OTA_BLOCK_BYTES);
-    if (available < required) {
+    /* The complete verification body is already consumed. Reclaim page cache
+       once if tight, and report any memory rejection before the second upload. */
+    long available = -1;
+    long required = ota_required_stream_memory_kb();
+    if (!ota_ensure_memory_kb(required, &available)) {
       ota_http_memory_reject(c, m->version, available, required);
       return;
     }
@@ -6175,7 +6485,7 @@ static int ota_upload_next(struct ota_upload *u) {
   if (!wanted) { u->error = "upload_cancelled"; return -1; }
   if (!sess_ok(c->ota_cookie)) { u->error = "session_expired"; return -1; }
   if (!(index % (OTA_MEMORY_RECHECK_BYTES / OTA_BLOCK_BYTES)) &&
-      !ota_staging_memory_ok(sizeof(u->block))) {
+      !ota_ensure_memory_kb(ota_required_stream_memory_kb(), NULL)) {
     u->error = "insufficient_memory"; return -1;
   }
   memcpy(u->block, c->buf + c->head_end + u->prefix_used, got);
@@ -6303,6 +6613,8 @@ static int ota_fw_env_get_retry(const char *name, char *out, size_t outsz) {
   for (attempt = 0; attempt < 3; attempt++) {
     if (ota_parent_fw_env_get(name, out, outsz) == 0) return 0;
     if (attempt < 2) {
+      /* nand_env 需要 256KiB 连续页（order:4/6）；重试前清理页缓存并整理内存碎片 */
+      ota_reclaim_memory();
       struct timespec ts = { 0, 500 * 1000 * 1000 };
       nanosleep(&ts, 0);
     }
@@ -6311,20 +6623,67 @@ static int ota_fw_env_get_retry(const char *name, char *out, size_t outsz) {
 }
 
 static int ota_fw_env_set(const char *name, const char *value) {
-  int st;
-  pid_t pid = fork();
-  if (pid < 0) return -1;
+  int p[2], st, bad_out = 0;
+  pid_t pid, waited;
+  char out[512];
+  size_t used = 0;
+  struct sigaction sa, old_sa;
+  int sig_saved = 0;
+  if (pipe(p) != 0) return -1;
+  sigemptyset(&sa.sa_mask);
+  sa.sa_handler = SIG_DFL;
+  sa.sa_flags = 0;
+  if (sigaction(SIGCHLD, &sa, &old_sa) == 0) sig_saved = 1;
+  pid = fork();
+  if (pid < 0) {
+    close(p[0]); close(p[1]);
+    if (sig_saved) (void)sigaction(SIGCHLD, &old_sa, NULL);
+    return -1;
+  }
   if (pid == 0) {
     signal(SIGCHLD, SIG_DFL); signal(SIGPIPE, SIG_DFL);
+    close(p[0]);
     {
       int dn = open("/dev/null", O_RDWR);
-      if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
+      if (dn >= 0) { dup2(dn, 0); if (dn > 2) close(dn); }
+      dup2(p[1], 1);
+      dup2(p[1], 2);
+      if (p[1] > 2) close(p[1]);
     }
     execl("/usr/bin/fw_env", "fw_env", "-s", name, value, (char *)0);
     _exit(127);
   }
-  if (waitpid(pid, &st, 0) != pid) return -1;
-  return (WIFEXITED(st) && WEXITSTATUS(st) == 0) ? 0 : -1;
+  close(p[1]);
+  for (;;) {
+    char chunk[128];
+    ssize_t rd = read(p[0], chunk, sizeof(chunk));
+    if (rd < 0 && errno == EINTR) continue;
+    if (rd <= 0) break;
+    if (used < sizeof(out) - 1) {
+      size_t take = (size_t)rd;
+      if (take > sizeof(out) - 1 - used) take = sizeof(out) - 1 - used;
+      memcpy(out + used, chunk, take);
+      used += take;
+    }
+  }
+  close(p[0]);
+  out[used] = 0;
+  do { waited = waitpid(pid, &st, 0); } while (waited < 0 && errno == EINTR);
+  if (sig_saved) (void)sigaction(SIGCHLD, &old_sa, NULL);
+  /* 厂商 fw_env -s 成功时固定打印:
+       [ubootenv] update_bootenv_varible name [...]: value [...]
+       [ubootenv] Save ubootenv to /dev/nand_env succeed!
+     绝不能把 "[ubootenv]" 当失败；只判真实错误词，并依赖后续 fw_env -g 回读核验。 */
+  if (used > 0 && (strstr(out, "Cannot") || strstr(out, "error") ||
+                   strstr(out, "Error") || strstr(out, "fail") ||
+                   strstr(out, "Fail") || strstr(out, "invalid")))
+    bad_out = 1;
+  if (bad_out || waited != pid || !WIFEXITED(st) || WEXITSTATUS(st) != 0) {
+    fprintf(stderr, "[LX06OTA] fw_env -s %s %s failed (bad_out=%d waited=%d st=0x%x): %s\n",
+            name, value, bad_out, (int)waited, st, out);
+    return -1;
+  }
+  return 0;
 }
 
 /* R1b: 启动时 (无 46MB tmpfs 高压窗) 缓存 board_id/boot_part。
@@ -6348,13 +6707,65 @@ static void ota_boot_env_cache_init(void) {
   }
 }
 
-/* /proc/mtd → 分区表（设备号/大小/名字） */
+/* /proc/mtd → 分区表（设备号/原始大小/扣坏块可用大小/坏块数/名字） */
 typedef struct {
   int num;
-  unsigned int erase_size;
   unsigned long long size;
+  unsigned long long usable;
+  int bad_blocks;
   char name[32];
 } ota_mtd_part;
+
+/* 只读探测 NAND 槽位坏块数并计算可用容量；宿主机/模拟环境无 /dev/mtdN 时回退原始容量 */
+static unsigned long long ota_mtd_probe_usable(int mtd_num, unsigned long long raw_size,
+                                               unsigned int erasesize_hint, int *out_bad) {
+  char dev[32];
+  int fd, bad = 0;
+  LX06_STATBUF st;
+  struct mtd_info_user info;
+  unsigned long long off;
+  if (out_bad) *out_bad = -1;
+#ifdef OTA_TEST_BAD_BLOCKS_HOOK
+  {
+    int injected = OTA_TEST_BAD_BLOCKS_HOOK(mtd_num);
+    if (injected >= 0 && erasesize_hint > 0) {
+      unsigned long long loss = (unsigned long long)injected * (unsigned long long)erasesize_hint;
+      if (out_bad) *out_bad = injected;
+      return loss >= raw_size ? 0ULL : raw_size - loss;
+    }
+  }
+#else
+  (void)erasesize_hint;
+#endif
+  snprintf(dev, sizeof(dev), "/dev/mtd%d", mtd_num);
+  fd = open(dev, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+  if (fd < 0) return raw_size;
+  if (LX06_FSTAT(fd, &st) != 0 || !S_ISCHR(st.st_mode) ||
+      ioctl(fd, MEMGETINFO, &info) != 0 ||
+      (info.type != MTD_NANDFLASH && info.type != MTD_MLCNANDFLASH) ||
+      info.erasesize == 0 || info.size == 0 ||
+      (unsigned long long)info.size != raw_size ||
+      (info.size % info.erasesize) != 0) {
+    close(fd);
+    return raw_size;
+  }
+  for (off = 0; off < (unsigned long long)info.size; off += (unsigned long long)info.erasesize) {
+    int64_t pos = (int64_t)off;
+    int rc = ioctl(fd, MEMGETBADBLOCK, &pos);
+    if (rc < 0) {
+      close(fd);
+      return raw_size;
+    }
+    if (rc > 0) bad++;
+  }
+  close(fd);
+  if (out_bad) *out_bad = bad;
+  {
+    unsigned long long loss = (unsigned long long)bad * (unsigned long long)info.erasesize;
+    return loss >= raw_size ? 0ULL : raw_size - loss;
+  }
+}
+
 static int ota_mtd_scan_ex(ota_mtd_part *parts, int maxparts, int *read_error) {
   FILE *f = fopen("/proc/mtd", "r");
   char line[160];
@@ -6373,9 +6784,14 @@ static int ota_mtd_scan_ex(ota_mtd_part *parts, int maxparts, int *read_error) {
     if (sscanf(line, "mtd%u:", &dev) != 1) continue;
     if (sscanf(colon + 1, "%llx %x \"%31[a-zA-Z0-9_]\"", &size, &esz, name) != 3) continue;
     parts[n].num = (int)dev;
-    parts[n].erase_size = esz;
     parts[n].size = size;
+    parts[n].usable = size;
+    parts[n].bad_blocks = -1;
     snprintf(parts[n].name, sizeof(parts[n].name), "%s", name);
+    if (!strcmp(name, "boot0") || !strcmp(name, "boot1") ||
+        !strcmp(name, "system0") || !strcmp(name, "system1")) {
+      parts[n].usable = ota_mtd_probe_usable((int)dev, size, esz, &parts[n].bad_blocks);
+    }
     n++;
   }
   if (ferror(f)) {
@@ -6399,52 +6815,18 @@ static ota_mtd_part *ota_mtd_find(const ota_mtd_part *parts, int n, const char *
  * Both boot slots must fit the stock 6 MiB boot image independently. */
 #define OTA_BOOT_SLOT_MIN_BYTES 0x600000ULL
 
-#define OTA_BOARD1_BOOT_PAYLOAD_BYTES (2582U * 2048U)
-#define OTA_BOARD1_BOOT_PAYLOAD_SHA "d9512cf190eea1935c41a0cda0d5d46e718a0936ff1f4132d10041272b09a38e"
-
-static const char *ota_board1_layout_error(const ota_mtd_part *parts, int n) {
-  static const struct {
-    const char *name;
-    int num;
-    unsigned long long size;
-  } required[] = {
-    { "boot0", 2, 0x600000ULL }, { "boot1", 3, 0x600000ULL },
-    { "system0", 4, 0x2840000ULL }, { "system1", 5, 0x2800000ULL },
-    { "data", 6, 0x13c0000ULL }
-  };
-  static const char expected_dt[] = "xiaomi_lx06_v01";
-  char dt[sizeof(expected_dt) + 1];
-  FILE *file = fopen("/proc/device-tree/amlogic-dt-id", "rb");
-  if (!file) return "board1_device_tree_mismatch";
-  size_t read_size = fread(dt, 1, sizeof(dt), file);
-  int valid_dt = !ferror(file) && read_size == sizeof(expected_dt) &&
-                 memcmp(dt, expected_dt, sizeof(expected_dt)) == 0;
-  fclose(file);
-  if (!valid_dt) return "board1_device_tree_mismatch";
-
-  for (size_t i = 0; i < sizeof(required) / sizeof(required[0]); i++) {
-    int matches = 0;
-    for (int j = 0; j < n; j++) {
-      if (parts[j].num != required[i].num && strcmp(parts[j].name, required[i].name))
-        continue;
-      if (parts[j].num != required[i].num || strcmp(parts[j].name, required[i].name) ||
-          parts[j].size != required[i].size || parts[j].erase_size != 0x20000U)
-        return "board1_partition_layout_mismatch";
-      matches++;
-    }
-    if (matches != 1) return "board1_partition_layout_mismatch";
-  }
-  return NULL;
-}
-
 struct ota_slot_fit {
   const char *source, *target, *system, *error;
   unsigned long long boot0, boot1, kernel_limit, rootfs_limit;
+  int kernel_bad_blocks, rootfs_bad_blocks;
 };
 
 static struct ota_slot_fit ota_check_slot_fit(const ota_mtd_part *parts, int n,
                                               const char *source, const ota_manifest *m) {
-  struct ota_slot_fit fit = { .source = "", .target = "", .system = "" };
+  struct ota_slot_fit fit = {
+    .source = "", .target = "", .system = "",
+    .kernel_bad_blocks = -1, .rootfs_bad_blocks = -1
+  };
   if (strcmp(source, "boot0") && strcmp(source, "boot1")) {
     fit.error = "boot_slot_unavailable";
     return fit;
@@ -6460,8 +6842,10 @@ static struct ota_slot_fit ota_check_slot_fit(const ota_mtd_part *parts, int n,
   const ota_mtd_part *system = source[4] == '0' ? system1 : system0;
   fit.boot0 = boot0 ? boot0->size : 0;
   fit.boot1 = boot1 ? boot1->size : 0;
-  fit.kernel_limit = boot ? boot->size : 0;
-  fit.rootfs_limit = system ? system->size : 0;
+  fit.kernel_limit = boot ? boot->usable : 0;
+  fit.rootfs_limit = system ? system->usable : 0;
+  fit.kernel_bad_blocks = boot ? boot->bad_blocks : -1;
+  fit.rootfs_bad_blocks = system ? system->bad_blocks : -1;
   if (n <= 0) fit.error = "mtd_layout_unavailable";
   else if (!boot0 || !boot1 || !system0 || !system1) fit.error = "slot_names_unavailable";
   else if (fit.boot0 < OTA_BOOT_SLOT_MIN_BYTES || fit.boot1 < OTA_BOOT_SLOT_MIN_BYTES)
@@ -6472,17 +6856,19 @@ static struct ota_slot_fit ota_check_slot_fit(const ota_mtd_part *parts, int n,
 }
 
 static int ota_http_slot_reject(conn_t *c, const ota_manifest *m, const struct ota_slot_fit *fit) {
-  char json[640];
+  char json[720];
   int too_large = !strcmp(fit->error, "kernel_too_large_for_slot") ||
                   !strcmp(fit->error, "rootfs_too_large_for_slot");
   snprintf(json, sizeof(json),
            "{\"ok\":false,\"phase\":\"preflight\",\"error\":\"%s\",\"version\":\"%s\","
            "\"source\":\"%s\",\"target\":\"%s\",\"system_partition\":\"%s\","
            "\"kernel_size\":%llu,\"kernel_slot_bytes\":%llu,\"rootfs_size\":%llu,"
-           "\"rootfs_slot_bytes\":%llu,\"boot0_bytes\":%llu,\"boot1_bytes\":%llu}",
+           "\"rootfs_slot_bytes\":%llu,\"boot0_bytes\":%llu,\"boot1_bytes\":%llu,"
+           "\"kernel_bad_blocks\":%d,\"rootfs_bad_blocks\":%d}",
            fit->error, m->version, fit->source, fit->target, fit->system,
            (unsigned long long)m->kernel_size, fit->kernel_limit,
-           (unsigned long long)m->rootfs_size, fit->rootfs_limit, fit->boot0, fit->boot1);
+           (unsigned long long)m->rootfs_size, fit->rootfs_limit, fit->boot0, fit->boot1,
+           fit->kernel_bad_blocks, fit->rootfs_bad_blocks);
   return ota_http_reject(c, too_large ? 413 : 422,
                          too_large ? "Request Entity Too Large" : "Unprocessable Entity", json);
 }
@@ -6584,7 +6970,7 @@ static int ota_wait_part(pid_t pid, int64_t deadline) {
 /* 把 file[off, off+size) 流式送入 `mtd write - /dev/mtdN`（stdin） */
 static int ota_mtd_stream_write(const char *file, unsigned long long off,
                                 unsigned long long size, int mtd_num,
-                                struct ota_upload *upload, int64_t deadline) {
+                                struct ota_upload *upload) {
   char dev[32];
   char *argv[] = { "/sbin/mtd", "write", "-", dev, 0 };
   int src = -1, p[2], status;
@@ -6598,7 +6984,7 @@ static int ota_mtd_stream_write(const char *file, unsigned long long off,
     if (lseek(src, (off_t)off, SEEK_SET) < 0) { close(src); return -1; }
   }
   if (pipe(p)) { close(src); return -1; }
-  if (deadline && fcntl(p[1], F_SETFL, O_NONBLOCK) < 0) {
+  if (upload && fcntl(p[1], F_SETFL, O_NONBLOCK) < 0) {
     close(p[0]); close(p[1]); close(src); return -1;
   }
   pid = fork();
@@ -6606,7 +6992,7 @@ static int ota_mtd_stream_write(const char *file, unsigned long long off,
   if (pid == 0) {
     signal(SIGCHLD, SIG_DFL); signal(SIGPIPE, SIG_DFL);
     close(p[1]);
-    if (deadline && (prctl(PR_SET_PDEATHSIG, SIGKILL) || getppid() != owner)) _exit(127);
+    if (upload && (prctl(PR_SET_PDEATHSIG, SIGKILL) || getppid() != owner)) _exit(127);
     if (dup2(p[0], 0) < 0) _exit(127);
     close(p[0]);
     {
@@ -6619,10 +7005,6 @@ static int ota_mtd_stream_write(const char *file, unsigned long long off,
   close(p[0]);
   while (sent < size) {
     size_t want = size - sent < sizeof(buf) ? (size_t)(size - sent) : sizeof(buf);
-    if (deadline && lk_now_ms() >= deadline) {
-      if (upload) upload->error = "partition_write_timeout";
-      goto stream_failed;
-    }
     ssize_t r = upload ? ota_upload_read(upload, buf, want) : read(src, buf, want);
     size_t offp = 0;
     if (!upload && r < 0 && errno == EINTR) continue;
@@ -6631,12 +7013,12 @@ static int ota_mtd_stream_write(const char *file, unsigned long long off,
       ssize_t w = write(p[1], buf + offp, (size_t)r - offp);
       if (w <= 0) {
         if (w < 0 && errno == EINTR) continue;
-        if (w < 0 && deadline && errno == EAGAIN) {
+        if (w < 0 && upload && errno == EAGAIN) {
           struct pollfd fd = { p[1], POLLOUT, 0 };
-          int64_t remaining = deadline - lk_now_ms();
+          int64_t remaining = upload->deadline - lk_now_ms();
           int ready = remaining > 0 ? poll(&fd, 1, remaining < 30000 ? (int)remaining : 30000) : 0;
           if ((ready > 0 && (fd.revents & POLLOUT)) || (ready < 0 && errno == EINTR)) continue;
-          if (ready == 0 && upload) upload->error = "partition_write_timeout";
+          if (ready == 0) upload->error = "partition_write_timeout";
         }
         goto stream_failed;
       }
@@ -6646,14 +7028,14 @@ static int ota_mtd_stream_write(const char *file, unsigned long long off,
   }
   close(p[1]);
   close(src);
-  status = ota_wait_part(pid, deadline);
+  status = ota_wait_part(pid, upload ? upload->deadline : 0);
   if (status == -2 && upload) upload->error = "partition_write_timeout";
   return status == 0 ? 0 : -1;
 
 stream_failed:
   close(p[1]);
   close(src);
-  if (deadline) ota_kill_part(pid);
+  if (upload) ota_kill_part(pid);
   else (void)ota_wait_part(pid, 0);
   return -1;
 }
@@ -6721,50 +7103,6 @@ static int ota_mtd_stream_verify(unsigned long long size, const char *mtd_name,
   return ota_sha_matches(digest, expected_hex) ? 0 : -1;
 }
 
-/* Validate the known boot payload and hash the full partition, including padding.
- * The target must match the full source image before the boot slot can change. */
-static int ota_board1_boot_hash(const char *device, char full_hash[65], int64_t deadline) {
-  int fd = open(device, O_RDONLY | O_CLOEXEC);
-  unsigned char buf[65536], digest[32];
-  unsigned long long got = 0;
-  ota_sha payload, full;
-  if (fd < 0) return -1;
-  ota_sha_init(&payload);
-  ota_sha_init(&full);
-  while (got < OTA_BOOT_SLOT_MIN_BYTES) {
-    size_t left = (size_t)(OTA_BOOT_SLOT_MIN_BYTES - got);
-    if (lk_now_ms() >= deadline) break;
-    ssize_t n = read(fd, buf, left < sizeof(buf) ? left : sizeof(buf));
-    if (n < 0 && errno == EINTR) continue;
-    if (n <= 0) break;
-    if (got < OTA_BOARD1_BOOT_PAYLOAD_BYTES) {
-      size_t prefix = (size_t)(OTA_BOARD1_BOOT_PAYLOAD_BYTES - got);
-      ota_sha_update(&payload, buf, prefix < (size_t)n ? prefix : (size_t)n);
-    }
-    ota_sha_update(&full, buf, (unsigned long)n);
-    got += (unsigned long long)n;
-  }
-  close(fd);
-  if (got != OTA_BOOT_SLOT_MIN_BYTES) return -1;
-  ota_sha_final(&payload, digest);
-  if (!ota_sha_matches(digest, OTA_BOARD1_BOOT_PAYLOAD_SHA)) return -2;
-  ota_sha_final(&full, digest);
-  for (size_t i = 0; i < sizeof(digest); i++)
-    snprintf(full_hash + 2 * i, 3, "%02x", digest[i]);
-  return 0;
-}
-
-static int ota_upload_discard(struct ota_upload *upload, unsigned long long size) {
-  while (size) {
-    if (upload->block_size == upload->block_used && ota_upload_next(upload)) return -1;
-    size_t available = upload->block_size - upload->block_used;
-    size_t consumed = size < available ? (size_t)size : available;
-    upload->block_used += consumed;
-    size -= consumed;
-  }
-  return 0;
-}
-
 struct ota_install_plan {
   const char *pkg;
   const char *version;
@@ -6773,7 +7111,6 @@ struct ota_install_plan {
   const char *kernel_hash;
   const char *rootfs_hash;
   int wipe;
-  int preserve_boot;
   int lock_fd;            /* worker 持有到 _exit，flock 随之释放 */
   const char *source_slot;/* "boot0" | "boot1"（指向 fork 前静态区） */
   struct ota_upload *upload;
@@ -6828,10 +7165,12 @@ static const char *ota_running_slot(void) {
   return "";
 }
 
+/* 返回 1=一致；0=槽位不一致（source_slot_changed）；-1=env 读失败（boot_part_unavailable） */
 static int ota_source_still_active(const char *source, int system_mtd) {
   char curr[32];
-  return ota_running_system_mtd() == system_mtd &&
-         !ota_fw_env_get_retry("boot_part", curr, sizeof(curr)) && !strcmp(curr, source);
+  if (ota_running_system_mtd() != system_mtd) return 0;
+  if (ota_fw_env_get_retry("boot_part", curr, sizeof(curr)) != 0) return -1;
+  return strcmp(curr, source) == 0 ? 1 : 0;
 }
 
 static int ota_upload_connected(const struct ota_upload *upload) {
@@ -6843,6 +7182,15 @@ static int ota_upload_connected(const struct ota_upload *upload) {
   return n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK);
 }
 
+static int ota_upload_has_extra(const struct ota_upload *upload) {
+  char extra;
+  ssize_t n;
+  do {
+    n = recv(upload->conn->fd, &extra, 1, MSG_DONTWAIT | MSG_PEEK);
+  } while (n < 0 && errno == EINTR);
+  return n > 0;
+}
+
 static void ota_install_worker(const struct ota_install_plan *plan) {
   ota_mtd_part parts[16];
   const ota_mtd_part *kb, *kbo, *s0p, *s1p, *tboot, *tsys;
@@ -6850,9 +7198,6 @@ static void ota_install_worker(const struct ota_install_plan *plan) {
   const char *phase = "preparing";
   char cur[32] = "";
   char source_boot_id[37] = "";
-  char active_boot[32], active_boot_hash[65];
-  const char *boot_hash = plan->kernel_hash;
-  unsigned long long boot_size = plan->kernel_size;
   char err[48] = "";
   int n, failed = 0, i, audio_stopped = 0;
   int upload_fd = plan->upload ? plan->upload->conn->fd : -1;
@@ -6901,73 +7246,53 @@ static void ota_install_worker(const struct ota_install_plan *plan) {
   if (!tboot || !tsys) OTA_FAIL("target_slot_unavailable");
   if (kb->size < OTA_BOOT_SLOT_MIN_BYTES || kbo->size < OTA_BOOT_SLOT_MIN_BYTES)
     OTA_FAIL("boot_geometry_unexpected");
-  if (plan->kernel_size > tboot->size) OTA_FAIL("kernel_too_large_for_slot");
-  if (plan->rootfs_size > tsys->size) OTA_FAIL("rootfs_too_large_for_slot");
-
-  if (plan->preserve_boot) {
-    char board[16];
-    const char *layout_error = ota_board1_layout_error(parts, n);
-    if (layout_error) OTA_FAIL(layout_error);
-    if (ota_fw_env_get_retry("board_id", board, sizeof(board)) || strcmp(board, "1"))
-      OTA_FAIL("source_board_changed");
-    if (plan->wipe || access("/data/.lx06-deepwipe", F_OK) == 0)
-      OTA_FAIL("board1_data_preservation_required");
-    if (!ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num))
-      OTA_FAIL("source_slot_changed");
-    snprintf(active_boot, sizeof(active_boot), "/dev/mtdblock%d",
-             plan->source_slot[4] == '0' ? kb->num : kbo->num);
-    int hash_rc = ota_board1_boot_hash(active_boot, active_boot_hash,
-                                     deadline ? deadline : lk_now_ms() + 600000);
-    if (hash_rc) OTA_FAIL(hash_rc == -2 ? "board1_active_boot_unrecognized" : "board1_active_boot_read_failed");
-    boot_hash = active_boot_hash;
-    boot_size = OTA_BOOT_SLOT_MIN_BYTES;
-  }
+  if (plan->kernel_size > tboot->usable) OTA_FAIL("kernel_too_large_for_slot");
+  if (plan->rootfs_size > tsys->usable) OTA_FAIL("rootfs_too_large_for_slot");
 
   if (plan->upload) {
-    if (!ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num))
-      OTA_FAIL("source_slot_changed");
+    int active_rc = ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num);
+    if (active_rc <= 0)
+      OTA_FAIL(active_rc < 0 ? "boot_part_unavailable" : "source_slot_changed");
     if (ota_upload_next(plan->upload)) OTA_FAIL(plan->upload->error);
     if (plan->upload->block_size <= OTA_KERNEL_OFF) OTA_FAIL("upload_changed");
     plan->upload->block_used = OTA_KERNEL_OFF;
+    /* 128 MiB 紧张内存设备在刷写前先停音频服务释放 ~15-20 MiB，避免写/校验/commit 阶段 OOM */
+    if (ota_available_memory_kb() < OTA_MEMORY_RESERVE_KB) {
+      ota_audio_stop();
+      audio_stopped = 1;
+    }
   } else {
     ota_audio_stop();
     audio_stopped = 1;
   }
-  /* 官方 stop_service 模式：写前 sync + 丢弃页缓存（运行中系统的 rootfs 页），
-   * 降低刷写期 RAM 压力。失败忽略（模拟环境无 /proc/sys/vm/drop_caches）。 */
-  sync();
-  (void)system("echo 3 > /proc/sys/vm/drop_caches 2>/dev/null");
+  /* 写前 sync + 丢弃页缓存 + 内存碎片整理（无 fork），降低刷写期 RAM 压力。 */
+  ota_reclaim_memory();
 
   phase = "writing_kernel";
   ota_install_status("running", phase, plan->version, plan->source_slot, tname, plan->wipe, 0, attempt);
-  if (plan->preserve_boot) {
-    if (plan->upload && ota_upload_discard(plan->upload, plan->kernel_size))
-      OTA_FAIL(plan->upload->error);
-    if (ota_mtd_stream_write(active_boot, 0, boot_size, tboot->num, NULL,
-                             deadline ? deadline : lk_now_ms() + 600000))
-      OTA_FAIL("board1_boot_clone_failed");
-  } else if (ota_mtd_stream_write(plan->pkg, OTA_KERNEL_OFF, boot_size, tboot->num,
-                                  plan->upload, deadline)) {
+  if (ota_mtd_stream_write(plan->pkg, OTA_KERNEL_OFF, plan->kernel_size, tboot->num, plan->upload) != 0)
     OTA_FAIL(plan->upload && plan->upload->error ? plan->upload->error : "kernel_write_failed");
-  }
   if (!plan->upload) {
     phase = "verifying_kernel";
     ota_install_status("running", phase, plan->version, plan->source_slot, tname, plan->wipe, 0, attempt);
-    if (ota_mtd_stream_verify(boot_size, tname, boot_hash, plan->preserve_boot ? lk_now_ms() + 600000 : 0) != 0)
+    if (ota_mtd_stream_verify(plan->kernel_size, tname, plan->kernel_hash, 0) != 0)
       OTA_FAIL("kernel_readback_mismatch");
   }
   phase = "writing_rootfs";
   ota_install_status("running", phase, plan->version, plan->source_slot, tname, plan->wipe, 0, attempt);
   if (ota_mtd_stream_write(plan->pkg, OTA_KERNEL_OFF + plan->kernel_size,
-                           plan->rootfs_size, tsys->num, plan->upload, deadline) != 0)
+                           plan->rootfs_size, tsys->num, plan->upload) != 0)
     OTA_FAIL(plan->upload && plan->upload->error ? plan->upload->error : "rootfs_write_failed");
+  /* 100% 校验字节已收齐并写入 NAND；非 wipe 模式下容忍浏览器/代理在发完 POST 后半关闭 TCP */
   if (plan->upload && (plan->upload->read_bytes != ota_verified.length ||
-      plan->upload->block_used != plan->upload->block_size || !ota_upload_connected(plan->upload)))
+      plan->upload->block_used != plan->upload->block_size ||
+      ota_upload_has_extra(plan->upload) ||
+      (plan->wipe && !ota_upload_connected(plan->upload))))
     OTA_FAIL("upload_cancelled");
   if (plan->upload) {
     phase = "verifying_kernel";
     ota_install_status("running", phase, plan->version, plan->source_slot, tname, plan->wipe, 0, attempt);
-    if (ota_mtd_stream_verify(boot_size, tname, boot_hash, deadline) != 0)
+    if (ota_mtd_stream_verify(plan->kernel_size, tname, plan->kernel_hash, deadline) != 0)
       OTA_FAIL("kernel_readback_mismatch");
   }
   phase = "verifying_rootfs";
@@ -6975,18 +7300,22 @@ static void ota_install_worker(const struct ota_install_plan *plan) {
   if (ota_mtd_stream_verify(plan->rootfs_size, tsname, plan->rootfs_hash, deadline) != 0)
     OTA_FAIL("rootfs_readback_mismatch");
   if (plan->upload) {
-    if (!ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num))
-      OTA_FAIL("source_slot_changed");
+    int active_rc = ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num);
+    if (active_rc <= 0)
+      OTA_FAIL(active_rc < 0 ? "boot_part_unavailable" : "source_slot_changed");
     if (!sess_ok(plan->upload->conn->ota_cookie)) OTA_FAIL("session_expired");
-    if (!ota_upload_connected(plan->upload)) OTA_FAIL("upload_cancelled");
+    if (plan->wipe && !ota_upload_connected(plan->upload)) OTA_FAIL("upload_cancelled");
   }
 
   if (plan->wipe) {
     if (plan->upload) {
-      ota_audio_stop();
-      audio_stopped = 1;
-      if (!ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num))
-        OTA_FAIL("source_slot_changed");
+      if (!audio_stopped) {
+        ota_audio_stop();
+        audio_stopped = 1;
+      }
+      int active_rc = ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num);
+      if (active_rc <= 0)
+        OTA_FAIL(active_rc < 0 ? "boot_part_unavailable" : "source_slot_changed");
       if (!sess_ok(plan->upload->conn->ota_cookie)) OTA_FAIL("session_expired");
       if (!ota_upload_connected(plan->upload)) OTA_FAIL("upload_cancelled");
     }
@@ -7042,39 +7371,46 @@ static void ota_install_worker(const struct ota_install_plan *plan) {
      写入并读回校验通过, 包文件不再被使用 → unlink + sync + drop_caches 释放
      ~46MB 页缓存, 让 commit 写/读回在无压窗执行。 */
   if (!plan->upload) (void)unlink(plan->pkg);
-  sync();
-  (void)system("echo 3 > /proc/sys/vm/drop_caches 2>/dev/null");
+  ota_reclaim_memory();
   sleep(1);
   if (plan->upload) {
-    if (!ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num))
-      OTA_FAIL("source_slot_changed");
+    int active_rc = ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num);
+    if (active_rc <= 0)
+      OTA_FAIL(active_rc < 0 ? "boot_part_unavailable" : "source_slot_changed");
     if (!plan->wipe && !sess_ok(plan->upload->conn->ota_cookie)) OTA_FAIL("session_expired");
-    if (!plan->wipe && !ota_upload_connected(plan->upload)) OTA_FAIL("upload_cancelled");
-  }
-  if (plan->preserve_boot) {
-    if (!ota_source_still_active(plan->source_slot, plan->source_slot[4] == '0' ? s0p->num : s1p->num))
-      OTA_FAIL("source_slot_changed");
-    if (access("/data/.lx06-deepwipe", F_OK) == 0)
-      OTA_FAIL("board1_data_preservation_required");
   }
   phase = "committing";
   ota_install_status("running", phase, plan->version, plan->source_slot, tname, plan->wipe, 0, attempt);
   {
-    /* R1b: 46MB 高压窗下 fw_env -s 亦可 EIO/fork-ENOMEM → 3 次重试
-       (尝试间 drop_caches); 下方读回校验不变。仍失败=中止:
-       boot_part 未变, 旧系统照开, 重新上传即可重试 (写目标槽幂等), 无死路。 */
-    int commit_ok = 0, attempt;
-    for (attempt = 0; attempt < 3; attempt++) {
-      if (ota_fw_env_set("boot_part", tname) == 0) { commit_ok = 1; break; }
-      (void)system("echo 3 > /proc/sys/vm/drop_caches 2>/dev/null");
-      if (attempt < 2) sleep(2);
-    }
-    if (!commit_ok) OTA_FAIL("slot_commit_failed");
-  }
-  {
+    /* R1b/R1c 联合写+回读重试（最多 4 次）：
+       厂商 fw_env -s 在内存碎片/高压下可能静默失败或返回 EIO；每次失败后
+       停音频服务（如尚未停）+ drop_caches + compact_memory 整理 256KiB 连续页，
+       写完立即回读确认，只有写和回读同时匹配 tname 才算 commit 成功。 */
+    int commit_set_ok = 0, commit_verified = 0, ctry;
     char got[32] = "";
-    if (ota_fw_env_get_retry("boot_part", got, sizeof(got)) != 0 || strcmp(got, tname) != 0)
-      OTA_FAIL("slot_commit_unconfirmed");
+    for (ctry = 0; ctry < 4; ctry++) {
+      if (ctry > 0) {
+        if (!audio_stopped) {
+          ota_audio_stop();
+          audio_stopped = 1;
+        }
+        ota_reclaim_memory();
+        sleep(2);
+      }
+      if (ota_fw_env_set("boot_part", tname) == 0) {
+        commit_set_ok = 1;
+        sync();
+        got[0] = 0;
+        if (ota_fw_env_get_retry("boot_part", got, sizeof(got)) == 0 &&
+            strcmp(got, tname) == 0) {
+          commit_verified = 1;
+          break;
+        }
+      }
+      ota_reclaim_memory();
+    }
+    if (!commit_set_ok) OTA_FAIL("slot_commit_failed");
+    if (!commit_verified) OTA_FAIL("slot_commit_unconfirmed");
   }
   phase = "rebooting";
   ota_install_status("succeeded", phase, plan->version, plan->source_slot, tname, plan->wipe, 0, attempt);
@@ -7109,6 +7445,7 @@ ota_worker_done:
              err, phase, plan->version, plan->source_slot, tname, ota_available_memory_kb());
     send_err(upload_fd, code, code == 401 ? "Unauthorized" :
              code == 503 ? "Service Unavailable" : "Unprocessable Content", response);
+    ota_graceful_close_fd(upload_fd);
     close(upload_fd);
   } else unlink(plan->pkg);
   _exit(1);
@@ -7151,8 +7488,7 @@ static int ota_http_install_pregate(conn_t *c) {
     snprintf(board, sizeof(board), "%s", ota_boot_env_cache_board);
   }
   long board_id = strtol(board, NULL, 10);
-  if (strcmp(board, "1") && strcmp(board, "3") && strcmp(board, "5") &&
-      strcmp(board, "6") && strcmp(board, "10"))
+  if (strcmp(board, "3") && strcmp(board, "5") && strcmp(board, "6") && strcmp(board, "10"))
     return ota_pregate_reject(c, 422, "device_model_unsupported", board_id, -1, -1);
   n = ota_mtd_scan_ex(ota_pregate_parts, 16, &mtd_error);
   if (mtd_error)
@@ -7166,12 +7502,6 @@ static int ota_http_install_pregate(conn_t *c) {
   }
   if (strcmp(cur, "boot0") && strcmp(cur, "boot1"))
     return ota_pregate_reject(c, 422, "boot_slot_unavailable", board_id, n, -1);
-  if (board_id == 1) {
-    const char *layout_error = ota_board1_layout_error(ota_pregate_parts, n);
-    if (layout_error) return ota_pregate_reject(c, 422, layout_error, board_id, n, -1);
-    if (c->ota_wipe || access("/data/.lx06-deepwipe", F_OK) == 0)
-      return ota_pregate_reject(c, 422, "board1_data_preservation_required", board_id, n, -1);
-  }
   if (!ota_mtd_find(ota_pregate_parts, n, "boot0") ||
       !ota_mtd_find(ota_pregate_parts, n, "boot1") ||
       !ota_mtd_find(ota_pregate_parts, n, "system0") ||
@@ -7225,7 +7555,6 @@ static void ota_http_install_commit(conn_t *c, const ota_manifest *m, int stream
   plan.kernel_hash = plan_kh;
   plan.rootfs_hash = plan_rh;
   plan.wipe = c->ota_wipe;
-  plan.preserve_boot = !strcmp(ota_pregate_board, "1");
   plan.lock_fd = lockfd;
   plan.source_slot = plan_src;
   plan.upload = NULL;
@@ -7321,6 +7650,7 @@ static void ota_record_install_rejection(int code, const char *json) {
       "\"mem_available_kb\":%lld,\"mem_required_kb\":%lld,"
       "\"kernel_size\":%llu,\"rootfs_size\":%llu,\"kernel_slot_bytes\":%lld,"
       "\"rootfs_slot_bytes\":%lld,\"boot0_bytes\":%lld,\"boot1_bytes\":%lld,"
+      "\"kernel_bad_blocks\":%lld,\"rootfs_bad_blocks\":%lld,"
       "\"board_id\":%lld,\"mtd_count\":%lld,\"mtd_errno\":%lld}",
       ota_verified.attempt, ota_verified.manifest.version, error, source, target, code, (long)time(NULL),
       ota_status_number(json, "mem_available_kb"), ota_status_number(json, "mem_required_kb"),
@@ -7328,6 +7658,7 @@ static void ota_record_install_rejection(int code, const char *json) {
       (unsigned long long)ota_verified.manifest.rootfs_size,
       ota_status_number(json, "kernel_slot_bytes"), ota_status_number(json, "rootfs_slot_bytes"),
       ota_status_number(json, "boot0_bytes"), ota_status_number(json, "boot1_bytes"),
+      ota_status_number(json, "kernel_bad_blocks"), ota_status_number(json, "rootfs_bad_blocks"),
       ota_status_number(json, "board_id"), ota_status_number(json, "mtd_count"),
       ota_status_number(json, "mtd_errno"));
   if (len > 0 && (size_t)len < sizeof(out)) ota_write_status(OTA_REJECT_FILE, out, (size_t)len);
@@ -7483,9 +7814,10 @@ static int ota_http_begin(conn_t *c) {
   if (ota_active)
     return ota_http_reject(c, 409, "Conflict", "{\"ok\":false,\"error\":\"upload_in_progress\"}");
   if (install) {
-    long available = ota_available_memory_kb();
-    long required = ota_required_memory_kb(streamed ? OTA_BLOCK_BYTES : (size_t)c->bodywant);
-    if (available < required)
+    long available = -1;
+    long required = streamed ? ota_required_stream_memory_kb()
+                             : ota_required_memory_kb((size_t)c->bodywant);
+    if (!ota_ensure_memory_kb(required, &available))
       return ota_http_memory_reject(c, streamed ? ota_verified.manifest.version : "", available, required);
   }
   /* rc25.6 预门禁：全部环境检查在上传前无压窗完成（拒绝即返回, 锁由
@@ -7663,16 +7995,6 @@ static void route(conn_t *c) {
     h_oww_wake_log(c->fd);
   } else if (!strcmp(method,"GET") && !strcmp(path,"/api/wakeword/log/audio")) {
     h_oww_wake_audio(c->fd,q);
-  } else if (!strcmp(method,"POST") &&
-             (!strcmp(path,"/api/wakeword/log/report") ||
-              !strcmp(path,"/api/wakeword/training-sample") ||
-              !strcmp(path,"/api/wakeword/training-sample/cancel"))) {
-    if (!ww_sample_origin_ok(b)) app_http_error(c->fd,403,"请从本音箱的管理页面操作");
-    else if (!strcmp(path,"/api/wakeword/log/report")) h_oww_wake_report(c->fd,q);
-    else if (!strcmp(path,"/api/wakeword/training-sample")) h_oww_training_sample(c->fd,q);
-    else h_oww_training_state(c->fd,q,1);
-  } else if (!strcmp(method,"GET") && !strcmp(path,"/api/wakeword/training-sample/status")) {
-    h_oww_training_state(c->fd,q,0);
   } else if (strcmp(method, "GET") == 0 && strcmp(path, "/api/wakeword/history") == 0) {
     h_ww_history(c->fd);
   } else if (strcmp(method, "GET") == 0 && strcmp(path, "/api/wakeword/diagnostics") == 0) {
@@ -7703,6 +8025,8 @@ static void route(conn_t *c) {
     h_ww_service(c->fd, body);
   } else if (strcmp(method, "POST") == 0 && strcmp(path, "/api/wakeword/official") == 0) {
     h_ww_official(c->fd, body);
+  } else if (strcmp(method, "POST") == 0 && strcmp(path, "/api/wakeword/official-continuous") == 0) {
+    h_ww_official_continuous(c->fd, body);
   } else if (strcmp(method, "POST") == 0 && strcmp(path, "/api/wakeword/official-bind") == 0) {
     h_ww_official_bind(c->fd, body);
 #ifndef LX06_OWW_ROM_ONLY

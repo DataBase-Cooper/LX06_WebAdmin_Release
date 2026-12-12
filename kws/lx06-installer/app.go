@@ -46,6 +46,7 @@ type App struct {
 	fwMu    sync.Mutex
 	sshInfo string // dropbear/port note for the SSH package
 
+	work    sync.WaitGroup
 	flashMu sync.Mutex
 	flash   *flashState
 	closing bool // guarded by flashMu; closes the start-versus-window-close race
@@ -236,6 +237,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("/api/driver/install", a.handleDriverInstall)
 	mux.HandleFunc("/api/driver/recovery", a.handleDriverRecovery)
 	mux.HandleFunc("/api/driver/status", a.handleDriverStatus)
+	registerDevices(mux, a)
 	return mux
 }
 
@@ -399,7 +401,7 @@ func (a *App) handleFlashStart(w http.ResponseWriter, r *http.Request) {
 		a.writeJSON(w, http.StatusConflict, map[string]any{"error": "已有刷机任务在进行中"})
 		return
 	}
-	go a.runFlash(pkg)
+	go func() { defer a.work.Done(); a.runFlash(pkg) }()
 	a.writeJSON(w, http.StatusOK, map[string]any{"ok": true, "packageID": pkg.ID, "initApps": len(initApps)})
 }
 
@@ -487,7 +489,7 @@ func (a *App) handleSSHApply(w http.ResponseWriter, r *http.Request) {
 		a.writeJSON(w, http.StatusConflict, map[string]any{"error": "已有刷机任务在进行中"})
 		return
 	}
-	go a.runSSHApply(cfg, oldPort, oldPass)
+	go func() { defer a.work.Done(); a.runSSHApply(cfg, oldPort, oldPass) }()
 	a.writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -498,6 +500,7 @@ func (a *App) beginSSHApply(cfg SSHConfig) bool {
 	if a.closing || (a.flash != nil && a.flash.active) {
 		return false
 	}
+	a.work.Add(1)
 	a.flash = &flashState{
 		active:    true,
 		phase:     phaseSSHWait,

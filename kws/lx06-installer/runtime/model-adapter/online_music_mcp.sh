@@ -1,5 +1,6 @@
 #!/bin/sh
-# LX06-SCRIPT-VERSION: V20261208-rc104
+# LX06-LOG-NAME: 音乐
+# LX06-SCRIPT-VERSION: V20261212-rc123
 # LX06-MUSIC-MCP: 1
 # LX06-MUSIC-MCP-ASYNC: 1
 # LX06-MUSIC-MCP-FINAL: 1
@@ -7,20 +8,21 @@
 # LX06-MUSIC-MCP-SKIP-TITLE: 1
 # LX06-MUSIC-MCP-CHANNEL: 1
 # LX06-OFFICIAL-MUSIC: 1
-# LX06-OFFICIAL-MUSIC-READY: bilibili
+# LX06-OFFICIAL-MUSIC-READY: public
 # LX06-MCP-XIAOAI-REPLY: silent
 # LX06-RUN: root
 # LX06-RESIDENT: on
 # WEBD-UNINSTALL-TIMEOUT: 12
 
 # LX06-EXTENSION-BEGIN
-# {"version":1,"title":"哔哩哔哩音乐","description":"仅使用哔哩哔哩音源，使用哔哩哔哩 App 扫码登录。支持数字多写法并行搜索、本地 TSV 曲目 ID 缓存与自动续播。小爱和小智共用同一份 MCP 通道词。","load":"load","fields":[{"name":"mcp_channel_words","label":"MCP 通道词 / 小爱通道词","type":"textarea","maxBytes":1536,"default":"播放音乐,随机播放,随便播放,随便听听,随便听,随机听歌,随便放首歌,随便放歌,抖音热曲,播放抖音热曲,抖音热歌,抖音热门歌曲,^(播放一首|播放|我要听|我想听|放首|来一首|来首|听) *(?<歌手>.+)的(专辑)?(?<专辑>.+)(专辑)?(里面|当中|里|中)的(?<歌名>.+)$,^(播放|我要听|我想听|放首|来首|听) *《(?<专辑>.+)》专辑$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌名>.*(睡眠|助眠|嗨歌|主题曲|插曲|热歌|榜单|排行).*)$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>.+)的专辑(?<专辑>.+)$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>.+)的(?<专辑>.+)专辑$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *专辑(?<专辑>.+)$,^(播放|我要听|我想听|放一首|放首|来一首|来首|听) *(?<专辑>.+)专辑$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>.+)的(歌|歌曲|热门歌曲|代表作)$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>.+)的(?<歌名>.+)$,^(播放(歌曲|一首)?|随便(播放|放)点|我(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌名>.+)$"},{"name":"preflight_seconds","label":"音源预检时长（秒）","type":"number","format":"integer","min":1,"max":5,"default":"2","env":"LX06_MUSIC_PREFLIGHT_SECONDS"},{"name":"official_music","label":"小爱点歌（打开小爱也会用该插件）","type":"checkbox","widget":"switch","default":"true"},{"name":"next_words","label":"下一首歌切换词","type":"text","maxBytes":256,"default":"^((播放)?下一首(歌)?|切到下一首|换一首|换首歌|切歌)$"},{"name":"end_dialog_next","label":"命令后结束小智对话","type":"checkbox","widget":"switch","default":"true"},{"name":"previous_words","label":"上一首歌切换词","type":"text","maxBytes":256,"default":"^((播放)?上一首(歌)?|切到上一首)$"},{"name":"end_dialog_previous","label":"命令后结束小智对话","type":"checkbox","widget":"switch","default":"true"},{"name":"stop_words","label":"结束播放音乐词","type":"text","maxBytes":256,"default":"^((停止|结束)播放(音乐)?|停止音乐|闭嘴|音乐停止|关掉音乐|退出音乐播放|(不要|别)放(音乐)?了)$"},{"name":"end_dialog_stop","label":"命令后结束小智对话","type":"checkbox","widget":"switch","default":"true"},{"name":"single_words","label":"单曲循环词","type":"text","maxBytes":256,"default":"^(开启|打开|这首歌)?单曲循环$"},{"name":"end_dialog_single","label":"命令后结束小智对话","type":"checkbox","widget":"switch","default":"true"},{"name":"cancel_single_words","label":"结束单曲循环词","type":"text","maxBytes":256,"default":"^(取消|关闭|退出|不要)单曲循环$"},{"name":"end_dialog_cancel_single","label":"命令后结束小智对话","type":"checkbox","widget":"switch","default":"true"}],"actions":[{"id":"load","label":"读取配置","fields":[]},{"id":"save","label":"保存","fields":["mcp_channel_words","preflight_seconds","official_music","next_words","end_dialog_next","previous_words","end_dialog_previous","stop_words","end_dialog_stop","single_words","end_dialog_single","cancel_single_words","end_dialog_cancel_single"]},{"id":"bilibili-login","label":"哔哩哔哩 App 扫码登录","fields":[]}]}
+# {"version":1,"title":"哔哩哔哩 & 抖音音乐","description":"支持哔哩哔哩（扫码登录）与抖音（小爱-抖音登录工具）双音源，支持防断流续播与分类纯歌单。【24种分类点播默认随机播放】热门歌曲/热歌榜/抖音热歌/新歌/KTV金曲、儿歌（纯儿歌隔离）、流行歌曲、粤语歌曲、影视歌曲、经典老歌、摇滚乐、轻音乐/纯音乐/钢琴曲/助眠、民谣、古风/国风、英文歌、日韩/动漫、说唱、DJ/嗨歌/舞曲、车载音乐、运动健身、爵士乐、伤感情歌、治愈励志、欢快/甜歌/学习、广场舞、红歌民歌、闽南语、戏曲/京剧/黄梅戏。【示例】「播放热门歌曲」「播放最火的歌」「播放儿歌」「播放车载音乐」「播放运动歌曲」「播放黄梅戏」「播放周杰伦的枫」「下一首」「单曲循环」「停止播放」。","load":"load","fields":[{"name":"mcp_channel_words","label":"MCP 通道词 / 小爱通道词","type":"textarea","maxBytes":1536,"default":"播放音乐,放音乐,放首歌,放点音乐,随机播放,随便播放,随便听听,随机听歌,抖音热歌,热门歌曲,^(播放(一首)?|(我)?(要|想)听|放首|来(一)?首|听) *(?<歌手>.+)的(专辑)?(?<专辑>.+)(专辑)?(里面|当中|里|中)的(?<歌名>.+)$,^(播放|(我)?(要|想)听|放首|来首|听) *《(?<专辑>.+)》专辑$,^((随机)?播放(歌曲|一首|点)?|随便(播放|放)点|(我)?(要|想)听|(放|来)((一)?首|点)|开点|听) *(?<歌名>.*(热门|最火|好听|儿歌|老歌|粤语|影视|助眠|开车|运动|嗨歌|主题曲|插曲|热歌|榜单|排行).*)$,^(播放(歌曲|一首)?|随便(播放|放)点|(我)?(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>.+)的专辑(?<专辑>.+)$,^(播放(歌曲|一首)?|随便(播放|放)点|(我)?(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>.+)的(?<专辑>.+)专辑$,^(播放(歌曲|一首)?|随便(播放|放)点|(我)?(要|想)听|(放|来)(一)?首|来点|开点|听) *专辑(?<专辑>.+)$,^(播放|(我)?(要|想)听|(放|来)(一)?首|听) *(?<专辑>.+)专辑$,^(播放(歌曲|一首)?|随便(播放|放)点|(我)?(要|想)听|(放|来)(一)?首|放|来点|开点|听) *(?<歌手>.+)的(歌|歌曲|热门歌曲|代表作)$,^(播放(歌曲|一首)?|随便(播放|放)点|(我)?(要|想)听|(放|来)(一)?首|来点|开点|听) *(?<歌手>[^的]+)的(?<歌名>.+)$,^((随机)?播放(歌曲|一首|点)?|随便(播放|放)点|(我)?(要|想)听|(放|来)((一)?首|点)|开点|听) *(?<歌名>.+)$"},{"name":"music_source_priority","label":"音乐源优先级","type":"select","options":["bili_first","douyin_first","bili_only","douyin_only"],"optionLabels":["哔哩哔哩优先（抖音兜底）","抖音优先（哔哩哔哩兜底）","仅使用哔哩哔哩","仅使用抖音"],"default":"bili_first"},{"name":"preflight_seconds","label":"音源预检时长（秒）","type":"number","format":"integer","min":1,"max":5,"default":"1","env":"LX06_MUSIC_PREFLIGHT_SECONDS"},{"name":"official_music","label":"小爱点歌（打开小爱也会用该插件）","type":"checkbox","widget":"switch","default":"true"},{"name":"next_words","label":"下一首歌切换词","type":"text","maxBytes":256,"default":"^((播放)?下一首(歌)?|切到下一首|换一首|换首歌|切歌)$"},{"name":"end_dialog_next","label":"命令后结束对话（小智/豆包/超级小爱）","type":"checkbox","widget":"switch","default":"true"},{"name":"previous_words","label":"上一首歌切换词","type":"text","maxBytes":256,"default":"^((播放)?上一首(歌)?|切到上一首)$"},{"name":"end_dialog_previous","label":"命令后结束对话（小智/豆包/超级小爱）","type":"checkbox","widget":"switch","default":"true"},{"name":"stop_words","label":"结束播放音乐词","type":"text","maxBytes":256,"default":"^((停止|结束)播放(音乐)?|停止音乐|闭嘴|音乐停止|关掉音乐|退出音乐播放|(不要|别)放(音乐)?了)$"},{"name":"end_dialog_stop","label":"命令后结束对话（小智/豆包/超级小爱）","type":"checkbox","widget":"switch","default":"true"},{"name":"single_words","label":"单曲循环词","type":"text","maxBytes":256,"default":"^(开启|打开|这首歌)?单曲循环$"},{"name":"end_dialog_single","label":"命令后结束对话（小智/豆包/超级小爱）","type":"checkbox","widget":"switch","default":"true"},{"name":"cancel_single_words","label":"结束单曲循环词","type":"text","maxBytes":256,"default":"^(取消|关闭|退出|不要)单曲循环$"},{"name":"end_dialog_cancel_single","label":"命令后结束对话（小智/豆包/超级小爱）","type":"checkbox","widget":"switch","default":"true"},{"name":"douyin_cookie","label":"抖音登录凭据（请用小爱-抖音登录工具）","type":"password","maxBytes":2048}],"actions":[{"id":"load","label":"读取配置","fields":[]},{"id":"save","label":"保存","fields":["mcp_channel_words","music_source_priority","preflight_seconds","official_music","next_words","end_dialog_next","previous_words","end_dialog_previous","stop_words","end_dialog_stop","single_words","end_dialog_single","cancel_single_words","end_dialog_cancel_single"]},{"id":"bilibili-login","label":"哔哩哔哩 App 扫码登录","fields":[]},{"id":"bilibili-logout","label":"退出哔哩哔哩登录","fields":[]},{"id":"douyin-check","label":"检测抖音登录","fields":[]},{"id":"douyin-save-cookie","label":"保存抖音凭据","fields":["douyin_cookie"]},{"id":"douyin-logout","label":"退出抖音登录","fields":[]}]}
 # LX06-EXTENSION-END
 
 # 两个入口使用音箱本地保存的同一个哔哩哔哩账号、TSV 缓存和歌单。
 
 set -e
 music_entry=mcp
+official_play_wake=
 service_name=lx06-online-music
 state_dir=/tmp/lx06-online-music
 newline='
@@ -29,9 +31,26 @@ tab=$(printf '\t')
 # Reserve working RAM for the stock audio pipeline and concurrent dialogue.
 public_audio_reserve_kb=14336
 music_log() {
-    printf '%s\n' "$*" >&2
-    if [ "${music_bg_log:-0}" = 1 ] && [ -w /tmp/lx06-keeper-logs/online_music_mcp.sh.log ]; then
-        printf '%s\n' "$*" >>/tmp/lx06-keeper-logs/online_music_mcp.sh.log 2>/dev/null || :
+    local _ts _tag _msg="$*" _lf=/tmp/lx06-keeper-logs/online_music_mcp.sh.log _sz
+    _ts=$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || :)
+    case "$_msg" in
+        '['*) _tag=;;
+        缓存命中\ *|缓存未命中\ *|缓存更新\ *|缓存回退\ *) _tag='[信息] ';;
+        已起播*|歌单就绪*|按需补歌单*|队列续播*) _tag='[成功] ';;
+        *触发风控*|*冷却*|*回退*|*未通过*|*警告*|*跳过*) _tag='[警告] ';;
+        *失败*|*错误*|*异常*|*无可用*) _tag='[错误] ';;
+        *) _tag='[信息] ';;
+    esac
+    if ( umask 077; mkdir -p /tmp/lx06-keeper-logs 2>/dev/null || :
+         if [ -f "$_lf" ] && [ ! -L "$_lf" ]; then
+             _sz=$(wc -c <"$_lf" 2>/dev/null || echo 0)
+             case "$_sz" in ''|*[!0-9]*) _sz=0;; esac
+             [ "$_sz" -le 60000 ] || mv -f "$_lf" "$_lf.1" 2>/dev/null || :
+         fi
+         [ ! -L "$_lf" ] && printf '%s %s%s\n' "$_ts" "$_tag" "$_msg" >>"$_lf" ) 2>/dev/null; then
+        :
+    else
+        printf '%s %s%s\n' "$_ts" "$_tag" "$_msg" >&2
     fi
 }
 # The MCP launcher may open this script by file descriptor. Resolve it before
@@ -100,7 +119,7 @@ next_track() {
         [ "$(get "$response" '@.code')" = 0 ]
 }
 stop_refill() { ubus -t 1 call service delete '{"name":"lx06-online-music"}' >/dev/null 2>&1 || :; }
-error() { printf '{"code":1,"message":"%s"}\n' "$1"; exit 0; }
+error() { music_log "[警告] $1"; printf '{"code":1,"message":"%s"}\n' "$1"; exit 0; }
 
 uptime_seconds() {
     local elapsed idle
@@ -328,11 +347,139 @@ music_follow_player() {
     done
 }
 
+
+music_builtin_artists="|周杰伦|林俊杰|陈奕迅|邓紫棋|周深|薛之谦|毛不易|王菲|张学友|刘德华|郭富城|黎明|谭咏麟|张国荣|梅艳芳|\
+李宗盛|罗大佑|周华健|任贤齐|齐秦|张信哲|李健|朴树|许巍|赵雷|陈粒|汪峰|伍佰|刀郎|许嵩|汪苏泷|徐良|\
+张杰|张靓颖|田馥甄|张韶涵|蔡依林|孙燕姿|梁静茹|莫文蔚|刘若英|那英|韩红|李荣浩|华晨宇|陶喆|王力宏|\
+潘玮柏|罗志祥|萧敬腾|林宥嘉|杨宗纬|李克勤|古巨基|陈慧娴|容祖儿|谢霆锋|郑中基|黄家驹|Beyond|beyond|\
+陈百强|许冠杰|郑智化|张雨生|赵传|张宇|巫启贤|费玉清|邓丽君|卓依婷|凤凰传奇|降央卓玛|云朵|谭维维|\
+郁可唯|张碧晨|单依纯|袁娅维|周笔畅|李宇春|胡彦斌|胡歌|周传雄|小刚|光良|品冠|曹格|苏打绿|吴青峰|\
+魏如萱|徐佳莹|A-Lin|黄丽玲|戴佩妮|范玮琪|郭静|王心凌|杨丞琳|张悬|陈绮贞|蔡健雅|林忆莲|叶倩文|\
+辛晓琪|万芳|孟庭苇|周慧敏|苏芮|甄妮|彭佳慧|顺子|张惠妹|萧亚轩|李玟|温岚|弦子|金莎|庄心妍|阿悄|\
+本兮|程响|任然|阿悠悠|海来阿木|王琪|大欢|小阿七|半吨兄弟|蓝心羽|陈雪凝|买辣椒也用券|隔壁老樊|颜人中|\
+焦迈奇|柳爽|郭顶|方大同|卢广仲|韦礼安|周兴哲|李圣杰|阿杜|迪克牛仔|动力火车|老狼|郑钧|崔健|窦唯|\
+张楚|何勇|谢天笑|郝云|宋冬野|马頔|尧十三|李志|陈鸿宇|谢春花|花粥|阿肆|回春丹|棱镜|橘子海|康姆士|\
+声音玩具|腰乐队|寸铁|海龟先生|刺猬|达达乐队|麻园诗人|夏日入侵企画|银河快递|队长|黄霄雲|黄霄云|\
+刘宇宁|摩登兄弟|王赫野|姚晓棠|林志炫|齐豫|蔡琴|姜育恒|童安格|王杰|陈淑桦|潘越云|苏慧伦|许茹芸|\
+许美静|江美琪|梁咏琪|郑秀文|杨千嬅|卢巧音|谢安琪|薛凯琪|卫兰|泳儿|侧田|张敬轩|林峯|陈柏宇|周柏豪|\
+洪卓立|麦浚龙|方力申|邓丽欣|吴雨霏|Twins|S.H.E|SHE|五月天|逃跑计划|痛仰|痛仰乐队|新裤子|告五人|\
+二手玫瑰|旅行团|落日飞车|万能青年旅店|草东没有派对|房东的猫|筷子兄弟|水木年华|羽泉|信乐团|飞儿乐团|\
+南拳妈妈|纵贯线|好妹妹|黑豹乐队|唐朝乐队|零点乐队|花儿乐队|大张伟|时代少年团|TFBOYS|王源|王俊凯|\
+易烊千玺|鹿晗|张艺兴|蔡徐坤|于文文|张含韵|尚雯婕|萨顶顶|霍尊|银临|河图|双笙|等什么君|司南|不才|\
+李玉刚|屠洪刚|韩磊|孙楠|刘欢|沙宝亮|满文军|庞龙|郑源|欢子|冷漠|六哲|陈瑞|乌兰图雅|乌兰托娅|格格|\
+玖月奇迹|小虎队|草蜢|陈小春|郑伊健|张远|陆虎|陈楚生|苏醒|王栎鑫|王铮亮|魏晨|胡夏|张栋梁|林宇中|\
+Zyboy忠宇|忠宇|GAI|周延|马思唯|宝石Gem|董宝石|汪东城|范晓萱|阿桑|陈慧琳|黎瑞恩|关淑怡|徐小凤|\
+张明敏|费翔|高胜美|韩宝仪|龙飘飘|李翊君|张清芳|陈明|杨钰莹|毛宁|林依轮|景岗山|零点|黑豹|唐朝|\
+张震岳|伍思凯|游鸿明|陈升|周治平|黄品源|张洪量|熊天平|陈晓东|苏永康|许志安|梁汉文|刘惜君|黄绮珊|梁博|郑润泽|承桓|王贰浪|\
+周迅|赵薇|范冰冰|杨幂|肖战|王一博|檀健次|周震南|小鬼|王琳凯|汪小敏|庄达菲|陈粒|房东的猫|"
+
+# Check if $1 is a known singer/band (local TSV cache col 1 + fast built-in list). Zero network calls!
+music_known_artist() {
+    local name="${1:-}"
+    [ -n "$name" ] && [ "$name" != - ] || return 1
+    case "$music_builtin_artists" in *"|$name|"*) return 0;; esac
+    if [ -s "${bili_track_cache:-/data/lx06/online-music/bili-track-ids-v1.tsv}" ]; then
+        LX06_ART_CHK="$name" awk -F '\t' '
+            NF == 7 && $1 == ENVIRON["LX06_ART_CHK"] { found=1; exit }
+            END { exit !found }
+        ' "${bili_track_cache:-/data/lx06/online-music/bili-track-ids-v1.tsv}" 2>/dev/null && return 0
+    fi
+    return 1
+}
+
+# Split spoken artist/title pairs using the longest matching local artist name.
+music_split_artist_title() {
+    local phrase="$1" prefix tail cache="${bili_track_cache:-/data/lx06/online-music/bili-track-ids-v1.tsv}"
+    [ -r "$cache" ] || cache=/dev/null
+    prefix=$(LX06_SONG_PHRASE="$phrase" LX06_SINGERS="$music_builtin_artists" awk -F '\t' '
+        function consider(name,   n, rest) {
+            n=length(name)
+            if (n <= length(best) || name == "-" || index(phrase, name) != 1) return
+            rest=substr(phrase, n+1)
+            if (name ~ /[A-Za-z0-9]$/ && rest ~ /^[A-Za-z0-9]/) return
+            sub(/^[[:space:]]*/, "", rest)
+            sub(/^的/, "", rest)
+            sub(/^[[:space:]]*/, "", rest)
+            if (rest != "" && rest !~ /^(完整|中文|国语|普通话|粤语|英文|英语|日文|日语|韩文|韩语)版$/) best=name
+        }
+        BEGIN {
+            phrase=ENVIRON["LX06_SONG_PHRASE"]
+            count=split(ENVIRON["LX06_SINGERS"], names, /[|]/)
+            for (i=1; i<=count; i++) consider(names[i])
+        }
+        NF==7 {consider($1)}
+        END {if (best != "") print best}
+    ' "$cache") || return 1
+    [ -n "$prefix" ] || return 1
+    tail=${phrase#"$prefix"}
+    tail=$(printf '%s' "$tail" | sed 's/^[[:space:]]*//;s/^的//;s/^[[:space:]]*//')
+    [ -n "$tail" ] || return 1
+    artist=$prefix; music_title=$tail; scope=song; music_de_confident=artist
+    selection="${artist}的${music_title}"; request_text="播放$selection"
+}
+
+# Check if "prefix + 的 + suffix" is overwhelmingly a song title containing "的" rather than "歌手的歌名".
+music_de_title_like() {
+    local pre="$1" suf="$2"
+    [ -n "$pre" ] && [ -n "$suf" ] || return 1
+    case "$pre" in
+        # Locative / temporal / structural endings (e.g. 魔鬼中的天使, 夜空中最亮的星, 夏天的风, 雨后的彩虹)
+        *中|*里|*上|*下|*前|*后|*外|*内|*边|*旁|*间|*底|*顶|*处|*时|*候|*年|*月|*天|*夜|*日)
+            return 0;;
+        # Pronouns / verbs / superlatives / negations / numbers (e.g. 你的答案, 我的歌声里, 最美的期待, 不能说的秘密, 听妈妈的话, 给我一首歌的时间)
+        我*|你*|他*|她*|它*|咱*|谁*|什*|这*|那*|最*|不*|没*|别*|会*|能*|要*|想*|爱*|听*|看*|说*|写*|给*|等*|追*|唱*|忘*|留*|走*|来*|去*|飞*|飘*|落*|开*|关*|笑*|哭*|怕*|敢*|懂*|采*|数*|找*|卖*|拔*|一*|两*|三*|四*|五*|六*|七*|八*|九*|十*|百*|千*|万*)
+            return 0;;
+        # Common family / poetic / adjective / noun prefixes (e.g. 妈妈的话, 隐形的翅膀, 外婆的澎湖湾, 蒲公英的约定, 白色的风车, 月亮代表我的心)
+        妈妈|爸爸|父亲|母亲|外婆|外公|爷爷|奶奶|哥哥|姐姐|弟弟|妹妹|宝贝|孩子|小孩|少年|姑娘|女孩|男孩|女人|男人|朋友|恋人|情人|爱人|\
+        魔鬼|天使|隐形|月亮|太阳|星星|星空|天空|海洋|大海|海边|春风|秋风|微风|红*|白*|黑*|蓝*|绿*|黄*|紫*|灰*|金*|银*|粉*|\
+        简单|温柔|孤独|孤单|寂寞|安静|沉默|熟悉|陌生|幸福|快乐|伤心|难过|痛苦|美丽|漂亮|可爱|亲爱|小小|大大|遥远|平凡|勇敢|自由|永恒|永远|\
+        曾经|后来|以后|以前|今天|明天|昨天|今年|去年|青春|岁月|时光|时间|世界|人间|城市|故乡|远方|童话|故事|回忆|往事|梦想|希望|遗憾|错过|约定|承诺|秘密|\
+        蜗牛|蝴蝶|玫瑰|蔷薇|蒲公英|向日葵|薰衣草|手写|手心|心动|心碎|失眠|无名|完美|完整|特别|唯一|真正|原来|如果|关于|所有|一切|每个|每次)
+            return 0;;
+    esac
+    # Unknown prefix >= 12 UTF-8 bytes (4+ Chinese chars, e.g. 月亮代表我 / 夜空中最亮 / 父亲写的散文诗) is almost never a singer name
+    [ "${#pre}" -ge 12 ] && return 0
+    return 1
+}
+
+# Classify a "X的Y" phrase into scope=song (confident artist / ambiguous) vs scope=search (song title containing "的").
+music_classify_de_phrase() {
+    local full="$1" pre suf
+    music_de_confident=
+    # Handle known artists whose name itself contains "的" (e.g. 房东的猫的云烟成雨)
+    case "$full" in
+        房东的猫的?*)
+            scope=song; artist=房东的猫; music_title=${full#房东的猫的}; selection=$full
+            music_de_confident=artist
+            return 0;;
+    esac
+    pre=${full%%的*}
+    suf=${full#*的}
+    if [ -n "$pre" ] && [ -n "$suf" ]; then
+        if music_known_artist "$pre"; then
+            scope=song; artist=$pre; music_title=$suf; selection=$full
+            music_de_confident=artist
+            return 0
+        fi
+        if music_de_title_like "$pre" "$suf"; then
+            scope=search; artist=; music_title=$full; selection=$full
+            music_de_confident=title
+            return 0
+        fi
+        scope=song; artist=$pre; music_title=$suf; selection=$full
+        music_de_confident=ambiguous
+        return 0
+    fi
+    scope=search; artist=; music_title=$full; selection=$full
+    return 0
+}
+
 music_scope() {
     local fields title album
     selection=$(printf '%s' "$1" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
     music_album=
     music_title=
+    music_de_confident=
     case "$selection" in
         @lx06:*'|'*'|'*)
             fields=${selection#@lx06:}
@@ -344,10 +491,14 @@ music_scope() {
             [ -n "$artist$title$album" ] || return 1
             music_album=$album
             if [ -n "$title" ] && [ -n "$artist" ]; then
-                scope=song; selection="${artist}的$title"; music_title=$title
+                if [ -z "$album" ]; then
+                    music_classify_de_phrase "${artist}的${title}"
+                else
+                    scope=song; selection="${artist}的$title"; music_title=$title; music_de_confident=artist
+                fi
             elif [ -n "$title" ]; then
                 if [ -z "$album" ]; then music_scope "$title"; return "$?"; fi
-                scope=search; selection=$title
+                scope=search; selection=$title; music_title=$title
             elif [ -n "$album" ]; then
                 scope=album; selection="专辑$album"
                 [ -z "$artist" ] || selection="${artist}的$selection"
@@ -360,44 +511,129 @@ music_scope() {
     case "$selection" in
         请帮我*) selection=${selection#请帮我};;
         麻烦帮我*) selection=${selection#麻烦帮我};;
+        给宝宝*) selection=${selection#给宝宝};;
+        给小朋友*) selection=${selection#给小朋友};;
+        给孩子*) selection=${selection#给孩子};;
         帮我*) selection=${selection#帮我};;
         给我*) selection=${selection#给我};;
         请*) selection=${selection#请};;
     esac
     case "$selection" in
+        随机播放*) selection=${selection#随机播放};;
+        随机放*) selection=${selection#随机放};;
+        随便播放点*) selection=${selection#随便播放点};;
+        随便播放*) selection=${selection#随便播放};;
+        随便放点*) selection=${selection#随便放点};;
+        随便放首*) selection=${selection#随便放首};;
+        随便放*) selection=${selection#随便放};;
         播放歌曲*) selection=${selection#播放歌曲};;
         播放一首*) selection=${selection#播放一首};;
+        播放点*) selection=${selection#播放点};;
         播放*) selection=${selection#播放};;
         放一首*) selection=${selection#放一首};;
         放首*) selection=${selection#放首};;
+        放点*) selection=${selection#放点};;
+        放些*) selection=${selection#放些};;
+        放*的歌|放*的歌曲|放*的热门歌曲|放*的代表作) selection=${selection#放};;
         我要听*) selection=${selection#我要听};;
         我想听*) selection=${selection#我想听};;
-        随便播放点*) selection=${selection#随便播放点};;
-        随便放点*) selection=${selection#随便放点};;
+        要听*) selection=${selection#要听};;
+        想听*) selection=${selection#想听};;
         开点*) selection=${selection#开点};;
         来一首*) selection=${selection#来一首};;
         来首*) selection=${selection#来首};;
         来点*) selection=${selection#来点};;
+        来些*) selection=${selection#来些};;
         听*) selection=${selection#听};;
     esac
+    selection=$(printf '%s' "$selection" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
     artist=
+    # Preserve real artist requests like '周杰伦的热门歌曲' / '房东的猫的歌' before generic category matching
     case "$selection" in
-        ''|歌|歌曲|音乐|免费音乐|听歌|听音乐|播放音乐|放首歌|放首音乐|来首音乐|点首歌|随机放歌|随机播放歌曲|随机歌曲|随机听歌|随便播放|随便听听|随便听|随便放首歌|随便放歌)
+        *的歌|*的歌曲|*的热门歌曲|*的代表作)
+            local maybe_art=
+            case "$selection" in
+                *的热门歌曲) maybe_art=${selection%的热门歌曲};;
+                *的代表作) maybe_art=${selection%的代表作};;
+                *的歌曲) maybe_art=${selection%的歌曲};;
+                *的歌) maybe_art=${selection%的歌};;
+            esac
+            case "$maybe_art" in
+                ''|*听|最火|很火|爆火|火|热门|流行|好听|最好听|最新|最近|今年|经典|怀旧|以前|伤感|欢快|开心|快乐|轻松|安静|舒缓|放松|治愈|励志|甜蜜|浪漫|温柔|运动|健身|跑步|开车|车载|睡觉|睡前|助眠|学习|工作|读书|跳舞|广场舞|抖音|网红|网络|华语|中文|国语|粤语|港乐|英文|英语|欧美|日文|日语|韩文|韩语|古风|国风|民谣|摇滚|说唱|爵士|儿童|儿歌|适合*|最近*|今年*|现在*|当下*|大家*|年轻人*|女生*|男生*)
+                    ;;
+                *)
+                    scope=artist; artist=$maybe_art; request_text="播放${artist}的歌"
+                    return 0;;
+            esac;;
+    esac
+    case "$selection" in
+        ?*的*版) if music_split_artist_title "$selection"; then return 0; fi;;
+    esac
+    case "$selection" in
+        ''|歌|首歌|一首歌|歌曲|音乐|首音乐|一首音乐|免费音乐|听歌|听音乐|听首歌|听一首歌|播放音乐|播放歌曲|播放一首歌|播放一首音乐|播放点音乐|放音乐|放首歌|放一首歌|放首音乐|放一首音乐|放点音乐|放点歌|来首歌|来一首歌|来首音乐|来一首音乐|来点音乐|来点歌|播音乐|播首歌|播一首歌|点首歌|随机放歌|随机播放音乐|随机播放歌曲|随机歌曲|随机听歌|随便播放|随便播放音乐|随便听听|随便听|随便放首歌|随便放歌|随便放音乐|推荐歌曲|推荐几首歌)
             scope=random; request_text='随机播放歌曲';;
-        抖音热曲|抖音热门歌曲|抖音热门音乐)
-            selection=抖音热歌; scope=chart; request_text='播放抖音热歌';;
+        *热门歌曲*|*热门音乐*|*热歌*|*最火*|*爆火*|*很火*|*火的歌*|*神曲*|*网红歌*|*网络歌曲*|*新歌*|*最新歌曲*|*排行榜*|*热榜*|*飙升榜*|*榜单*|*KTV*|*ktv*|*好听的歌*|*好听歌曲*|*来点好听*|*抖音热曲*|*抖音热门*|*抖音的歌*)
+            selection=热门歌曲; scope=theme; request_text='播放热门歌曲';;
+        *儿歌*|*儿童歌曲*|*儿童音乐*|*童谣*|*摇篮曲*|*胎教*|*宝宝巴士*|*贝瓦*)
+            selection=儿歌; scope=theme; request_text='播放儿歌';;
+        *流行歌曲*|*流行音乐*|*流行歌*|*华语流行*|*流行金曲*|流行|*华语歌曲*|*华语金曲*|*中文歌*|*国语歌*)
+            selection=流行歌曲; scope=theme; request_text='播放流行歌曲';;
+        *粤语*|*广东歌*|*港乐*|香港老歌)
+            selection=粤语歌曲; scope=theme; request_text='播放粤语歌曲';;
+        影视歌曲|影视金曲|影视音乐|影视原声|电影歌曲|电视剧歌曲|电影主题曲|电视剧主题曲|影视主题曲|影视插曲|国漫歌曲|OST|ost)
+            selection=影视歌曲; scope=theme; request_text='播放影视歌曲';;
+        *经典老歌*|*老歌*|*怀旧*|*年代金曲*|经典金曲|*60后*|*70后*|*80后*|*90后*|*八零后*|*九零后*)
+            selection=经典老歌; scope=theme; request_text='播放经典老歌';;
+        *摇滚*|*乐队歌曲*|重金属|朋克)
+            selection=摇滚乐; scope=theme; request_text='播放摇滚乐';;
+        *轻音乐*|*纯音乐*|*钢琴曲*|*古筝曲*|*小提琴曲*|*助眠*|*睡眠*|*睡前*|*睡觉*|*催眠*|*冥想*|*放松*|*舒缓*|*安静的歌*|*白噪音*|*班得瑞*|*久石让*)
+            selection=轻音乐; scope=theme; request_text='播放轻音乐';;
+        *民谣*|*音谣*)
+            selection=民谣; scope=theme; request_text='播放民谣';;
+        *古风*|*国风*|*中国风*|*戏腔*)
+            selection=古风歌曲; scope=theme; request_text='播放古风歌曲';;
+        *英文*|*英语歌*|*欧美流行*|*欧美歌曲*|*欧美金曲*|*外文歌*)
+            selection=英文歌曲; scope=theme; request_text='播放英文歌曲';;
+        *日文*|*日语*|*日本歌*|*韩文*|*韩语*|*韩国歌*|*日韩*|*二次元*|*动漫歌*|*动漫音乐*|*ACG*|*acg*|*KPOP*|*kpop*)
+            selection=日韩歌曲; scope=theme; request_text='播放日韩歌曲';;
+        *说唱*|*嘻哈*|*饶舌*|*rap*|*RAP*|*hiphop*)
+            selection=说唱; scope=theme; request_text='播放说唱';;
+        *车载*|*开车*|*自驾*|*兜风*|*公路音乐*)
+            selection=车载音乐; scope=theme; request_text='播放车载音乐';;
+        *运动*|*健身*|*跑步*|*撸铁*|*燃脂*|*高燃*|*热血*|*提神*)
+            selection=运动健身; scope=theme; request_text='播放运动健身歌曲';;
+        *嗨歌*|*DJ*|*dj*|*舞曲*|*蹦迪*|*电音*|*电子音乐*|*动感音乐*)
+            selection=DJ舞曲; scope=theme; request_text='播放DJ舞曲';;
+        *爵士*|*蓝调*|*布鲁斯*|*咖啡厅*|*R\&B*)
+            selection=爵士乐; scope=theme; request_text='播放爵士乐';;
+        *伤感*|*张感情歌*|情歌|*情歌大全|*经典情歌|*流行情歌|*苦情歌|*抒情歌|*抒情*|*苦情*|*失恋歌*|*失恋音乐*|*难过的歌*|emo|EMO|*emo歌*|*EMO歌*)
+            selection=伤感情歌; scope=theme; request_text='播放伤感情歌';;
+        治愈|励志|*治愈歌*|*治愈音乐*|*治愈系*|*励志歌*|*励志音乐*|*正能量歌*|*正能量音乐*|*温暖的歌*)
+            selection=治愈励志; scope=theme; request_text='播放治愈励志';;
+        欢快|轻松|*欢快歌*|*欢快音乐*|*欢快的歌*|*开心歌*|*开心的歌*|*开心音乐*|*快乐歌*|*快乐的歌*|*快乐音乐*|*轻松歌*|*轻松音乐*|*甜歌*|*甜蜜歌*|*甜蜜的歌*|*浪漫歌*|*浪漫音乐*|*告白歌*|*告白的歌*|*恋爱歌*|*恋爱的歌*|*夏日歌*|*夏日音乐*|*下午茶*|*学习音乐*|*学习歌*|*读书音乐*|*工作音乐*|*专注音乐*|*背景音乐*|BGM|bgm)
+            selection=欢快轻松; scope=theme; request_text='播放欢快轻松歌曲';;
+        *广场舞*|*草原歌*|*跳舞的歌*)
+            selection=广场舞; scope=theme; request_text='播放广场舞';;
+        *红歌*|*民歌*|*民族歌曲*|*军歌*|*爱国歌曲*)
+            selection=红歌民歌; scope=theme; request_text='播放红歌民歌';;
+        *闽南语*|*闽南歌*|*台语*)
+            selection=闽南语; scope=theme; request_text='播放闽南语歌曲';;
+        *戏曲*|*京剧*|*黄梅戏*|*越剧*|*豫剧*|*评剧*|*秦腔*|*昆曲*|*粤剧*)
+            selection=戏曲; scope=theme; request_text='播放戏曲';;
         *专辑*)
             scope=album; request_text="播放$selection";;
-        *热歌*|*榜单*|*排行*)
-            scope=chart; request_text="播放$selection";;
-        *睡眠*|*助眠*)
-            scope=theme; request_text='播放助眠轻音乐';;
-        *嗨歌*|*主题曲*|*插曲*)
+        *主题曲|*插曲)
             scope=theme; request_text="播放$selection";;
-        *的歌|*的歌曲|*的热门歌曲|*的代表作)
-            scope=artist; artist=${selection%%的*}; request_text="播放${artist}的歌";;
+        *的热门歌曲)
+            scope=artist; artist=${selection%的热门歌曲}; request_text="播放${artist}的歌";;
+        *的代表作)
+            scope=artist; artist=${selection%的代表作}; request_text="播放${artist}的歌";;
+        *的歌曲)
+            scope=artist; artist=${selection%的歌曲}; request_text="播放${artist}的歌";;
+        *的歌)
+            scope=artist; artist=${selection%的歌}; request_text="播放${artist}的歌";;
         *的?*)
-            scope=song; artist=${selection%%的*}; request_text="播放$selection";;
+            music_classify_de_phrase "$selection"; request_text="播放$selection";;
         *)
             scope=search; request_text="播放$selection";;
     esac
@@ -414,12 +650,16 @@ catalog_line() {
 }
 
 portable_music_runtime=/data/lx06/music-provider-runtime
-bundled_music_sha=78d6aad554fbc987afdb9c5d4deff2baa8f9a00089e0787e0210b503b97729ff
+bundled_music_sha=a024f776c65e0e6897ded28a0e1509a158ecfedeab277b0fbfa4512803593958
 bili_track_cache_dir=/data/lx06/online-music
 bili_track_cache=/data/lx06/online-music/bili-track-ids-v1.tsv
+dy_url_store=/data/lx06/online-music/dy-aac-urls.tsv
+legacy_douyin_track_cache=/data/lx06/online-music/douyin-track-ids-v1.tsv
+douyin_account=/data/lx06/music-accounts/douyin
+douyin_ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 case "${installed_script##*/}" in
     ''|.*|*[!a-zA-Z0-9_.-]*) bundle_cache=;;
-    *) bundle_cache="/tmp/lx06-music-bundle-${installed_script##*/}";;
+    *) bundle_cache=/tmp/lx06-music-bundle;;
 esac
 
 # Legacy installs may still have a complete release on DATA.
@@ -447,7 +687,7 @@ bundled_music_release() (
         [ -O "$bundle_cache" ] || return 1
     local dir="$bundle_cache/$bundled_music_sha" item
     [ -d "$dir" ] && [ ! -L "$dir" ] && [ -O "$dir" ] || return 1
-    for item in bilibili-catalog login.sh qr-png; do
+    for item in bilibili-catalog login.sh qr-png douyin-helper music-pcm chrome-fetch; do
         [ -f "$dir/$item" ] && [ ! -L "$dir/$item" ] && [ -O "$dir/$item" ] &&
             [ -x "$dir/$item" ] || return 1
     done
@@ -465,7 +705,47 @@ lock_music_bundle() {
 clear_music_bundle_stage() {
     [ ! -e "$1" ] && [ ! -L "$1" ] && return 0
     [ -d "$1" ] && [ ! -L "$1" ] && [ -O "$1" ] &&
-        rm -f "$1/payload.gz" "$1/bilibili-catalog" "$1/login.sh" "$1/qr-png" "$1/bili-track-ids.tsv" && rmdir "$1"
+        rm -f "$1/payload.gz" "$1/bilibili-catalog" "$1/login.sh" "$1/qr-png" "$1/bili-track-ids.tsv" "$1/douyin-helper" "$1/music-pcm" "$1/chrome-fetch" && rmdir "$1"
+}
+
+prune_music_bundle_dir() {
+    local root="$1" keep="${2:-}" version digest
+    [ -d "$root" ] && [ ! -L "$root" ] && [ -O "$root" ] || return 0
+    for version in "$root"/*; do
+        [ -e "$version" ] || continue
+        [ "$version" != "$root/lock" ] || continue
+        digest=${version##*/}
+        [ "$digest" != "$keep" ] || continue
+        [ "${#digest}" -eq 64 ] || continue
+        case "$digest" in *[!a-f0-9]*) continue;; esac
+        if [ -d "$version" ] && [ ! -L "$version" ] && [ -O "$version" ]; then
+            clear_music_bundle_stage "$version/stage" 2>/dev/null || :
+            rm -f "$version/bilibili-catalog" "$version/login.sh" "$version/qr-png" \
+                "$version/bili-track-ids.tsv" "$version/douyin-helper" "$version/music-pcm" "$version/chrome-fetch" 2>/dev/null || :
+            rmdir "$version" 2>/dev/null || :
+        fi
+    done
+    if [ -z "$keep" ]; then
+        rm -f "$root/lock" 2>/dev/null || :
+        rmdir "$root" 2>/dev/null || :
+    fi
+}
+
+prune_music_runtime_tmp() {
+    local legacy f pid
+    prune_music_bundle_dir "$bundle_cache" "$bundled_music_sha"
+    for legacy in /tmp/lx06-music-bundle-online_music_mcp.sh /tmp/lx06-music-bundle-kids_story_mcp.sh; do
+        [ "$legacy" != "$bundle_cache" ] && [ -d "$legacy" ] && prune_music_bundle_dir "$legacy" ''
+    done
+    if [ -d "$state_dir" ] && [ ! -L "$state_dir" ] && [ -O "$state_dir" ]; then
+        for f in "$state_dir"/ring-ready.* "$state_dir"/ring-yield.*; do
+            [ -e "$f" ] || continue
+            pid=${f##*.}
+            case "$pid" in ''|*[!0-9]*) continue;; esac
+            kill -0 "$pid" 2>/dev/null || rm -f "$f" 2>/dev/null || :
+        done
+        find "$state_dir" -maxdepth 1 -name 'dy-aac-*' -type f -mtime +0 -delete 2>/dev/null || :
+    fi
 }
 
 # Pre-create cache directory, lock file, and seeded TSV track cache on install/load/play
@@ -495,6 +775,21 @@ ensure_bili_track_cache() (
     else
         chmod 600 "$bili_track_cache" 2>/dev/null || :
     fi
+    if [ -s "$legacy_douyin_track_cache" ] && [ ! -L "$legacy_douyin_track_cache" ] && [ -f "$bili_track_cache" ]; then
+        local mtmp
+        if mtmp=$(mktemp "$bili_track_cache_dir/.merge-dy.XXXXXX"); then
+            awk -F '\t' 'NR==FNR { seen[$4 "|" $5]=1; print; next }
+                NF==7 && ($3=="studio" || $3 ~ /^cat:/) && $4=="douyin-aac" && $5 ~ /^[0-9]+$/ && ($6+0)>=45000 && !seen[$4 "|" $5]++ {
+                    if ($3=="studio" && $2 ~ /(盘点|天花板|哪一首|推荐一部|十首|串烧|合集|解说|创作的原声)/) next
+                    if ($3 ~ /^cat:/ && $2 ~ /(盘点|天花板|哪一首|推荐一部|十首|解说|创作的原声)/) next
+                    if (index($2, "\357\277\275") > 0 || length($2) > 48) next
+                    print
+                }' "$bili_track_cache" "$legacy_douyin_track_cache" >"$mtmp" &&
+                chmod 600 "$mtmp" && mv -f "$mtmp" "$bili_track_cache" && rm -f "$legacy_douyin_track_cache" || rm -f "$mtmp"
+        fi
+    elif [ -e "$legacy_douyin_track_cache" ]; then
+        rm -f "$legacy_douyin_track_cache" 2>/dev/null || :
+    fi
     [ -f "$bili_track_cache" ] && [ ! -L "$bili_track_cache" ] && [ -w "$bili_track_cache" ]
 )
 
@@ -504,6 +799,9 @@ prepare_music_bundle() (
     dir="$bundle_cache/$bundled_music_sha"
     if bundled_music_release >/dev/null; then
         ensure_bili_track_cache "$dir/bili-track-ids.tsv" || return 1
+        if [ -d /tmp/lx06-music-bundle-online_music_mcp.sh ] || [ -d /tmp/lx06-music-bundle-kids_story_mcp.sh ]; then
+            prune_music_runtime_tmp
+        fi
         return 0
     fi
     stage="$dir/stage"
@@ -544,7 +842,7 @@ prepare_music_bundle() (
     digest=$(sha256sum "$stage/payload.gz") || return 1
     [ "${digest%% *}" = "$bundled_music_sha" ] || return 1
     tar -xzf "$stage/payload.gz" -C "$stage" || return 1
-    for item in bilibili-catalog login.sh qr-png; do
+    for item in bilibili-catalog login.sh qr-png douyin-helper music-pcm chrome-fetch; do
         [ -f "$stage/$item" ] && [ ! -L "$stage/$item" ] && [ -O "$stage/$item" ] &&
             chmod 700 "$stage/$item" && mv -f "$stage/$item" "$dir/$item" || return 1
     done
@@ -552,6 +850,7 @@ prepare_music_bundle() (
         chmod 600 "$stage/bili-track-ids.tsv" && mv -f "$stage/bili-track-ids.tsv" "$dir/bili-track-ids.tsv" || return 1
     fi
     ensure_bili_track_cache "$dir/bili-track-ids.tsv" || return 1
+    prune_music_runtime_tmp
     bundled_music_release >/dev/null
 )
 
@@ -564,6 +863,12 @@ uninstall_music_bundle() (
         stopped=$(sh "$installed_script" --music-mcp stop '') || return 1
         [ "$(get "$stopped" '@.code')" = 0 ] || return 1
     fi
+    for other in /data/lx06/apps/*.sh; do
+        [ -f "$other" ] && [ "$other" != "$installed_script" ] || continue
+        if grep -q "^bundled_music_sha=$bundled_music_sha\$" "$other" 2>/dev/null; then
+            return 0
+        fi
+    done
     [ ! -e "$bundle_cache" ] && [ ! -L "$bundle_cache" ] && return 0
     lock_music_bundle || return 1
     for version in "$bundle_cache"/*; do
@@ -573,7 +878,7 @@ uninstall_music_bundle() (
         case "$digest" in *[!a-f0-9]*) return 1;; esac
         [ -d "$version" ] && [ ! -L "$version" ] && [ -O "$version" ] &&
             clear_music_bundle_stage "$version/stage" &&
-            rm -f "$version/bilibili-catalog" "$version/login.sh" "$version/qr-png" "$version/bili-track-ids.tsv" &&
+            rm -f "$version/bilibili-catalog" "$version/login.sh" "$version/qr-png" "$version/bili-track-ids.tsv" "$version/douyin-helper" "$version/music-pcm" "$version/chrome-fetch" &&
             rmdir "$version" || return 1
     done
     rm -f "$bundle_cache/lock" && rmdir "$bundle_cache"
@@ -600,6 +905,612 @@ bili_parser() (
     exit 1
 )
 
+
+douyin_helper() (
+    local release
+    if release=$(music_provider_release) && [ -x "$release/douyin-helper" ]; then
+        exec "$release/douyin-helper" "$@"
+    fi
+    return 1
+)
+
+chrome_fetch() (
+    local release
+    if [ -x /usr/lib/lx06/chrome-fetch ] && [ -f /usr/lib/lx06/chrome-fetch ] && [ ! -L /usr/lib/lx06/chrome-fetch ] && [ -O /usr/lib/lx06/chrome-fetch ]; then
+        exec /usr/lib/lx06/chrome-fetch "$@"
+    fi
+    if release=$(music_provider_release) && [ -x "$release/chrome-fetch" ]; then
+        exec "$release/chrome-fetch" "$@"
+    fi
+    return 1
+)
+
+music_source_priority_mode() {
+    local saved mode
+    saved=$(/usr/lib/lx06/script-settings show "$installed_script" 2>/dev/null) || saved=
+    mode=$(get "$saved" '@.values.music_source_priority') || mode=
+    case "$mode" in
+        bili_first|douyin_first|bili_only|douyin_only) printf '%s\n' "$mode";;
+        *) printf '%s\n' bili_first;;
+    esac
+}
+
+music_end_dialog_flag() {
+    local key="$1" saved val
+    saved=$(/usr/lib/lx06/script-settings show "$installed_script" 2>/dev/null) || saved=
+    val=$(get "$saved" "@.values.$key" 2>/dev/null) || val=
+    case "$val" in
+        false|0) printf '0\n';;
+        *) printf '1\n';;
+    esac
+}
+
+douyin_account_ready() {
+    local cookie
+    [ -s "$douyin_account" ] && [ ! -L "$douyin_account" ] && [ -O "$douyin_account" ] || return 1
+    IFS= read -r cookie <"$douyin_account" 2>/dev/null || return 1
+    case "$cookie" in
+        *sessionid=*|*sessionid_ss=*|*sid_guard=*) return 0;;
+        *) return 1;;
+    esac
+}
+
+douyin_in_cooldown() {
+    local until now
+    [ -s "$state_dir/douyin-cooldown" ] && [ ! -L "$state_dir/douyin-cooldown" ] || return 1
+    IFS= read -r until <"$state_dir/douyin-cooldown" 2>/dev/null || return 1
+    case "$until" in ''|*[!0-9]*) return 1;; esac
+    now=$(date +%s 2>/dev/null || printf 0)
+    [ "$now" -gt 0 ] && [ "$now" -lt "$until" ]
+}
+
+
+bili_in_cooldown() {
+    local until now
+    [ -s "$state_dir/bili-cooldown" ] && [ ! -L "$state_dir/bili-cooldown" ] || return 1
+    IFS= read -r until <"$state_dir/bili-cooldown" 2>/dev/null || return 1
+    case "$until" in ''|*[!0-9]*) return 1;; esac
+    now=$(date +%s 2>/dev/null || printf 0)
+    [ "$now" -gt 0 ] && [ "$now" -lt "$until" ]
+}
+
+# Gentle per-platform search pacing (0ms on first pick; spaces consecutive requests to avoid WAF burst triggers).
+music_search_pace() {
+    local site="$1" min_ms="$2" pf="$state_dir/last-search-$1" prev now diff wait_ms
+    mkdir -m 700 -p "$state_dir" 2>/dev/null || :
+    now=$(uptime_millis 2>/dev/null) || return 0
+    if [ -r "$pf" ] && [ ! -L "$pf" ]; then
+        IFS= read -r prev <"$pf" 2>/dev/null || prev=0
+        case "$prev" in ''|*[!0-9]*) prev=0;; esac
+        diff=$((now - prev))
+        if [ "$diff" -ge 0 ] && [ "$diff" -lt "$min_ms" ]; then
+            wait_ms=$((min_ms - diff))
+            if [ "$wait_ms" -ge 1000 ]; then
+                sleep "$((wait_ms / 1000)).$(( (wait_ms % 1000) / 100 ))" 2>/dev/null || sleep 1
+            elif [ "$wait_ms" -ge 100 ]; then
+                sleep "0.$((wait_ms / 100))" 2>/dev/null || :
+            fi
+            now=$(uptime_millis 2>/dev/null) || now=$((now + wait_ms))
+        fi
+    fi
+    printf '%s\n' "$now" >"$pf" 2>/dev/null || :
+}
+
+bili_auth_expired() {
+    [ -f "$state_dir/bili-expired" ] && [ ! -L "$state_dir/bili-expired" ] || return 1
+    if [ -f "$bili_account" ] && [ "$bili_account" -nt "$state_dir/bili-expired" ]; then
+        rm -f "$state_dir/bili-expired" 2>/dev/null || :
+        return 1
+    fi
+    return 0
+}
+
+douyin_auth_expired() {
+    [ -f "$state_dir/douyin-expired" ] && [ ! -L "$state_dir/douyin-expired" ] || return 1
+    if [ -f "$douyin_account" ] && [ "$douyin_account" -nt "$state_dir/douyin-expired" ]; then
+        rm -f "$state_dir/douyin-expired" 2>/dev/null || :
+        return 1
+    fi
+    return 0
+}
+
+music_auth_check_prompt() {
+    local mode
+    mode=$(music_source_priority_mode)
+    case "$mode" in
+        bili_only)
+            if ! bili_account_ready; then
+                printf '%s\n' '请到管理页面登录哔哩哔哩账号，才可以点播。'
+                return 0
+            fi
+            if bili_auth_expired; then
+                printf '%s\n' '哔哩哔哩登录已失效，请到管理页面重新登录哔哩哔哩账号，才可以点播。'
+                return 0
+            fi;;
+        douyin_only|douyin_first)
+            if ! douyin_account_ready; then
+                printf '%s\n' '请到管理页面登录抖音账号，才可以点播。'
+                return 0
+            fi
+            if douyin_auth_expired; then
+                printf '%s\n' '抖音登录已失效，请到管理页面重新登录抖音账号，才可以点播。'
+                return 0
+            fi;;
+        *)
+            if ! bili_account_ready; then
+                printf '%s\n' '请到管理页面登录哔哩哔哩账号，才可以点播。'
+                return 0
+            fi
+            if bili_auth_expired; then
+                printf '%s\n' '哔哩哔哩登录已失效，请到管理页面重新登录哔哩哔哩账号，才可以点播。'
+                return 0
+            fi;;
+    esac
+    return 1
+}
+
+official_speak_prompt() {
+    local msg="$1"
+    [ -n "$msg" ] || return 0
+    /bin/wakeup.sh --lx06-music-stock release >/dev/null 2>&1 || :
+    (
+        . /usr/share/libubox/jshn.sh
+        json_init
+        json_add_string text "$msg"
+        json_add_int play 1
+        json_add_int save 0
+        ubus -t 3 call mibrain text_to_speech "$(json_dump)" >/dev/null 2>&1
+    ) || :
+}
+
+music_account_ready() {
+    ! music_auth_check_prompt >/dev/null
+}
+
+douyin_cdn_url() {
+    local rest host
+    case "$1" in
+        https://*) rest=${1#https://};;
+        *) return 1;;
+    esac
+    case "$1" in *[[:cntrl:]\"\'\ \\]*) return 1;; esac
+    host=${rest%%/*}
+    [ -n "$host" ] && [ "$host" != "$rest" ] || return 1
+    case "$host" in
+        *.douyinvod.com|*.douyinstatic.com|*.bytecdn.cn|*.snssdk.com|*.zjcdn.com|*.bytegecko.com|*.pstatp.com|*.amemv.com) return 0;;
+        *) return 1;;
+    esac
+}
+
+music_parse_douyin_page() (
+    local mode="$1" title="$2" singer="$3" dir reader rc=0
+    if [ -z "${page_tail:-}" ] || ! dir=$(mktemp -d "$state_dir/page.XXXXXXXX"); then
+        DOUYIN_ALT_TITLES="$douyin_alt_titles" douyin_helper parse-search "$mode" "$title" "$singer" "$state_dir"
+        return $?
+    fi
+    trap 'rm -f "$dir/pipe"; rmdir "$dir" 2>/dev/null || :' EXIT
+    if ! mkfifo "$dir/pipe"; then
+        rmdir "$dir" 2>/dev/null || :
+        DOUYIN_ALT_TITLES="$douyin_alt_titles" douyin_helper parse-search "$mode" "$title" "$singer" "$state_dir"
+        return $?
+    fi
+    # The provider response can exceed the file limit. Stream it to both views.
+    ( DOUYIN_ALT_TITLES= douyin_helper parse-search category 热门歌曲 - "$dir" || : ) <"$dir/pipe" >"$page_tail" 2>/dev/null &
+    reader=$!
+    tee "$dir/pipe" | DOUYIN_ALT_TITLES="$douyin_alt_titles" douyin_helper parse-search "$mode" "$title" "$singer" "$state_dir" || rc=$?
+    wait "$reader" || :
+    local file
+    for file in "$dir"/dy-aac-*; do
+        [ -f "$file" ] || continue
+        if [ "$rc" = 0 ]; then mv -f "$file" "$state_dir/" || :; else rm -f "$file"; fi
+    done
+    rm -f "$dir/pipe"
+    rmdir "$dir" 2>/dev/null || :
+    trap - EXIT
+    return "$rc"
+)
+
+douyin_search() (
+    local mode="$1" query="$2" req_title="${3:--}" req_singer="${4:--}" page="${5:-1}"
+    local cookie enc qs ab ab_enc url rc=0 offset=0 now out=
+    douyin_account_ready || return 7
+    if douyin_in_cooldown; then return 13; fi
+    music_search_pace douyin 2500
+    # Never send offset>0 (is_load_more without search_id triggers Douyin verify_check).
+    offset=0
+    IFS= read -r cookie <"$douyin_account" || return 7
+    enc=$(douyin_helper urlencode "$query") || return 1
+    qs="device_platform=webapp&aid=6383&channel=channel_pc_web&search_channel=aweme_general&enable_history=1&keyword=${enc}&search_source=normal_search&query_correct_type=1&is_filter_search=0&from_group_id=&offset=${offset}&count=10&pc_client_type=1&version_code=190600&version_name=19.6.0&cookie_enabled=true&browser_language=zh-CN&browser_platform=Win32&browser_name=Chrome&browser_version=131.0.0.0&browser_online=true"
+    ab=$(douyin_helper sign --ua "$douyin_ua" "$qs") || return 1
+    ab_enc=$(douyin_helper urlencode "$ab") || return 1
+    url="https://www.douyin.com/aweme/v1/web/general/search/single/?${qs}&a_bogus=${ab_enc}"
+    mkdir -m 700 -p "$state_dir" 2>/dev/null || :
+    # Pure zero-file streaming pipe (bypasses keeper RLIMIT_FSIZE=256KB for 600KB-1.5MB Douyin JSON!).
+    # Multi-variant / multi-'的' / ambiguous / ASR-alias alternates run in-memory inside douyin-helper via DOUYIN_ALT_TITLES.
+    out=$(chrome_fetch get --site douyin --url "$url" --account "$douyin_account" \
+        --state-dir "$state_dir" --referer "https://www.douyin.com/search/${enc}" \
+        --sec-site same-origin --json-only --max-bytes 1572864 \
+        --connect-timeout 3 --max-time 8 2>/dev/null |
+        music_parse_douyin_page "$mode" "$req_title" "$req_singer") || rc=$?
+    if [ "$rc" = 12 ]; then
+        : >"$state_dir/douyin-expired" 2>/dev/null || :
+        music_log "抖音搜歌=登录已过期(2483)，需要重新登录抖音"
+        return 12
+    fi
+    if [ "$rc" = 13 ]; then
+        now=$(date +%s 2>/dev/null || printf 0)
+        if [ "$now" -gt 0 ]; then
+            printf '%s\n' "$((now + 180))" >"$state_dir/douyin-cooldown" 2>/dev/null || :
+        fi
+        music_log "抖音搜歌=触发风控冷却(3分钟) 自动回退哔哩哔哩"
+        return 13
+    fi
+    if [ "$rc" = 0 ] && [ -n "$out" ]; then
+        rm -f "$state_dir/douyin-expired" "$state_dir/douyin-cooldown" 2>/dev/null || :
+        printf '%s\n' "$out"
+        return 0
+    fi
+    [ "$rc" -ne 0 ] || rc=1
+    return "$rc"
+)
+
+douyin_lookup_aac_url() (
+    local aweme_id="$1" force_fresh="${2:-0}" cache_file="$state_dir/dy-aac-$1" out= row_meta= m_art= m_tit= m_q=
+    case "$aweme_id" in ''|*[!0-9]*) return 1;; esac
+    # 1. Fast path: live /tmp/dy-aac-<id> (checked by pure-C stat + exact hex expiry in URL)
+    if [ "$force_fresh" != 1 ] && [ -s "$cache_file" ] && [ ! -L "$cache_file" ] && [ -O "$cache_file" ]; then
+        if out=$(douyin_helper url-fresh "$cache_file" 43200 2>/dev/null) && [ -n "$out" ]; then
+            printf '%s\n' "$out"
+            return 0
+        fi
+    fi
+    # 2. Persistent URL companion cache (survives reboots for up to 20h, verified for exact hex expiry!)
+    if [ "$force_fresh" != 1 ] && [ -s "$dy_url_store" ] && [ ! -L "$dy_url_store" ]; then
+        local u_saved tmp_u
+        u_saved=$(awk -F '\t' -v id="$aweme_id" '$1==id { print $2; if ($3!="") print $3; if ($4!="") print $4; exit }' "$dy_url_store" 2>/dev/null)
+        if [ -n "$u_saved" ]; then
+            mkdir -m 700 -p "$state_dir" 2>/dev/null || :
+            printf '%s\n' "$u_saved" >"$cache_file" 2>/dev/null || :
+            if out=$(douyin_helper url-fresh "$cache_file" 0 2>/dev/null) && [ -n "$out" ]; then
+                printf '%s\n' "$out"
+                return 0
+            fi
+            rm -f "$cache_file" 2>/dev/null || :
+        fi
+    fi
+    # 3. Refresh via general/search/single (HTTP 200; aweme/detail is 403 Argus-blocked) using shared cache artist/title
+    douyin_account_ready || return 1
+    if [ -r "$bili_track_cache" ]; then
+        row_meta=$(awk -F '\t' -v id="$aweme_id" 'NF==7 && $4=="douyin-aac" && $5==id { print $1 "\t" $2; exit }' "$bili_track_cache" 2>/dev/null) || row_meta=
+    fi
+    if [ -n "$row_meta" ]; then
+        IFS="$tab" read -r m_art m_tit <<META_EOF
+$row_meta
+META_EOF
+        [ "$m_art" = - ] && m_art=
+        m_q="${m_art:+$m_art }${m_tit} 完整版"
+        local alt_row alt_id
+        alt_row=$(douyin_search search "$m_q" "${m_tit:--}" "${m_art:--}" 1 2>/dev/null | head -n 1) || alt_row=
+        if [ -s "$cache_file" ] && out=$(douyin_helper url-fresh "$cache_file" 43200 2>/dev/null) && [ -n "$out" ]; then
+            printf '%s\n' "$out"
+            return 0
+        fi
+        # If exact aweme_id rotated out of page 1, reuse the SAME search result's freshest URL (0 extra calls!)
+        alt_id=${alt_row%%"$tab"*}
+        case "$alt_id" in
+            douyin-aac:[0-9]*)
+                alt_id=${alt_id#douyin-aac:}
+                if [ -s "$state_dir/dy-aac-$alt_id" ] && out=$(douyin_helper url-fresh "$state_dir/dy-aac-$alt_id" 43200 2>/dev/null) && [ -n "$out" ]; then
+                    printf '%s\n' "$out"
+                    return 0
+                fi;;
+        esac
+    fi
+    return 1
+)
+
+douyin_shuffle_rows() {
+    local seed="${1:-1}" recent_urls= index cur_row
+    if [ -n "${state_dir:-}" ]; then
+        if [ -f "$state_dir/last-mixed-pick" ] && [ ! -L "$state_dir/last-mixed-pick" ]; then
+            recent_urls=$(head -n 16 "$state_dir/last-mixed-pick" | cut -f1 | tr '\n' ' ')
+        fi
+        if { read -r _ _ index _ <"$state_dir/current"; } 2>/dev/null; then
+            case "$index" in [1-9]|[1-9][0-9]|100)
+                cur_row=$(sed -n "${index}p" "$state_dir/public-queue" 2>/dev/null) || cur_row=
+                [ -z "$cur_row" ] || recent_urls="$recent_urls $(printf '%s\n' "$cur_row" | cut -f1)"
+            ;; esac
+        fi
+    fi
+    SEED="$seed" LX06_RECENT_URLS=" $recent_urls " awk -F '\t' '
+        function shuf(arr, n, st,   i, j, tmp) {
+            for (i = n; i > 1; i--) {
+                st = (st * 1103515245 + 12345) % 2147483648
+                j = (st % i) + 1
+                tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp
+            }
+            return st
+        }
+        NF >= 6 && !seen[$1]++ {
+            if (index(ENVIRON["LX06_RECENT_URLS"], " " $1 " ") > 0) dep[++dn] = $0
+            else rows[++n] = $0
+        }
+        END {
+            st = (ENVIRON["SEED"] + 0) + 13
+            st = shuf(rows, n, st)
+            st = shuf(dep, dn, st)
+            for (i = 1; i <= n; i++) print rows[i]
+            for (i = 1; i <= dn; i++) print dep[i]
+        }
+    '
+}
+
+douyin_catalog() {
+    local page="${1:-}" query= de_q= req_title= req_singer= rows= seed bcount bucket step part= dy_page
+    if douyin_in_cooldown; then return 13; fi
+    case "$page" in ''|*[!0-9]*) dy_page=1;; *) dy_page=$page;; esac
+    case "$scope" in
+        song)
+            [ "$dy_page" -le 1 ] || return 1
+            req_title=${music_title:-${selection#*的}}
+            req_singer=${artist:-}
+            local dy_num_vars dy_num_q dy_alts
+            dy_num_vars=$(music_numeral_variants_clean "$req_title")
+            dy_num_q=$(music_title_terms "$dy_num_vars")
+            query="${req_singer:+$req_singer }${dy_num_q:-$req_title}"
+            dy_alts=$dy_num_vars
+            case "$req_title" in
+                *的*)
+                    de_q=$(music_de_to_space "$req_title")
+                    if [ -n "$de_q" ]; then
+                        dy_alts="${dy_alts}${newline}song|${de_q}|${req_singer:--}"
+                    fi;;
+            esac
+            query=$(music_with_full_suffix "$query")
+            rows=$(douyin_alt_titles="$dy_alts" douyin_search song "$query" "$req_title" "$req_singer" 1) || rows=;;
+        search)
+            [ "$dy_page" -le 1 ] || return 1
+            req_title=${music_title:-$selection}
+            local dy_num_vars dy_num_q dy_alts
+            dy_num_vars=$(music_numeral_variants_clean "$req_title")
+            dy_num_q=$(music_title_terms "$dy_num_vars")
+            query="${dy_num_q:-$req_title}"
+            dy_alts=$dy_num_vars
+            case "$req_title" in
+                *的*)
+                    de_q=$(music_de_to_space "$req_title")
+                    if [ -n "$de_q" ]; then
+                        dy_alts="${dy_alts}${newline}search|${de_q}|-"
+                    fi;;
+            esac
+            query=$(music_with_full_suffix "$query")
+            rows=$(douyin_alt_titles="$dy_alts" douyin_search search "$query" "$req_title" "-" 1) || rows=;;
+        artist)
+            case "$dy_page" in
+                1) query="${artist} 歌曲 完整版";;
+                2) query="${artist} 经典歌曲 完整版";;
+                3) query="${artist} 热门歌曲 完整版";;
+                *) query="${artist} 代表作 完整版";;
+            esac
+            rows=$(douyin_search artist "$query" "-" "$artist" 1) || rows=;;
+        album)
+            req_title=${music_album:-$selection}
+            local album_terms
+            album_terms=$(music_title_terms "$(music_numeral_variants_clean "$req_title")")
+            case "$dy_page" in
+                1) query="${artist:+$artist }${album_terms}";;
+                2) query="${artist:+$artist }${album_terms} 专辑";;
+                *) query="${artist:+$artist }${album_terms} 歌曲";;
+            esac
+            query=$(music_with_full_suffix "$query")
+            rows=$(douyin_search search "$query" "$req_title" "${artist:--}" 1) || rows=;;
+        theme)
+            req_title=${selection:-${request_text#播放}}
+            bcount=$(music_category_bucket_count "$req_title")
+            seed=$(music_random_seed 2>/dev/null || printf 1)
+            if [ -n "$page" ]; then
+                bucket=$(( (seed + page - 1) % bcount ))
+                query=$(music_category_query "$req_title" "$bucket" douyin)
+                rows=$(douyin_search category "$query" "$req_title" "-" 1) || rows=
+            else
+                for step in 0 1; do
+                    ! douyin_in_cooldown || break
+                    bucket=$(( (seed + step) % bcount ))
+                    query=$(music_category_query "$req_title" "$bucket" douyin)
+                    part=$(douyin_search category "$query" "$req_title" "-" 1) || part=
+                    [ -z "$part" ] || rows=${rows:+$rows$newline}$part
+                    [ -n "$rows" ] && break
+                done
+                [ -z "$rows" ] || rows=$(printf '%s\n' "$rows" | douyin_shuffle_rows "$seed")
+            fi
+            if [ -z "$rows" ]; then
+                rows=$(music_cache_category_rows "$req_title" douyin_only) || rows=
+            fi;;
+        chart|random)
+            seed=$(music_random_seed 2>/dev/null || printf 1)
+            bcount=$(music_category_bucket_count 热门歌曲)
+            if [ -n "$page" ]; then
+                bucket=$(( (seed + page - 1) % bcount ))
+                query=$(music_category_query 热门歌曲 "$bucket" douyin)
+                rows=$(douyin_search category "$query" 热门歌曲 "-" 1) || rows=
+            else
+                for step in 0 1; do
+                    ! douyin_in_cooldown || break
+                    bucket=$(( (seed + step) % bcount ))
+                    query=$(music_category_query 热门歌曲 "$bucket" douyin)
+                    part=$(douyin_search category "$query" 热门歌曲 "-" 1) || part=
+                    [ -z "$part" ] || rows=${rows:+$rows$newline}$part
+                    [ -n "$rows" ] && break
+                done
+                [ -z "$rows" ] || rows=$(printf '%s\n' "$rows" | douyin_shuffle_rows "$seed")
+            fi;;
+        *) return 1;;
+    esac
+    [ -n "$rows" ] || return 1
+    printf '%s\n' "$rows"
+}
+
+douyin_cache_lookup() (
+    local want_artist="${1:-}" want_title="${2:-}"
+    [ -s "$bili_track_cache" ] && [ -n "$want_title" ] || return 1
+    bili_parser --cache-lookup "$bili_track_cache" "$want_artist" "$want_title" douyin-aac
+)
+
+douyin_cache_save() (
+    local row="$1" url duration source title credit quality extra kind id tmp cache_kind=studio min_ms=55000
+    IFS="$tab" read -r url duration source title credit quality extra <<EOF
+$row
+EOF
+    [ "$(cat "$state_dir/owner" 2>/dev/null || :)" != story ] || return 0
+    [ "$quality" = full ] && [ "$source" = 抖音 ] || return 0
+    case "$url" in
+        douyin-aac:*) kind=douyin-aac; id=${url#douyin-aac:};;
+        *) return 0;;
+    esac
+    case "$id" in ''|*[!0-9]*) return 0;; esac
+    [ -n "$title" ] || return 0
+    [ -n "$credit" ] || credit=-
+    case "$title:$credit" in *"$tab"*|*"$newline"*) return 0;; esac
+    case "$title" in *盘点*|*天花板*|*哪一首*|*哪首*|*推荐一部*|*十首*|*前十*|*回顾*|*解说*|*分解动作*|*慢动作*|*简单的版本*|*简单版本*|*教大家*|*跟跳*|*创作的原声*) return 0;; esac
+    if [ "${scope:-}" != theme ]; then
+        case "$title" in *串烧*|*合集*|*合辑*|*专场*|*歌单*) return 0;; esac
+    fi
+    case "$extra" in ''|*[!0-9]*) extra=1;; esac
+    case "$duration" in ''|*[!0-9]*|????????*) return 0;; esac
+    local max_ms=900000
+    if [ "${scope:-}" = theme ] && [ -n "${selection:-}" ]; then
+        cache_kind="cat:${selection}"
+        max_ms=7200000
+        [ "${selection}" != 儿歌 ] || min_ms=45000
+    elif [ "${scope:-}" = album ] && [ -n "${music_album:-${selection:-}}" ]; then
+        cache_kind=album
+        title=${music_album:-$selection}
+        [ -z "${artist:-}" ] || credit=$artist
+    fi
+    [ "$duration" -ge "$min_ms" ] && [ "$duration" -le "$max_ms" ] || return 0
+    umask 077
+    mkdir -p "$bili_track_cache_dir" 2>/dev/null || return 0
+    exec 6>"$bili_track_cache_dir/.cache.lock" || return 0
+    flock -x 6 || return 0
+    if [ -r "$bili_track_cache" ] &&
+       TRACK_ART="$credit" TRACK_TIT="$title" TRACK_TAG="$cache_kind" TRACK_KIND="$kind" TRACK_ID="$id" awk -F '\t' '
+           NF==7 && $1==ENVIRON["TRACK_ART"] && $2==ENVIRON["TRACK_TIT"] && $3==ENVIRON["TRACK_TAG"] && $4==ENVIRON["TRACK_KIND"] && $5==ENVIRON["TRACK_ID"] { found=1; exit }
+           END { exit !found }
+       ' "$bili_track_cache"; then
+        return 0
+    fi
+    tmp=$(mktemp "$bili_track_cache_dir/.dy-cache.XXXXXX") || return 0
+    trap 'rm -f "$tmp"' EXIT
+    if [ -r "$bili_track_cache" ]; then
+        cat "$bili_track_cache" >"$tmp" || return 0
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$credit" "$title" "$cache_kind" "$kind" "$id" "$duration" "$extra" >>"$tmp" || return 0
+    if [ "$(wc -c <"$tmp")" -le 2097152 ]; then
+        mv -f "$tmp" "$bili_track_cache" && chmod 600 "$bili_track_cache" 2>/dev/null || return 0
+        trap - EXIT
+        music_log "缓存更新 类型=音乐 来源=抖音 分类=$cache_kind 歌手=$credit 歌名=$title ID=$kind:$id"
+    fi
+    # Also persist fresh 24h CDN mirror URLs so shared cache hits survive speaker reboots!
+    if [ -s "$state_dir/dy-aac-$id" ]; then
+        local u1= u2= u3= utmp
+        { IFS= read -r u1; IFS= read -r u2 || u2=; IFS= read -r u3 || u3=; } <"$state_dir/dy-aac-$id" 2>/dev/null || :
+        if douyin_cdn_url "$u1"; then
+            if utmp=$(mktemp "$bili_track_cache_dir/.dy-urls.XXXXXX"); then
+                if [ -r "$dy_url_store" ]; then
+                    awk -F '\t' -v id="$id" '$1 != id { print }' "$dy_url_store" | tail -n 199 >"$utmp" 2>/dev/null || :
+                fi
+                printf '%s\t%s\t%s\t%s\n' "$id" "$u1" "$u2" "$u3" >>"$utmp" 2>/dev/null &&
+                    chmod 600 "$utmp" && mv -f "$utmp" "$dy_url_store" || rm -f "$utmp"
+            fi
+        fi
+    fi
+)
+
+douyin_extract_cookie_input() {
+    local raw="$1" extracted
+    # Also accept pasted "Copy as cURL" (-H 'cookie: ...' or -b '...')
+    case "$raw" in
+        *"curl "*)
+            extracted=$(printf '%s' "$raw" | sed -n "s/.*-[Hb][[:space:]]*['\"]\([Cc]ookie:[[:space:]]*\)\{0,1\}\([^'\"]*sessionid=[^'\"]*\)['\"].*/\2/p" | head -n 1)
+            [ -z "$extracted" ] || raw=$extracted;;
+    esac
+    raw=$(printf '%s' "$raw" | tr -d '\r\n' | sed 's/^[Cc]ookie:[[:space:]]*//; s/^[[:space:]]*//; s/[[:space:]]*$//')
+    printf '%s' "$raw"
+}
+
+douyin_check_action() (
+    local rc=0 rows=
+    if ! douyin_account_ready; then
+        printf '%s\n' '{"message":"音箱未登录抖音"}'
+        return 1
+    fi
+    rows=$(douyin_search song "周杰伦 枫 完整版" "枫" "周杰伦") || rc=$?
+    if [ "$rc" = 12 ]; then
+        printf '%s\n' '{"message":"音箱抖音登录已失效"}'
+    elif [ "$rc" = 0 ] && [ -n "$rows" ]; then
+        printf '%s\n' '{"message":"音箱抖音搜歌自检通过"}'
+        return 0
+    else
+        printf '%s\n' '{"message":"音箱抖音自检暂未通过"}'
+    fi
+    return 1
+)
+
+douyin_save_cookie_action() {
+    local payload raw cookie tmp test_rows= rc=0
+    if ! prepare_music_bundle; then
+        printf '%s\n' '{"message":"音乐脚本组件初始化失败，请重新上传脚本。"}'
+        return 1
+    fi
+    payload=$(head -c 8193)
+    [ "${#payload}" -le 8192 ] || { printf '%s\n' '{"message":"请求体过大。"}'; return 1; }
+    raw=$(get "$payload" '@.values.douyin_cookie') || raw=
+    cookie=$(douyin_extract_cookie_input "$raw")
+    case "$cookie" in
+        *sessionid=*|*sessionid_ss=*|*sid_guard=*) ;;
+        *)
+            printf '%s\n' '{"message":"未检测到有效的抖音登录 Cookie（缺少 sessionid），请先使用小爱-抖音登录工具。"}'
+            return 1;;
+    esac
+    case "$cookie" in
+        *[[:cntrl:]\"\']*)
+            printf '%s\n' '{"message":"抖音 Cookie 包含非法字符，请重新同步。"}'
+            return 1;;
+    esac
+    umask 077
+    mkdir -p /data/lx06/music-accounts 2>/dev/null || { printf '%s\n' '{"message":"无法创建账号目录。"}'; return 1; }
+    chmod 700 /data/lx06/music-accounts 2>/dev/null || :
+    tmp=$(mktemp /data/lx06/music-accounts/.douyin.XXXXXX) || { printf '%s\n' '{"message":"无法创建临时凭据文件。"}'; return 1; }
+    printf '%s\n' "$cookie" >"$tmp" && chmod 600 "$tmp" && mv -f "$tmp" "$douyin_account" || {
+        rm -f "$tmp"
+        printf '%s\n' '{"message":"保存抖音登录凭据失败。"}'
+        return 1
+    }
+    rm -f "$state_dir/douyin-expired" "$state_dir/douyin-cooldown" "$state_dir/douyin-jar.txt" "$state_dir/douyin-jar.lock" 2>/dev/null || :
+    # Live search self-test using douyin-helper + saved cookie
+    test_rows=$(douyin_search song "周杰伦 枫 完整版" "枫" "周杰伦") || rc=$?
+    if [ "$rc" = 12 ]; then
+        printf '%s\n' '{"message":"抖音 Cookie 已保存，但抖音返回未登录（2483），请用小爱-抖音登录工具重新登录。"}'
+        return 1
+    elif [ "$rc" = 0 ] && [ -n "$test_rows" ]; then
+        printf '%s\n' '{"message":"抖音登录已保存，现网搜歌自检通过！现在可同时使用哔哩哔哩和抖音双音源点歌。"}'
+        return 0
+    else
+        printf '%s\n' '{"message":"抖音登录已保存（当前网络自检未返回曲目，点歌时将自动尝试抖音并支持哔哩哔哩兜底）。"}'
+        return 0
+    fi
+}
+
+douyin_logout_action() {
+    rm -f "$douyin_account" "$state_dir/douyin-expired" "$state_dir/douyin-cooldown" "$state_dir/douyin-jar.txt" "$state_dir/douyin-jar.lock" 2>/dev/null || :
+    printf '%s\n' '{"message":"已退出抖音登录，当前仅使用哔哩哔哩音源。"}'
+}
+
+bili_logout_action() {
+    rm -f "$bili_account" "$state_dir/bili-expired" "$state_dir/bilibili-jar.txt" "$state_dir/bilibili-jar.lock" 2>/dev/null || :
+    printf '%s\n' '{"message":"已退出哔哩哔哩登录。"}'
+}
+
 bili_account=/data/lx06/music-accounts/bilibili
 
 bili_account_ready() {
@@ -616,31 +1527,32 @@ bili_api() (
         shift 4
     fi
     bili_account_ready || exit 2
+    if [ "$path" = x/web-interface/wbi/search/type ]; then
+        if bili_in_cooldown; then exit 13; fi
+        music_search_pace bilibili 800
+    fi
     cookie=$(head -c 2049 "$bili_account") || exit 1
     [ "${#cookie}" -le 2048 ] || exit 1
     case "$cookie" in *[!A-Za-z0-9%_,=.+/\;\ -]*) exit 1;; DedeUserID=*'; SESSDATA='?*) ;; *) exit 1;; esac
     local temp
     temp=$(mktemp "$state_dir/api.XXXXXX") || exit 1
     trap 'rm -f "$temp"' EXIT
-    trap '[ -z "$curl_pid" ] || { kill "$curl_pid" 2>/dev/null || :; wait "$curl_pid" 2>/dev/null || :; }; exit 1' TERM INT HUP
-    # Open both ends before unlinking. Even a forced Keeper cancellation
-    # releases the response when the last descriptor closes.
+    trap '[ -z "$curl_pid" ] || { kill "$curl_pid" 2>/dev/null || :; wait "$curl_pid" 2>/dev/null || :; }; rm -f "$temp"; exit 1' TERM INT HUP
     exec 6<"$temp" 7>"$temp"
-    rm -f "$temp" || exit 1
-    set -- -qfsS --config - --proto '=https' --connect-timeout 2 --max-time 4 \
-            --max-filesize 131072 -A 'Mozilla/5.0' -e 'https://www.bilibili.com/' \
-            -G "$@" "https://api.bilibili.com/$path" -o -
+    set -- get --site bilibili --keepalive --url "https://api.bilibili.com/$path" \
+            --account "$bili_account" --state-dir "$state_dir" \
+            --referer 'https://www.bilibili.com/' --origin 'https://www.bilibili.com' \
+            --sec-site same-site --json-only --max-bytes 130048 \
+            --connect-timeout 2 --max-time 4 "$@"
     # A chunked response can exceed old curl's limit. Keep the kernel cap
-    # and let curl report EFBIG as an ordinary write failure.
+    # and let chrome-fetch enforce --max-bytes cleanly.
     trap '' XFSZ
     ulimit -f 256 || exit 1
     if [ "${public_background:-0}" = 1 ]; then
         # A superseded playlist must yield the network lock without waiting
         # for its background catalog response to time out.
         exec 8>&7
-        curl "$@" >&8 2>/dev/null <<EOF &
-header = "Cookie: $cookie"
-EOF
+        chrome_fetch "$@" >&8 2>/dev/null &
         curl_pid=$!
         while kill -0 "$curl_pid" 2>/dev/null; do
             if ! public_network_allowed; then
@@ -653,9 +1565,7 @@ EOF
         wait "$curl_pid" || rc=$?
         curl_pid=
     else
-        curl "$@" >&7 2>/dev/null <<EOF || rc=$?
-header = "Cookie: $cookie"
-EOF
+        chrome_fetch "$@" >&7 2>/dev/null || rc=$?
     fi
     if [ "$rc" != 0 ]; then
         [ -z "$parser_mode" ] || music_trace catalog-transport-failed
@@ -666,12 +1576,49 @@ EOF
         exit 1
     fi
     if [ -n "$parser_mode" ]; then
-        # The catalog parser consumes the verified response descriptor.
-        # Avoid a second copy of the JSON in shell memory and a pipe process.
-        bili_parser "$parser_mode" "$requested" "$singer" <&6 || {
+        local prc=0 pout= now=
+        pout=$(bili_parser "$parser_mode" "$requested" "$singer" <"$temp") || prc=$?
+        if [ "$prc" = 12 ]; then
+            : >"$state_dir/bili-expired" 2>/dev/null || :
+            music_log "[警告] 哔哩哔哩登录已失效(-101)，需要重新扫码登录"
+            music_trace catalog-response-rejected
+            exit 12
+        elif [ "$prc" = 13 ]; then
+            now=$(date +%s 2>/dev/null || printf 0)
+            if [ "$now" -gt 0 ]; then
+                printf '%s\n' "$((now + 180))" >"$state_dir/bili-cooldown" 2>/dev/null || :
+            fi
+            music_log "[警告] B站接口触发风控冷却(v_voucher, 3分钟) 自动回退抖音"
+            music_trace catalog-response-rejected
+            exit 13
+        elif [ "$prc" != 0 ]; then
             music_trace catalog-response-rejected
             exit 1
-        }
+        fi
+        # 1-HTTP multi-variant in-memory parse: if primary mode missed, re-parse the SAME JSON across
+        # newline-separated "mode|title|singer" (or plain whole-title) alternates with 0 extra HTTP!
+        if [ -z "$pout" ] && [ -n "${bili_alt_search_title:-}" ]; then
+            local alt_spec alt_m alt_t alt_s
+            while IFS= read -r alt_spec; do
+                [ -n "$alt_spec" ] || continue
+                case "$alt_spec" in
+                    *'|'*'|'*)
+                        alt_m=${alt_spec%%|*}; alt_t=${alt_spec#*|}; alt_s=${alt_t#*|}; alt_t=${alt_t%%|*};;
+                    *)
+                        alt_m=search; alt_t=$alt_spec; alt_s=;;
+                esac
+                [ -n "$alt_t" ] || continue
+                pout=$(bili_parser "$alt_m" "$alt_t" "$alt_s" <"$temp" 2>/dev/null) || pout=
+                [ -z "$pout" ] || break
+            done <<BILI_ALT_EOF
+$bili_alt_search_title
+BILI_ALT_EOF
+        fi
+        if [ -n "$page_tail" ] && [ -n "$pout" ]; then
+            bili_parser random - - <"$temp" >"$page_tail" 2>/dev/null || :
+        fi
+        rm -f "$state_dir/bili-expired" "$state_dir/bili-cooldown" 2>/dev/null || :
+        [ -z "$pout" ] || printf '%s\n' "$pout"
         exit 0
     fi
     cat <&6
@@ -846,7 +1793,9 @@ bili_sanitize_queue_rows() {
 }
 
 bili_sanitize_page_rows() {
-    awk -F '\t' 'NF >= 6 && ($2 + 0) >= 100000 && ($2 + 0) <= 480000 { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t\t500000\t1" }'
+    local max_ms=480000
+    [ "${scope:-}" != theme ] || max_ms=7200000
+    awk -F '\t' -v max_ms="$max_ms" 'NF >= 6 && ($2 + 0) >= 100000 && ($2 + 0) <= max_ms { print $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6 "\t\t500000\t1" }'
 }
 
 bili_cache_cid_for_bv() {
@@ -868,27 +1817,44 @@ bili_cache_lookup() {
 }
 
 bili_cache_artist_rows() (
-    local singer="${1:-}" exclude_url="${2:-}" seed
+    local singer="${1:-}" exclude_url="${2:-}" seed mode
     [ -s "$bili_track_cache" ] && [ -n "$singer" ] && [ "$singer" != - ] || return 1
     seed=$(music_random_seed) || seed=29
-    LX06_CACHE_ART="$singer" LX06_CACHE_EX="$exclude_url" awk -F '\t' -v seed="$seed" '
-        NF == 7 && $3 == "studio" && $4 == "bili" && $1 == ENVIRON["LX06_CACHE_ART"] &&
-        $5 ~ /^BV[A-Za-z0-9]{10}(:[0-9]+)?$/ && ($6 + 0) >= 100000 && ($6 + 0) <= 480000 {
-            bv = $5; sub(/:.*/, "", bv)
-            url = "bilibili:" bv
-            if (url == ENVIRON["LX06_CACHE_EX"]) next
-            rows[++n] = url "\t" $6 "\t哔哩哔哩\t" $2 "\t" $1 "\tfull\t\t500000\t1"
-        }
-        END {
-            if (n < 1) exit 1
-            st = seed + 1
+    mode=$(music_source_priority_mode 2>/dev/null || printf bili_first)
+    LX06_CACHE_ART="$singer" LX06_CACHE_EX="$exclude_url" LX06_MODE="$mode" awk -F '\t' -v seed="$seed" '
+        function shuf(arr, n, st,   i, j, tmp) {
             for (i = n; i > 1; i--) {
                 st = (st * 1103515245 + 12345) % 2147483648
                 j = (st % i) + 1
-                tmp = rows[i]; rows[i] = rows[j]; rows[j] = tmp
+                tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp
             }
-            lim = (n < 16 ? n : 16)
-            for (i = 1; i <= lim; i++) print rows[i]
+            return st
+        }
+        NF == 7 && $3 == "studio" && $1 == ENVIRON["LX06_CACHE_ART"] && ($6 + 0) >= 100000 && ($6 + 0) <= 480000 {
+            m = ENVIRON["LX06_MODE"]
+            if ($4 == "bili" && $5 ~ /^BV[A-Za-z0-9]{10}(:[0-9]+)?$/) {
+                if (m == "douyin_only") next
+                bv = $5; sub(/:.*/, "", bv)
+                url = "bilibili:" bv
+                if (url == ENVIRON["LX06_CACHE_EX"]) next
+                r = url "\t" $6 "\t哔哩哔哩\t" $2 "\t" $1 "\tfull\t\t500000\t1"
+                if (m == "douyin_first") sec[++sn] = r; else pri[++pn] = r
+            } else if ($4 == "douyin-aac" && $5 ~ /^[0-9]+$/) {
+                if (m == "bili_only") next
+                url = "douyin-aac:" $5
+                if (url == ENVIRON["LX06_CACHE_EX"]) next
+                r = url "\t" $6 "\t抖音\t" $2 "\t" $1 "\tfull\t\t500000\t1"
+                if (m == "douyin_first" || m == "douyin_only") pri[++pn] = r; else sec[++sn] = r
+            }
+        }
+        END {
+            if (pn + sn < 1) exit 1
+            st = seed + 1
+            st = shuf(pri, pn, st)
+            st = shuf(sec, sn, st)
+            out = 0
+            for (i = 1; i <= pn && out < 16; i++) { print pri[i]; out++ }
+            for (i = 1; i <= sn && out < 16; i++) { print sec[i]; out++ }
         }
     ' "$bili_track_cache"
 )
@@ -898,7 +1864,10 @@ bili_cache_random_rows() (
     local seed recent_urls= index cur_row
     seed=$(music_random_seed) || seed=17
     if [ -f "$state_dir/last-mixed-pick" ] && [ ! -L "$state_dir/last-mixed-pick" ]; then
-        recent_urls=$(head -n 8 "$state_dir/last-mixed-pick" | cut -f1 | tr '\n' ' ')
+        recent_urls=$(head -n 16 "$state_dir/last-mixed-pick" | cut -f1 | tr '\n' ' ')
+    fi
+    if [ -s "$state_dir/recent-music" ]; then
+        recent_urls="$recent_urls $(cut -f1 "$state_dir/recent-music" | tr '\n' ' ')"
     fi
     if { read -r _ _ index _ <"$state_dir/current"; } 2>/dev/null; then
         case "$index" in [1-9]|[1-9][0-9]|100)
@@ -906,29 +1875,51 @@ bili_cache_random_rows() (
             [ -z "$cur_row" ] || recent_urls="$recent_urls $(printf '%s\n' "$cur_row" | cut -f1)"
         ;; esac
     fi
-    LX06_RECENT_URLS=" $recent_urls " awk -F '\t' -v seed="$seed" '
-        NF == 7 && $3 == "studio" && $4 == "bili" && $5 ~ /^BV[A-Za-z0-9]{10}(:[0-9]+)?$/ && ($6 + 0) >= 100000 {
-            bv = $5; sub(/:.*/, "", bv)
-            cid = ""; if (index($5, ":") > 0) { cid = $5; sub(/^[^:]*:/, "", cid) }
-            url = "bilibili:" bv
-            row = url "\t" $6 "\t哔哩哔哩\t" $2 "\t" ($1 != "" ? $1 : "-") "\tfull\t" cid
+    local mode
+    mode=$(music_source_priority_mode 2>/dev/null || printf bili_first)
+    LX06_MODE="$mode" LX06_RECENT_URLS=" $recent_urls " awk -F '\t' -v seed="$seed" '
+        function push_row(prov, row, url) {
             if (index(ENVIRON["LX06_RECENT_URLS"], " " url " ") > 0) {
-                dep[++dn] = row
+                if (prov == "pri") pdep[++pdn] = row; else sdep[++sdn] = row
             } else {
-                rows[++n] = row
+                if (prov == "pri") pri[++pn] = row; else sec[++sn] = row
+            }
+        }
+        function shuf(arr, n, st,   i, j, tmp) {
+            for (i = n; i > 1; i--) {
+                st = (st * 48271) % 2147483647
+                j = int(st / 2147483647 * i) + 1
+                tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp
+            }
+            return st
+        }
+        NF == 7 && $3 == "studio" && ($6 + 0) >= 100000 {
+            m = ENVIRON["LX06_MODE"]
+            if ($4 == "bili" && $5 ~ /^BV[A-Za-z0-9]{10}(:[0-9]+)?$/) {
+                if (m == "douyin_only") next
+                bv = $5; sub(/:.*/, "", bv)
+                cid = ""; if (index($5, ":") > 0) { cid = $5; sub(/^[^:]*:/, "", cid) }
+                url = "bilibili:" bv
+                row = url "\t" $6 "\t哔哩哔哩\t" $2 "\t" ($1 != "" ? $1 : "-") "\tfull\t" cid
+                push_row((m == "douyin_first") ? "sec" : "pri", row, url)
+            } else if ($4 == "douyin-aac" && $5 ~ /^[0-9]+$/) {
+                if (m == "bili_only") next
+                url = "douyin-aac:" $5
+                row = url "\t" $6 "\t抖音\t" $2 "\t" ($1 != "" ? $1 : "-") "\tfull\t0"
+                push_row((m == "douyin_first" || m == "douyin_only") ? "pri" : "sec", row, url)
             }
         }
         END {
-            if (n + dn < 1) exit 1
+            if (pn + sn + pdn + sdn < 1) exit 1
             st = seed + 1
-            for (i = n; i > 1; i--) {
-                st = (st * 1103515245 + 12345) % 2147483648
-                j = (st % i) + 1
-                tmp = rows[i]; rows[i] = rows[j]; rows[j] = tmp
-            }
+            st = shuf(pri, pn, st)
+            st = shuf(sec, sn, st)
+            limit = ENVIRON["MUSIC_REFILL_POOL"] == "1" ? 48 : 16
             out = 0
-            for (i = 1; i <= n && out < 16; i++) { print rows[i]; out++ }
-            for (i = 1; i <= dn && out < 16; i++) { print dep[i]; out++ }
+            for (i = 1; i <= pn && out < limit; i++) { print pri[i]; out++ }
+            for (i = 1; i <= sn && out < limit; i++) { print sec[i]; out++ }
+            for (i = 1; i <= pdn && out < limit; i++) { print pdep[i]; out++ }
+            for (i = 1; i <= sdn && out < limit; i++) { print sdep[i]; out++ }
         }
     ' "$bili_track_cache"
 )
@@ -938,14 +1929,30 @@ bili_cache_save() (
     IFS="$tab" read -r url duration source title credit quality _ <<EOF
 $row
 EOF
+    if [ "$quality" = full ] && [ "$source" = 抖音 ]; then douyin_cache_save "$row"; return 0; fi
+    [ "$(cat "$state_dir/owner" 2>/dev/null || :)" != story ] || return 0
     [ "$quality" = full ] && [ "$source" = 哔哩哔哩 ] || return 0
     bv=${url#bilibili:}
     bili_id "$bv" || return 0
     [ -n "$title" ] || return 0
     [ -n "$credit" ] || credit=-
     case "$title:$credit" in *"$tab"*|*"$newline"*) return 0;; esac
-    case "$duration" in ''|*[!0-9]*|???????*) return 0;; esac
-    [ "$duration" -ge 55000 ] && [ "$duration" -le 900000 ] || return 0
+    case "$title" in *盘点*|*天花板*|*哪一首*|*哪首*|*推荐一部*|*十首*|*前十*|*回顾*|*解说*|*分解动作*|*慢动作*|*简单的版本*|*简单版本*|*教大家*|*跟跳*) return 0;; esac
+    if [ "${scope:-}" != theme ]; then
+        case "$title" in *串烧*|*合集*|*合辑*|*专场*|*歌单*) return 0;; esac
+    fi
+    case "$duration" in ''|*[!0-9]*|????????*) return 0;; esac
+    local cache_kind=studio min_ms=55000 max_ms=900000
+    if [ "${scope:-}" = theme ] && [ -n "${selection:-}" ]; then
+        cache_kind="cat:${selection}"
+        max_ms=7200000
+        [ "${selection}" != 儿歌 ] || min_ms=45000
+    elif [ "${scope:-}" = album ] && [ -n "${music_album:-${selection:-}}" ]; then
+        cache_kind=album
+        title=${music_album:-$selection}
+        [ -z "${artist:-}" ] || credit=$artist
+    fi
+    [ "$duration" -ge "$min_ms" ] && [ "$duration" -le "$max_ms" ] || return 0
     if [ -z "$cid" ] && [ -r "$state_dir/last-resolved-cid" ]; then
         { read -r saved_bv saved_cid <"$state_dir/last-resolved-cid"; } 2>/dev/null || :
         if [ "$saved_bv" = "$bv" ]; then cid=$saved_cid; fi
@@ -957,8 +1964,8 @@ EOF
     flock -x 6 || return 0
     local entry_id="$bv${cid:+:$cid}"
     if [ -r "$bili_track_cache" ] &&
-       TRACK_ART="$credit" TRACK_TIT="$title" TRACK_BV="$bv" TRACK_EID="$entry_id" awk -F '\t' '
-           NF==7 && $1==ENVIRON["TRACK_ART"] && $2==ENVIRON["TRACK_TIT"] && $4=="bili" &&
+       TRACK_ART="$credit" TRACK_TIT="$title" TRACK_KIND="$cache_kind" TRACK_BV="$bv" TRACK_EID="$entry_id" awk -F '\t' '
+           NF==7 && $1==ENVIRON["TRACK_ART"] && $2==ENVIRON["TRACK_TIT"] && $3==ENVIRON["TRACK_KIND"] && $4=="bili" &&
            ($5==ENVIRON["TRACK_EID"] || (ENVIRON["TRACK_EID"]==ENVIRON["TRACK_BV"] && index($5, ENVIRON["TRACK_BV"])==1)) { found=1; exit }
            END { exit !found }
        ' "$bili_track_cache"; then
@@ -967,16 +1974,16 @@ EOF
     tmp=$(mktemp "$bili_track_cache_dir/.bili-cache.XXXXXX") || return 0
     trap 'rm -f "$tmp"' EXIT
     if [ -r "$bili_track_cache" ]; then
-        TRACK_ART="$credit" TRACK_TIT="$title" TRACK_BV="$bv" awk -F '\t' '
-            NF==7 && $1==ENVIRON["TRACK_ART"] && $2==ENVIRON["TRACK_TIT"] && $4=="bili" && index($5, ENVIRON["TRACK_BV"])==1 { next }
+        TRACK_ART="$credit" TRACK_TIT="$title" TRACK_KIND="$cache_kind" TRACK_BV="$bv" awk -F '\t' '
+            NF==7 && $1==ENVIRON["TRACK_ART"] && $2==ENVIRON["TRACK_TIT"] && $3==ENVIRON["TRACK_KIND"] && $4=="bili" && index($5, ENVIRON["TRACK_BV"])==1 { next }
             { print }
         ' "$bili_track_cache" >"$tmp" || return 0
     fi
-    printf '%s\t%s\tstudio\tbili\t%s\t%s\t1\n' "$credit" "$title" "$entry_id" "$duration" >>"$tmp" || return 0
+    printf '%s\t%s\t%s\tbili\t%s\t%s\t1\n' "$credit" "$title" "$cache_kind" "$entry_id" "$duration" >>"$tmp" || return 0
     if [ "$(wc -c <"$tmp")" -le 2097152 ]; then
         mv -f "$tmp" "$bili_track_cache" || return 0
         trap - EXIT
-        music_log "已入库 歌手=$credit 歌名=$title ID=$entry_id"
+        music_log "缓存更新 类型=音乐 来源=哔哩哔哩 分类=$cache_kind 歌手=$credit 歌名=$title ID=$entry_id"
     fi
 )
 
@@ -984,96 +1991,545 @@ bili_number_variants() {
     bili_parser --number-variants "$1" 2>/dev/null || printf '%s\n' "$1"
 }
 
+# Print filtered numeral variants one per line (up to 3) for single-query space joining
+# and 1-HTTP multi-title in-memory parsing:
+#   - Keeps original + natural Arabic/lowercase Chinese forms (e.g. 1000年以后 + 一千年以后)
+#   - For *岁/*歲 titles also keeps full uppercase form (e.g. 17岁 + 十七岁 + 拾柒岁)
+#   - Skips bare uppercase (拾柒) and unrelated financial uppercase (壹仟年以后)
+music_numeral_variants_clean() {
+    local title="$1" variants v seen='|' allow_upper=0 cnt=0
+    case "$title" in *岁|*歲) allow_upper=1;; esac
+    variants=$(bili_number_variants "$title")
+    [ -n "$variants" ] || { printf '%s\n' "$title"; return 0; }
+    while IFS= read -r v; do
+        [ -n "$v" ] || continue
+        case "$v" in
+            *壹*|*贰*|*貳*|*叁*|*參*|*肆*|*伍*|*陆*|*陸*|*柒*|*捌*|*玖*|*拾*|*佰*|*仟*)
+                [ "$allow_upper" = 1 ] || continue
+                case "$v" in *岁|*歲) ;; *) continue;; esac;;
+        esac
+        case "$seen" in *"|$v|"*) continue;; esac
+        seen="${seen}${v}|"
+        printf '%s\n' "$v"
+        cnt=$((cnt + 1))
+        [ "$cnt" -lt 3 ] || break
+    done <<EOF
+$variants
+EOF
+    [ "$cnt" -gt 0 ] || printf '%s\n' "$title"
+}
+
+
+
+music_de_to_space() {
+    printf '%s' "$1" | sed -e 's/的/ /g' -e 's/  */ /g' -e 's/^ //' -e 's/ $//'
+}
+
+# Group numeral spellings at their original word position, then emit each
+# search term once. Full, unsplit titles remain available to the parsers.
+music_title_terms() {
+    printf '%s\n' "$1" | awk '
+        {
+            gsub(/的/, " ")
+            for (i=1; i<=NF; i++) word[i, NR]=$i
+            if (NF>width) width=NF
+        }
+        END {
+            for (i=1; i<=width; i++) {
+                for (j=1; j<=NR; j++) {
+                    term=word[i,j]
+                    if (term!="" && !seen[term]++ && count<12) {
+                        printf "%s%s", count ? " " : "", term
+                        count++
+                    }
+                }
+            }
+            print ""
+        }'
+}
+
+music_with_full_suffix() {
+    case "$1" in
+        *完整版*) printf '%s\n' "$1";;
+        *) printf '%s 完整版\n' "$1";;
+    esac
+}
+
+# Append unique space-separated tokens from $2 onto $1 (max 12 tokens) for single-HTTP combined queries.
+music_append_unique_tokens() {
+    local base="$1" extra="$2" out="$1" tok cnt=0
+    for tok in $out; do cnt=$((cnt + 1)); done
+    for tok in $extra; do
+        [ -n "$tok" ] || continue
+        case " $out " in
+            *" $tok "*) continue;;
+        esac
+        [ "$cnt" -lt 12 ] || break
+        out=${out:+$out }$tok
+        cnt=$((cnt + 1))
+    done
+    printf '%s\n' "$out"
+}
+
+# Return 0 only if playing $1 requires ZERO online search requests:
+#   - bilibili:BV* plays directly by bvid/cid (0 searches)
+#   - douyin-aac:<id> requires a live non-expired CDN URL in $state_dir/dy-aac-<id> or $dy_url_store
+music_row_has_zero_search_play() {
+    local url="${1%%"$tab"*}" id u_saved tmp_u
+    case "$url" in
+        bilibili:BV*) return 0;;
+        douyin-aac:[0-9]*)
+            id=${url#douyin-aac:}
+            if [ -s "$state_dir/dy-aac-$id" ] && [ ! -L "$state_dir/dy-aac-$id" ] &&
+               douyin_helper url-fresh "$state_dir/dy-aac-$id" 43200 >/dev/null 2>&1; then
+                return 0
+            fi
+            if [ -s "$dy_url_store" ] && [ ! -L "$dy_url_store" ]; then
+                u_saved=$(awk -F '\t' -v id="$id" '$1==id { print $2; if ($3!="") print $3; if ($4!="") print $4; exit }' "$dy_url_store" 2>/dev/null)
+                if [ -n "$u_saved" ]; then
+                    mkdir -m 700 -p "$state_dir" 2>/dev/null || :
+                    tmp_u="$state_dir/dy-aac-$id"
+                    printf '%s\n' "$u_saved" >"$tmp_u" 2>/dev/null || return 1
+                    if douyin_helper url-fresh "$tmp_u" 0 >/dev/null 2>&1; then
+                        return 0
+                    fi
+                    rm -f "$tmp_u" 2>/dev/null || :
+                fi
+            fi
+            return 1;;
+        *) return 1;;
+    esac
+}
+
+# Pull verified zero-search local candidates (Bilibili cached tracks + fresh-URL Douyin tracks).
+music_cache_zero_search_rows() (
+    local sc="${1:-chart}" sel="${2:-}" mode="${3:-bili_first}" raw= row out= cnt=0
+    if [ "$sc" = theme ] && [ -n "$sel" ]; then
+        raw=$(music_cache_category_rows "$sel" "$mode" 2>/dev/null) || raw=
+    else
+        raw=$(MUSIC_REFILL_POOL=1 bili_cache_random_rows 2>/dev/null) || raw=
+    fi
+    [ -n "$raw" ] || return 1
+    while IFS= read -r row; do
+        [ -n "$row" ] || continue
+        if music_row_has_zero_search_play "$row"; then
+            out=${out:+$out$newline}$row
+            cnt=$((cnt + 1))
+            [ "$cnt" -lt 12 ] || break
+        fi
+    done <<ZERO_CACHE_EOF
+$raw
+ZERO_CACHE_EOF
+    [ -n "$out" ] || return 1
+    printf '%s\n' "$out"
+)
+
+music_category_bucket_count() {
+    case "$1" in
+        儿歌) printf '%s\n' 12;;
+        热门歌曲) printf '%s\n' 8;;
+        *) printf '%s\n' 4;;
+    esac
+}
+
+music_category_query() {
+    local label="$1" bucket="$2" src="${3:-bili}"
+    if [ "$src" = douyin ]; then
+        case "$label:$bucket" in
+            儿歌:0) printf '%s\n' '#儿歌'; return 0;;
+            儿歌:1) printf '%s\n' '#经典儿歌'; return 0;;
+            儿歌:2) printf '%s\n' '#宝宝儿歌'; return 0;;
+            儿歌:3) printf '%s\n' '#儿童歌曲'; return 0;;
+            儿歌:4) printf '%s\n' '#童谣'; return 0;;
+            儿歌:5) printf '%s\n' '#宝宝巴士儿歌'; return 0;;
+            儿歌:6) printf '%s\n' '#贝瓦儿歌'; return 0;;
+            儿歌:7) printf '%s\n' '#儿歌 虫儿飞'; return 0;;
+            儿歌:8) printf '%s\n' '#儿歌 小星星'; return 0;;
+            儿歌:9) printf '%s\n' '#儿歌 听我说谢谢你'; return 0;;
+            儿歌:10) printf '%s\n' '#儿歌 两只老虎'; return 0;;
+            儿歌:11) printf '%s\n' '#儿歌 葫芦娃'; return 0;;
+            流行歌曲:0) printf '%s\n' '#流行歌曲'; return 0;;
+            流行歌曲:1) printf '%s\n' '#华语流行'; return 0;;
+            流行歌曲:2) printf '%s\n' '#流行金曲'; return 0;;
+            流行歌曲:3) printf '%s\n' '#好听的流行歌'; return 0;;
+            粤语歌曲:0) printf '%s\n' '#粤语歌'; return 0;;
+            粤语歌曲:1) printf '%s\n' '#粤语经典'; return 0;;
+            粤语歌曲:2) printf '%s\n' '#港乐'; return 0;;
+            粤语歌曲:3) printf '%s\n' '#粤语金曲'; return 0;;
+            影视歌曲:0) printf '%s\n' '#影视金曲'; return 0;;
+            影视歌曲:1) printf '%s\n' '#电视剧主题曲'; return 0;;
+            影视歌曲:2) printf '%s\n' '#电影主题曲'; return 0;;
+            影视歌曲:3) printf '%s\n' '#影视原声'; return 0;;
+            经典老歌:0) printf '%s\n' '#经典老歌'; return 0;;
+            经典老歌:1) printf '%s\n' '#怀旧老歌'; return 0;;
+            经典老歌:2) printf '%s\n' '#8090经典老歌'; return 0;;
+            经典老歌:3) printf '%s\n' '#港台老歌'; return 0;;
+            摇滚乐:0) printf '%s\n' '#摇滚乐'; return 0;;
+            摇滚乐:1) printf '%s\n' '#华语摇滚'; return 0;;
+            摇滚乐:2) printf '%s\n' '#经典摇滚'; return 0;;
+            摇滚乐:3) printf '%s\n' '#摇滚歌曲'; return 0;;
+            轻音乐:0) printf '%s\n' '#轻音乐'; return 0;;
+            轻音乐:1) printf '%s\n' '#纯音乐'; return 0;;
+            轻音乐:2) printf '%s\n' '#钢琴曲'; return 0;;
+            轻音乐:3) printf '%s\n' '#助眠音乐'; return 0;;
+            民谣:0) printf '%s\n' '#民谣'; return 0;;
+            民谣:1) printf '%s\n' '#华语民谣'; return 0;;
+            民谣:2) printf '%s\n' '#校园民谣'; return 0;;
+            民谣:3) printf '%s\n' '#吉他民谣'; return 0;;
+            古风歌曲:0) printf '%s\n' '#古风歌曲'; return 0;;
+            古风歌曲:1) printf '%s\n' '#国风音乐'; return 0;;
+            古风歌曲:2) printf '%s\n' '#中国风歌曲'; return 0;;
+            古风歌曲:3) printf '%s\n' '#古风戏腔'; return 0;;
+            英文歌曲:0) printf '%s\n' '#英文歌'; return 0;;
+            英文歌曲:1) printf '%s\n' '#欧美金曲'; return 0;;
+            英文歌曲:2) printf '%s\n' '#经典英文歌'; return 0;;
+            英文歌曲:3) printf '%s\n' '#欧美流行'; return 0;;
+            说唱:0) printf '%s\n' '#中文说唱'; return 0;;
+            说唱:1) printf '%s\n' '#说唱歌曲'; return 0;;
+            说唱:2) printf '%s\n' '#华语嘻哈'; return 0;;
+            说唱:3) printf '%s\n' '#中文Rap'; return 0;;
+            DJ舞曲:0) printf '%s\n' '#DJ舞曲'; return 0;;
+            DJ舞曲:1) printf '%s\n' '#劲爆DJ'; return 0;;
+            DJ舞曲:2) printf '%s\n' '#电音舞曲'; return 0;;
+            DJ舞曲:3) printf '%s\n' '#高燃嗨歌'; return 0;;
+            爵士乐:0) printf '%s\n' '#爵士乐'; return 0;;
+            爵士乐:1) printf '%s\n' '#爵士音乐'; return 0;;
+            爵士乐:2) printf '%s\n' '#咖啡厅音乐'; return 0;;
+            爵士乐:3) printf '%s\n' '#蓝调爵士'; return 0;;
+            伤感情歌:0) printf '%s\n' '#伤感情歌'; return 0;;
+            伤感情歌:1) printf '%s\n' '#伤感歌曲'; return 0;;
+            伤感情歌:2) printf '%s\n' '#抒情情歌'; return 0;;
+            伤感情歌:3) printf '%s\n' '#催泪情歌'; return 0;;
+            治愈励志:0) printf '%s\n' '#治愈系音乐'; return 0;;
+            治愈励志:1) printf '%s\n' '#励志歌曲'; return 0;;
+            治愈励志:2) printf '%s\n' '#温暖歌曲'; return 0;;
+            治愈励志:3) printf '%s\n' '#正能量歌曲'; return 0;;
+            广场舞:0) printf '%s\n' '#广场舞歌曲'; return 0;;
+            广场舞:1) printf '%s\n' '#草原歌曲'; return 0;;
+            广场舞:2) printf '%s\n' '#凤凰传奇'; return 0;;
+            广场舞:3) printf '%s\n' '#热门广场舞'; return 0;;
+            红歌民歌:0) printf '%s\n' '#红歌'; return 0;;
+            红歌民歌:1) printf '%s\n' '#经典民歌'; return 0;;
+            红歌民歌:2) printf '%s\n' '#爱国歌曲'; return 0;;
+            红歌民歌:3) printf '%s\n' '#红色经典'; return 0;;
+            热门歌曲:0) printf '%s\n' '#抖音热歌'; return 0;;
+            热门歌曲:1) printf '%s\n' '#热门歌曲'; return 0;;
+            热门歌曲:2) printf '%s\n' '#热歌榜'; return 0;;
+            热门歌曲:3) printf '%s\n' '#华语热歌'; return 0;;
+            热门歌曲:4) printf '%s\n' '#KTV必点金曲'; return 0;;
+            热门歌曲:5) printf '%s\n' '#新歌推荐'; return 0;;
+            热门歌曲:6) printf '%s\n' '#爆火神曲'; return 0;;
+            热门歌曲:7) printf '%s\n' '#流行热歌'; return 0;;
+            车载音乐:0) printf '%s\n' '#车载音乐'; return 0;;
+            车载音乐:1) printf '%s\n' '#开车听的歌'; return 0;;
+            车载音乐:2) printf '%s\n' '#车载金曲'; return 0;;
+            车载音乐:3) printf '%s\n' '#动感车载'; return 0;;
+            运动健身:0) printf '%s\n' '#运动歌曲'; return 0;;
+            运动健身:1) printf '%s\n' '#运动音乐'; return 0;;
+            运动健身:2) printf '%s\n' '#健身音乐'; return 0;;
+            运动健身:3) printf '%s\n' '#跑步音乐'; return 0;;
+            欢快轻松:0) printf '%s\n' '#欢快音乐'; return 0;;
+            欢快轻松:1) printf '%s\n' '#甜歌'; return 0;;
+            欢快轻松:2) printf '%s\n' '#轻松音乐'; return 0;;
+            欢快轻松:3) printf '%s\n' '#学习背景音乐'; return 0;;
+            日韩歌曲:0) printf '%s\n' '#日语歌'; return 0;;
+            日韩歌曲:1) printf '%s\n' '#动漫歌曲'; return 0;;
+            日韩歌曲:2) printf '%s\n' '#韩语歌'; return 0;;
+            日韩歌曲:3) printf '%s\n' '#日韩金曲'; return 0;;
+            闽南语:0) printf '%s\n' '#闽南语歌曲'; return 0;;
+            闽南语:1) printf '%s\n' '#台语金曲'; return 0;;
+            闽南语:2) printf '%s\n' '#闽南语老歌'; return 0;;
+            闽南语:3) printf '%s\n' '#经典闽南语'; return 0;;
+            戏曲:0) printf '%s\n' '#黄梅戏'; return 0;;
+            戏曲:1) printf '%s\n' '#京剧'; return 0;;
+            戏曲:2) printf '%s\n' '#越剧'; return 0;;
+            戏曲:3) printf '%s\n' '#经典戏曲'; return 0;;
+        esac
+    fi
+    if [ "$label" = 儿歌 ] && [ "$src" = bili ]; then
+        case "$bucket" in
+            0) printf '%s\n' '儿歌 两只老虎 单曲 MV'; return 0;;
+            1) printf '%s\n' '儿歌 小星星 单曲 MV'; return 0;;
+            2) printf '%s\n' '儿歌 虫儿飞 单曲 原版'; return 0;;
+            3) printf '%s\n' '儿歌 蜗牛与黄鹂鸟 单曲'; return 0;;
+            4) printf '%s\n' '儿歌 听我说谢谢你 单曲'; return 0;;
+            5) printf '%s\n' '儿歌 采蘑菇的小姑娘 单曲'; return 0;;
+            6) printf '%s\n' '儿歌 娃哈哈 单曲'; return 0;;
+            7) printf '%s\n' '儿歌 拔萝卜 单曲'; return 0;;
+            8) printf '%s\n' '儿歌 小兔子乖乖 单曲'; return 0;;
+            9) printf '%s\n' '葫芦娃 主题曲 儿歌 单曲'; return 0;;
+            10) printf '%s\n' '黑猫警长 主题曲 儿歌 单曲'; return 0;;
+            11) printf '%s\n' '宝宝巴士 儿歌 单曲'; return 0;;
+        esac
+    fi
+    case "$label:$bucket" in
+        儿歌:0) printf '%s\n' '儿歌 两只老虎 小星星 完整版';;
+        儿歌:1) printf '%s\n' '儿歌 数鸭子 拔萝卜 完整版';;
+        儿歌:2) printf '%s\n' '儿歌 小兔子乖乖 虫儿飞 完整版';;
+        儿歌:3) printf '%s\n' '儿歌 找朋友 粉刷匠 完整版';;
+        儿歌:4) printf '%s\n' '儿歌 葫芦娃 黑猫警长 完整版';;
+        儿歌:5) printf '%s\n' '儿歌 小燕子 小红帽 完整版';;
+        儿歌:6) printf '%s\n' '儿歌 卖报歌 小毛驴 完整版';;
+        儿歌:7) printf '%s\n' '儿歌 蓝精灵 蜗牛与黄鹂鸟 完整版';;
+        儿歌:8) printf '%s\n' '儿歌 听我说谢谢你 花园种花 完整版';;
+        儿歌:9) printf '%s\n' '儿歌 采蘑菇的小姑娘 捉泥鳅 完整版';;
+        儿歌:10) printf '%s\n' '儿歌 娃哈哈 上学歌 完整版';;
+        儿歌:11) printf '%s\n' '宝宝巴士 贝瓦儿歌 经典儿歌';;
+        流行歌曲:0) printf '%s\n' '华语流行歌曲 官方MV 周杰伦 林俊杰';;
+        流行歌曲:1) printf '%s\n' '华语流行金曲 原版单曲 邓紫棋 薛之谦';;
+        流行歌曲:2) printf '%s\n' '华语热门歌曲 官方MV 毛不易 周深';;
+        流行歌曲:3) printf '%s\n' '华语流行歌曲 官方MV 陈奕迅 李荣浩';;
+        粤语歌曲:0) printf '%s\n' '#粤语歌 官方MV';;
+        粤语歌曲:1) printf '%s\n' '#粤语经典 原版歌曲';;
+        粤语歌曲:2) printf '%s\n' '经典港乐 粤语歌曲';;
+        粤语歌曲:3) printf '%s\n' '#粤语金曲 完整版';;
+        影视歌曲:0) printf '%s\n' '经典影视金曲 主题曲';;
+        影视歌曲:1) printf '%s\n' '电视剧主题曲 经典原声';;
+        影视歌曲:2) printf '%s\n' '电影主题曲 影视插曲';;
+        影视歌曲:3) printf '%s\n' '国漫经典歌曲 影视原声OST';;
+        经典老歌:0) printf '%s\n' '华语经典老歌 官方MV';;
+        经典老歌:1) printf '%s\n' '怀旧经典金曲 原版';;
+        经典老歌:2) printf '%s\n' '80后90后经典老歌 完整版';;
+        经典老歌:3) printf '%s\n' '港台经典老歌 官方MV';;
+        摇滚乐:0) printf '%s\n' '华语摇滚 官方MV Beyond 许巍';;
+        摇滚乐:1) printf '%s\n' '经典摇滚歌曲 原版 伍佰 汪峰';;
+        摇滚乐:2) printf '%s\n' '中国摇滚乐队 官方MV 五月天 逃跑计划';;
+        摇滚乐:3) printf '%s\n' '华语摇滚金曲 完整版 痛仰 新裤子';;
+        轻音乐:0) printf '%s\n' '治愈轻音乐 纯音乐 班得瑞';;
+        轻音乐:1) printf '%s\n' '经典钢琴曲 舒缓纯音乐 久石让';;
+        轻音乐:2) printf '%s\n' '助眠轻音乐 放松纯音乐 神秘园';;
+        轻音乐:3) printf '%s\n' '古筝纯音乐 经典轻音乐 单曲';;
+        民谣:0) printf '%s\n' '华语民谣歌曲 官方MV 赵雷 陈粒';;
+        民谣:1) printf '%s\n' '校园民谣 经典单曲 朴树 老狼';;
+        民谣:2) printf '%s\n' '好听的民谣歌曲 原版 房东的猫 毛不易';;
+        民谣:3) printf '%s\n' '华语吉他民谣 完整版 鹿先森 宋冬野';;
+        古风歌曲:0) printf '%s\n' '经典古风歌曲 国风音乐';;
+        古风歌曲:1) printf '%s\n' '中国风歌曲 古风金曲';;
+        古风歌曲:2) printf '%s\n' '古风戏腔歌曲 完整版';;
+        古风歌曲:3) printf '%s\n' '国风热门歌曲 原版';;
+        英文歌曲:0) printf '%s\n' '经典英文歌曲 欧美金曲';;
+        英文歌曲:1) printf '%s\n' '欧美流行歌曲 Official';;
+        英文歌曲:2) printf '%s\n' '好听的英文歌 完整版';;
+        英文歌曲:3) printf '%s\n' '欧美热门金曲 英文歌';;
+        说唱:0) printf '%s\n' '中文说唱 经典说唱歌曲';;
+        说唱:1) printf '%s\n' '华语嘻哈 说唱金曲';;
+        说唱:2) printf '%s\n' '好听的说唱歌曲 完整版';;
+        说唱:3) printf '%s\n' '中文Rap 热门说唱';;
+        DJ舞曲:0) printf '%s\n' '劲爆嗨歌 高燃热血歌曲';;
+        DJ舞曲:1) printf '%s\n' '车载动感音乐 DJ舞曲';;
+        DJ舞曲:2) printf '%s\n' '电音舞曲 动感嗨歌';;
+        DJ舞曲:3) printf '%s\n' '高燃电音 劲爆舞曲';;
+        爵士乐:0) printf '%s\n' '经典爵士乐 爵士音乐';;
+        爵士乐:1) printf '%s\n' '咖啡厅爵士 轻松爵士乐';;
+        爵士乐:2) printf '%s\n' '萨克斯爵士 蓝调布鲁斯';;
+        爵士乐:3) printf '%s\n' 'R&B爵士 舒缓音乐';;
+        伤感情歌:0) printf '%s\n' '经典伤感情歌 完整版';;
+        伤感情歌:1) printf '%s\n' '华语抒情情歌 伤感歌曲';;
+        伤感情歌:2) printf '%s\n' '催泪伤感歌曲 原版';;
+        伤感情歌:3) printf '%s\n' '温柔情歌 经典抒情';;
+        治愈励志:0) printf '%s\n' '治愈系歌曲 温暖歌曲';;
+        治愈励志:1) printf '%s\n' '经典励志歌曲 正能量';;
+        治愈励志:2) printf '%s\n' '阳光青春 励志金曲';;
+        治愈励志:3) printf '%s\n' '温暖治愈 华语歌曲';;
+        广场舞:0) printf '%s\n' '经典广场舞歌曲 完整版';;
+        广场舞:1) printf '%s\n' '草原经典歌曲 广场舞';;
+        广场舞:2) printf '%s\n' '凤凰传奇 广场舞金曲';;
+        广场舞:3) printf '%s\n' '热门广场舞 民族舞曲';;
+        红歌民歌:0) printf '%s\n' '经典红歌 爱国歌曲';;
+        红歌民歌:1) printf '%s\n' '经典民歌 民族歌曲';;
+        红歌民歌:2) printf '%s\n' '红色经典歌曲 完整版';;
+        红歌民歌:3) printf '%s\n' '经典军歌 民歌金曲';;
+        热门歌曲:0) printf '%s\n' '华语热门歌曲 官方MV 完整版';;
+        热门歌曲:1) printf '%s\n' '抖音热门歌曲 爆火神曲 原版';;
+        热门歌曲:2) printf '%s\n' '最新华语热门金曲 官方MV';;
+        热门歌曲:3) printf '%s\n' '全网爆火网络热歌 完整版';;
+        热门歌曲:4) printf '%s\n' 'KTV必点华语金曲 官方MV';;
+        热门歌曲:5) printf '%s\n' '华语热歌榜 流行金曲 原版';;
+        热门歌曲:6) printf '%s\n' '热门华语单曲 周杰伦 林俊杰 邓紫棋';;
+        热门歌曲:7) printf '%s\n' '热门华语单曲 陈奕迅 薛之谦 毛不易 周深';;
+        车载音乐:0) printf '%s\n' '车载音乐 华语动感歌曲 完整版';;
+        车载音乐:1) printf '%s\n' '开车听的歌 经典车载金曲';;
+        车载音乐:2) printf '%s\n' '自驾游公路音乐 动感流行';;
+        车载音乐:3) printf '%s\n' '车载劲爆金曲 高品质单曲';;
+        运动健身:0) printf '%s\n' '#运动歌曲 完整版';;
+        运动健身:1) printf '%s\n' '#健身音乐 单曲';;
+        运动健身:2) printf '%s\n' '#跑步音乐 高燃单曲';;
+        运动健身:3) printf '%s\n' '运动健身歌曲 燃脂战歌';;
+        欢快轻松:0) printf '%s\n' '欢快轻松歌曲 甜蜜情歌 完整版';;
+        欢快轻松:1) printf '%s\n' '开心快乐的歌 轻快华语流行';;
+        欢快轻松:2) printf '%s\n' '浪漫告白甜歌 温柔轻快单曲';;
+        欢快轻松:3) printf '%s\n' '学习工作背景音乐 轻松惬意歌曲';;
+        日韩歌曲:0) printf '%s\n' '经典日文歌曲 日语金曲 官方MV';;
+        日韩歌曲:1) printf '%s\n' '动漫经典主题曲 日语歌曲 完整版';;
+        日韩歌曲:2) printf '%s\n' '热门韩语歌曲 KPOP 官方MV';;
+        日韩歌曲:3) printf '%s\n' '经典韩剧OST 韩国热门歌曲';;
+        闽南语:0) printf '%s\n' '经典闽南语歌曲 爱拼才会赢 完整版';;
+        闽南语:1) printf '%s\n' '热门台语金曲 浪子回头 茄子蛋';;
+        闽南语:2) printf '%s\n' '闽南语老歌 世界第一等 伍佰';;
+        闽南语:3) printf '%s\n' '经典台湾闽南语歌曲 完整版';;
+        戏曲:0) printf '%s\n' '#黄梅戏 完整版';;
+        戏曲:1) printf '%s\n' '#京剧 名段唱段';;
+        戏曲:2) printf '%s\n' '#越剧 名段戏曲';;
+        戏曲:3) printf '%s\n' '#豫剧 经典戏曲';;
+        *)
+            case "$label" in
+                *主题曲|*插曲)
+                    printf '%s\n' "$(printf '%s' "$label" | sed -e 's/^电视剧//' -e 's/^电影//' -e 's/的主题曲$/ 主题曲/' -e 's/的插曲$/ 插曲/')";;
+                *)
+                    printf '%s\n' "$label 完整版";;
+            esac;;
+    esac
+}
+
+music_cache_category_rows() (
+    local category="$1" mode="${2:-bili_only}" seed recent_urls= index cur_row
+    [ -s "$bili_track_cache" ] && [ -n "$category" ] || return 1
+    seed=$(music_random_seed 2>/dev/null) || seed=23
+    if [ -f "$state_dir/last-mixed-pick" ] && [ ! -L "$state_dir/last-mixed-pick" ]; then
+        recent_urls=$(head -n 16 "$state_dir/last-mixed-pick" | cut -f1 | tr '\n' ' ')
+    fi
+    if { read -r _ _ index _ <"$state_dir/current"; } 2>/dev/null; then
+        case "$index" in [1-9]|[1-9][0-9]|100)
+            cur_row=$(sed -n "${index}p" "$state_dir/public-queue" 2>/dev/null) || cur_row=
+            [ -z "$cur_row" ] || recent_urls="$recent_urls $(printf '%s\n' "$cur_row" | cut -f1)"
+        ;; esac
+    fi
+    LX06_CAT="cat:$category" LX06_MODE="$mode" LX06_RECENT_URLS=" $recent_urls " awk -F '\t' -v seed="$seed" '
+        function push_row(prov, row, url) {
+            if (index(ENVIRON["LX06_RECENT_URLS"], " " url " ") > 0) {
+                if (prov == "pri") pdep[++pdn] = row; else sdep[++sdn] = row
+            } else {
+                if (prov == "pri") pri[++pn] = row; else sec[++sn] = row
+            }
+        }
+        function shuf(arr, n, st,   i, j, tmp) {
+            for (i = n; i > 1; i--) {
+                st = (st * 1103515245 + 12345) % 2147483648
+                j = (st % i) + 1
+                tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp
+            }
+            return st
+        }
+        NF == 7 && $3 == ENVIRON["LX06_CAT"] && ($6 + 0) >= 45000 {
+            m = ENVIRON["LX06_MODE"]
+            if ($4 == "bili" && $5 ~ /^BV[A-Za-z0-9]{10}(:[0-9]+)?$/) {
+                if (m == "douyin_only") next
+                bv = $5; sub(/:.*/, "", bv)
+                cid = ""; if (index($5, ":") > 0) { cid = $5; sub(/^[^:]*:/, "", cid) }
+                url = "bilibili:" bv
+                row = url "\t" $6 "\t哔哩哔哩\t" $2 "\t" ($1 != "" ? $1 : "-") "\tfull\t" cid
+                push_row((m == "douyin_first") ? "sec" : "pri", row, url)
+            } else if ($4 == "douyin-aac" && $5 ~ /^[0-9]+$/) {
+                if (m == "bili_only") next
+                url = "douyin-aac:" $5
+                row = url "\t" $6 "\t抖音\t" $2 "\t" ($1 != "" ? $1 : "-") "\tfull\t0"
+                push_row((m == "douyin_first" || m == "douyin_only") ? "pri" : "sec", row, url)
+            }
+        }
+        END {
+            if (pn + sn + pdn + sdn < 1) exit 1
+            st = seed + 7
+            st = shuf(pri, pn, st)
+            st = shuf(sec, sn, st)
+            st = shuf(pdep, pdn, st)
+            st = shuf(sdep, sdn, st)
+            out = 0
+            for (i = 1; i <= pn && out < 16; i++) { print pri[i]; out++ }
+            for (i = 1; i <= sn && out < 16; i++) { print sec[i]; out++ }
+            for (i = 1; i <= pdn && out < 16; i++) { print pdep[i]; out++ }
+            for (i = 1; i <= sdn && out < 16; i++) { print sdep[i]; out++ }
+        }
+    ' "$bili_track_cache"
+)
 
 bili_catalog() {
-    local page="${1:-}" mode="$scope" title="$selection" singer="$artist" query rows exact_query= numeric alternate spoken_title
+    local page="${1:-}" mode="$scope" title="$selection" singer="$artist" query rows b_num_q b_num_vars b_alts= b_page_num de_q
+    case "$page" in ''|*[!0-9]*) b_page_num=1;; *) b_page_num=$page;; esac
     case "$mode" in
       song)
         title=${music_title:-${selection#*的}}
-        spoken_title=$title
-        if numeric=$(bili_numeric_title "$title"); then
-            title=$numeric
-            exact_query="$singer $title"
-        fi
-        query="$singer $title";;
-      search)
-        spoken_title=$title
-        if numeric=$(bili_numeric_title "$title"); then title=$numeric; fi
-        query="$title${music_album:+ $music_album}";;
-      artist) query="$singer 官方MV";;
-      album)
-        if [ -n "$singer" ]; then
-            query="$selection"
-        else
-            case "$selection" in
-                专辑?*) mode=theme; title=${selection#专辑}; query="$title 专辑 原版";;
-                *的专辑?*) singer=${selection%%的*}; query="$selection";;
-                *) return 0;;
-            esac
-        fi;;
-      random) query='官方MV 流行歌曲';;
-      chart)
-        case "$selection" in *抖音*) query='抖音热门歌曲 原版 MV';; *) query="$selection 官方MV";; esac;;
-      theme)
-        title=${request_text#播放}
+        b_num_vars=$(music_numeral_variants_clean "$title")
+        b_num_q=$(music_title_terms "$b_num_vars")
+        query="${singer:+$singer }${b_num_q:-$title}${music_album:+ $music_album}"
         case "$title" in
-            助眠轻音乐) query='助眠 轻音乐 单曲';;
-            嗨歌) query='高燃 热血 歌曲 单曲';;
-            *主题曲|*插曲) query=$(printf '%s' "$title" | sed -e 's/^电视剧//' -e 's/^电影//' -e 's/的主题曲$/ 主题曲/' -e 's/的插曲$/ 插曲/');;
-            *) query="$title";;
+            *的*)
+                de_q=$(music_de_to_space "$title")
+                if [ -n "$de_q" ]; then
+                    b_alts="song|${de_q}|$singer"
+                fi;;
+        esac
+        case "$singer:$title" in
+            周杰伦:风|周杰伦:風|周杰倫:风|周杰倫:風)
+                query=$(music_append_unique_tokens "$query" 枫)
+                b_alts="${b_alts:+$b_alts$newline}song|枫|${singer}";;
+            孙燕姿:意见|孫燕姿:意見|孫燕姿:意见|孙燕姿:意見)
+                query=$(music_append_unique_tokens "$query" 遇见)
+                b_alts="${b_alts:+$b_alts$newline}song|遇见|${singer}";;
+            张学友:一路上牛你|張學友:一路上牛你)
+                query=$(music_append_unique_tokens "$query" 一路上有你)
+                b_alts="${b_alts:+$b_alts$newline}song|一路上有你|${singer}";;
+        esac
+        query=$(music_with_full_suffix "$query");;
+      search)
+        b_num_vars=$(music_numeral_variants_clean "$title")
+        b_num_q=$(music_title_terms "$b_num_vars")
+        query="${b_num_q:-$title}${music_album:+ $music_album}"
+        case "$title" in
+            *的*)
+                de_q=$(music_de_to_space "$title")
+                if [ -n "$de_q" ]; then
+                    b_alts="search|${de_q}|"
+                fi;;
+        esac
+        query=$(music_with_full_suffix "$query");;
+      artist)
+        case "$b_page_num" in
+            1) query="${singer} 歌曲 完整版";;
+            2) query="${singer} 经典歌曲 完整版";;
+            3) query="${singer} 热门歌曲 完整版";;
+            *) query="${singer} 代表作 完整版";;
         esac;;
+      album)
+        local alb_q=${music_album:-$selection}
+        alb_q=$(printf '%s' "$alb_q" | sed -e 's/^专辑//' -e 's/专辑$//')
+        mode=search
+        title=$alb_q
+        local album_terms
+        album_terms=$(music_title_terms "$(music_numeral_variants_clean "$alb_q")")
+        if [ -n "$singer" ]; then
+            case "$b_page_num" in
+                1) query="$singer $album_terms";;
+                2) query="$singer $album_terms 专辑";;
+                *) query="$singer $album_terms 歌曲";;
+            esac
+        else
+            query="$album_terms 专辑"
+        fi
+        query=$(music_with_full_suffix "$query");;
+      random) query='官方MV 流行歌曲 完整版';;
+      chart)
+        case "$selection" in *抖音*) query='抖音热门歌曲 完整版';; *) query=$(music_with_full_suffix "$selection");; esac;;
+      theme)
+        title=${selection:-${request_text#播放}}
+        local cat_bcount cat_bidx
+        cat_bcount=$(music_category_bucket_count "$title")
+        if [ -n "$page" ]; then
+            cat_bidx=$(( (page - 1) % cat_bcount ))
+            query=$(music_category_query "$title" "$cat_bidx" bili)
+            page=$(( ((page - 1) / cat_bcount) + 1 ))
+        else
+            cat_bidx=$(music_random_seed 2>/dev/null || printf 0)
+            cat_bidx=$((cat_bidx % cat_bcount))
+            query=$(music_category_query "$title" "$cat_bidx" bili)
+        fi;;
       *) return 0;;
     esac
+    # Strictly ONE HTTP search request per bili_catalog call (0 secondary retries, 0 pagelist probing!).
     if [ -n "$page" ]; then
-        bili_search "page-$mode" "$query" "$title" "$singer" "$page"
+        bili_alt_search_title="$b_alts" bili_search "page-$mode" "$query" "$title" "$singer" "$page"
         return $?
     fi
-    if [ "$mode" = song ] || [ "$mode" = artist ]; then
-        local first_query="${exact_query:-$selection}"
-        if [ "$mode" = song ] && [ -n "${music_album:-}" ]; then first_query="$query $music_album"; fi
-        if [ "$mode" = artist ]; then
-            first_query="$query"
-            query="$singer 原版 音乐"
-        fi
-        rows=$(bili_search "$mode" "$first_query" "$title" "$singer") || return "$?"
-        if [ -n "$rows" ]; then printf '%s\n' "$rows"; return 0; fi
-    fi
-    if [ "$mode" = chart ] && [ "$query" = '抖音热门歌曲 原版 MV' ]; then
-        rows=$(bili_search chart "$query" "$title" "") || return "$?"
-        if [ -n "$rows" ]; then printf '%s\n' "$rows"; return 0; fi
-        bili_search chart '抖音热歌 官方MV' "$title" ""
-        return "$?"
-    fi
-    if [ "$mode" = search ]; then
-        rows=$(bili_search search "$query" "$title" "$singer") || return "$?"
-        if [ -n "$rows" ]; then printf '%s\n' "$rows"; return 0; fi
-        if [ "$spoken_title" != "$title" ]; then
-            bili_search search "$spoken_title${music_album:+ $music_album}" "$title" "$singer"
-            return "$?"
-        fi
-    fi
-    if [ "$mode" != song ]; then
-        bili_search "$mode" "$query" "$title" "$singer"
-        return $?
-    fi
-    if [ "$first_query" != "$query" ]; then
-        rows=$(bili_search song "$query" "$title" "$singer") || return "$?"
-        if [ -n "$rows" ]; then printf '%s\n' "$rows"; return 0; fi
-    fi
-    if [ "$spoken_title" != "$title" ]; then
-        bili_search song "$singer $spoken_title${music_album:+ $music_album}" "$title" "$singer"
-        return "$?"
-    fi
-    # Constrain verified recognition aliases to the original artist so a
-    # similar title from another singer cannot replace the requested song.
-    case "$singer:$title" in
-        周杰伦:风|周杰伦:風|周杰倫:风|周杰倫:風) alternate=枫;;
-        孙燕姿:意见|孫燕姿:意見|孫燕姿:意见|孙燕姿:意見) alternate=遇见;;
-        张学友:一路上牛你|張學友:一路上牛你) alternate=一路上有你;;
-        *) return 0;;
-    esac
-    music_trace catalog-speech-correction
-    bili_search song "$singer $alternate" "$alternate" "$singer"
+    bili_alt_search_title="$b_alts" bili_search "$mode" "$query" "$title" "$singer"
 }
 
 music_random_seed() {
@@ -1090,9 +2546,11 @@ bili_mixed_catalog() {
     local seed recent= index current= count=0 query page rows= mixed= result step bucket protect=0
     seed=$(music_random_seed) || return 1
     if [ -f "$state_dir/last-mixed-pick" ] && [ ! -L "$state_dir/last-mixed-pick" ]; then
-        recent=$(head -n 5 "$state_dir/last-mixed-pick")
+        recent=$(head -n 15 "$state_dir/last-mixed-pick")
     fi
-    [ -z "$recent" ] || protect=1
+    if [ -n "$recent" ]; then
+        protect=$(printf '%s\n' "$recent" | wc -l)
+    fi
     if { read -r _ _ index _ <"$state_dir/current"; } 2>/dev/null; then
         case "$index" in [1-9]|[1-9][0-9]|100) current=$(sed -n "${index}p" "$state_dir/public-queue" 2>/dev/null) || current=;; esac
     fi
@@ -1100,11 +2558,17 @@ bili_mixed_catalog() {
         recent=$current${recent:+$newline$recent}
         protect=$((protect+1))
     fi
-    for step in 0 1 2 3; do
+    [ "$protect" -le 16 ] || protect=16
+    local bcount=4
+    [ "$scope" != theme ] || bcount=$(music_category_bucket_count "$selection")
+    for step in 0 1; do
         public_network_allowed || return 5
-        bucket=$(((seed + step) % 4))
+        ! bili_in_cooldown || break
+        bucket=$(((seed + step) % bcount))
         page=1
         case "$scope:$selection:$bucket" in
+            theme:*)
+                query=$(music_category_query "$selection" "$bucket" bili);;
             random:*:0) query='华语流行歌曲 官方MV';;
             random:*:1) query='经典流行歌曲 官方MV';;
             random:*:2) query='港台经典歌曲 官方MV';;
@@ -1116,26 +2580,35 @@ bili_mixed_catalog() {
             chart:*) query="$selection 官方MV"; page=$((step + 1));;
         esac
         result=0
-        page=$(bili_search "page-$scope" "$query" "$selection" '' "$page") || result=$?
+        if [ "$scope" = theme ] && [ "$selection" = 儿歌 ]; then
+            page=$(bili_search page-theme "$query" "$selection" '') || result=$?
+        else
+            page=$(bili_search "page-$scope" "$query" "$selection" '' "$page") || result=$?
+        fi
         [ "$result" != 5 ] || return 5
         [ "$result" = 0 ] && [ -n "$page" ] || continue
         rows=${rows:+$rows$newline}$page
         mixed=$(printf '%s\n' "$rows" | bili_parser --mix "$seed" "$recent" "$protect") || continue
         [ -n "$mixed" ] || continue
         count=$(printf '%s\n' "$mixed" | wc -l)
-        if [ "$step" -ge 1 ] && [ "$count" -ge 6 ] &&
-           printf '%s\n' "$mixed" | awk -F '\t' '$5!="-" && !seen[$5]++ {count++} END {exit count<2}'; then
-            break
-        fi
+        [ "$count" -ge 1 ] && break
     done
-    if [ "$count" -ge 2 ]; then
+    if [ "$count" -ge 1 ]; then
         printf '%s\n' "$mixed"
         return 0
     fi
-    local fallback
-    if fallback=$(bili_cache_random_rows); then
-        printf '%s\n' "$fallback" | bili_sanitize_queue_rows
-        return 0
+    if [ "$scope" != theme ]; then
+        local fallback
+        if fallback=$(bili_cache_random_rows); then
+            printf '%s\n' "$fallback" | bili_sanitize_queue_rows
+            return 0
+        fi
+    else
+        local cat_fb
+        if cat_fb=$(music_cache_category_rows "$selection" "$(music_source_priority_mode 2>/dev/null || printf bili_only)"); then
+            printf '%s\n' "$cat_fb" | bili_sanitize_queue_rows
+            return 0
+        fi
     fi
     [ "$count" -lt 1 ] || printf '%s\n' "$mixed"
 }
@@ -1202,7 +2675,7 @@ bili_resolve_audio() {
     case "$(get "$reply" '@.data.is_preview' 2>/dev/null || :)" in 0|false|'') ;; *) return 1;; esac
     duration=$(get "$reply" '@.data.timelength' 2>/dev/null) || return 1
     case "$duration" in ''|*[!0-9]*) return 1;; esac
-    [ "${#duration}" -le 6 ] && public_duration_matches "$duration" "$expected" '' || return 1
+    [ "${#duration}" -le 7 ] && public_duration_matches "$duration" "$expected" '' || return 1
     candidates=$(get "$reply" '@.data.dash.audio[*]' 2>/dev/null) || return 1
     # Compatibility path for older helpers. The bundled catalog sorts by rate.
     for wanted in 30280 30232 30216; do
@@ -1321,12 +2794,30 @@ bili_fetch_audio() (
 )
 
 bili_login_status() {
-    local message saved values
+    local message dy_msg saved values
     if bili_account_ready; then
-        message='哔哩哔哩已保存登录。'
+        if bili_auth_expired; then
+            message='哔哩哔哩：登录已过期，请重新扫码登录'
+        elif bili_in_cooldown; then
+            message='哔哩哔哩：已扫码登录（风控冷却中，自动用抖音兜底）'
+        else
+            message='哔哩哔哩：已扫码登录'
+        fi
     else
-        message='哔哩哔哩未登录。请用哔哩哔哩 App 扫码。'
+        message='哔哩哔哩：未登录（请点下方扫码）'
     fi
+    if douyin_account_ready; then
+        if douyin_auth_expired; then
+            dy_msg='抖音：登录已过期，请用小爱-抖音登录工具重新登录'
+        elif douyin_in_cooldown; then
+            dy_msg='抖音：已保存登录（风控冷却中，自动用B站兜底）'
+        else
+            dy_msg='抖音：已保存登录'
+        fi
+    else
+        dy_msg='抖音：未登录（请用小爱-抖音登录工具）'
+    fi
+    message="$message ｜ $dy_msg"
     saved=$(/usr/lib/lx06/script-settings show "$installed_script") || return 1
     values=$(get "$saved" '@.values') || return 1
     case "$values" in '{'*'}') printf '{"message":"%s","values":%s}\n' "$message" "$values";; *) return 1;; esac
@@ -1392,13 +2883,17 @@ public_clear_slot() {
 
 public_pcm_binary() (
     local root path
+    if root=$(music_provider_release 2>/dev/null) && [ -x "$root/music-pcm" ] && [ -f "$root/music-pcm" ] && [ ! -L "$root/music-pcm" ] && [ -O "$root/music-pcm" ]; then
+        printf '%s\n' "$root/music-pcm"
+        return 0
+    fi
     path=/usr/lib/lx06/music-pcm
     if [ -x "$path" ] && [ -f "$path" ] && [ ! -L "$path" ] && [ -O "$path" ]; then
         printf '%s\n' "$path"
         return 0
     fi
     root=$(installed_music_release) || root="$portable_music_runtime"
-    for path in "$root/bilibili-pcm" "$portable_music_runtime/bilibili-pcm"; do
+    for path in "$root/music-pcm" "$root/bilibili-pcm" "$portable_music_runtime/bilibili-pcm"; do
         [ -x "$path" ] && [ -f "$path" ] && [ ! -L "$path" ] && [ -O "$path" ] || continue
         printf '%s\n' "$path"
         return 0
@@ -1475,8 +2970,30 @@ public_pcm_remove_path() {
             printf '%s %s %s\n' "$tick" "$queued" "$buffered" >"$state_dir/last-pcm-underrun-timing" || :;;
         esac
     fi
-    rm -f "$dir/status" "$dir/status.new" "$dir/origin" "$dir/service" "$dir/duration" "$dir/probe-window" "$dir/activate" "$dir/finish" \
+    # Persist learned full-track EBU-R128 integrated RMS for constant ReplayGain on future plays
+    local tid lrms ldb=/data/lx06/music-accounts/loudness.tsv
+    if { read -r tid <"$dir/track-id"; } 2>/dev/null && { read -r lrms <"$dir/loudness"; } 2>/dev/null; then
+        case "$tid" in
+            ''|*[!a-zA-Z0-9_.:-]*) ;;
+            *) case "$lrms" in ''|*[!0-9]*) ;; *)
+                if [ "$lrms" -ge 500 ] && [ "$lrms" -le 32768 ]; then
+                    mkdir -p /data/lx06/music-accounts 2>/dev/null || :
+                    [ -f "$ldb" ] || : >"$ldb" 2>/dev/null || :
+                    awk -F '\t' -v k="$tid" -v v="$lrms" '
+                        $1 != k && NF == 2 { a[++n] = $0 }
+                        END {
+                            a[++n] = k "\t" v
+                            start = n > 1000 ? n - 999 : 1
+                            for (i = start; i <= n; i++) print a[i]
+                        }
+                    ' "$ldb" 2>/dev/null >"$ldb.new.$$" && mv -f "$ldb.new.$$" "$ldb" 2>/dev/null || rm -f "$ldb.new.$$" 2>/dev/null || :
+                fi;;
+            esac;;
+        esac
+    fi
+    rm -f "$dir/status" "$dir/status.new" "$dir/origin" "$dir/origin.1" "$dir/origin.2" "$dir/service" "$dir/duration" "$dir/probe-window" "$dir/activate" "$dir/finish" \
         "$dir/audible" "$dir/audible.new" "$dir/lane-stream" "$dir/lane-prefill" \
+        "$dir/track-id" "$dir/loudness-in" "$dir/loudness" "$dir/loudness.new" \
         "$dir/underruns" "$dir/underruns.new" "$dir/underrun-timing" "$dir/resume" && rmdir "$dir"
 }
 
@@ -1546,15 +3063,28 @@ public_pcm_prepare() {
     local id="$1" duration="$2" dir="$3" binary="$4" hint_cid="${5:-}" addresses address deadline now attempt=0 service waited
     local memory_deadline= memory_result probe_seconds saved
     saved=$(/usr/lib/lx06/script-settings show "$installed_script" 2>/dev/null) || saved=
-    probe_seconds=$(get "$saved" '@.values.preflight_seconds') || probe_seconds=2
-    case "$probe_seconds" in [1-5]) ;; *) probe_seconds=2;; esac
-    bili_id "$id" || return 1
+    probe_seconds=$(get "$saved" '@.values.preflight_seconds') || probe_seconds=1
+    case "$probe_seconds" in [1-5]) ;; *) probe_seconds=1;; esac
+    local is_douyin=0
+    case "$id" in
+        douyin-aac:*) is_douyin=1;;
+        *) bili_id "$id" || return 1;;
+    esac
     public_pcm_wait_memory || { memory_result=$?; [ "$memory_result" != 3 ] || music_trace pcm-low-memory; return "$memory_result"; }
+    chmod 700 "$state_dir" 2>/dev/null || :
     service="lx06-bili-pcm-${dir##*.}"
     deadline=$(uptime_seconds) || return 1
-    addresses=$(public_fresh_source=1 bili_lookup_sources "$id" "$duration" "$((deadline+8))" "$hint_cid") || return "$?"
+    if [ "$is_douyin" = 1 ]; then
+        addresses=$(douyin_lookup_aac_url "${id#douyin-aac:}") || return 1
+    else
+        addresses=$(public_fresh_source=1 bili_lookup_sources "$id" "$duration" "$((deadline+8))" "$hint_cid") || return "$?"
+    fi
     while IFS= read -r address; do
-        bili_cdn_url "$address" || continue
+        if [ "$is_douyin" = 1 ]; then
+            douyin_cdn_url "$address" || continue
+        else
+            bili_cdn_url "$address" || continue
+        fi
         public_network_allowed || return 5
         [ "$attempt" -lt 6 ] || break
         attempt=$((attempt + 1))
@@ -1565,7 +3095,49 @@ public_pcm_prepare() {
         fi
         printf '%s\n' "$service" >"$dir/service" && printf '%s\n' "$duration" >"$dir/duration" &&
             printf '%s\n' "$probe_seconds" >"$dir/probe-window" &&
-            printf 'url = "%s"\nreferer = "https://www.bilibili.com/video/%s/"\nuser-agent = "Mozilla/5.0"\n' "$address" "$id" >"$dir/origin" || return 1
+            printf '%s\n' "$id" >"$dir/track-id" &&
+            (
+                cached_rms=
+                if [ -s /data/lx06/music-accounts/loudness.tsv ]; then
+                    cached_rms=$(awk -F '\t' -v k="$id" '$1==k {v=$2} END{if(v+0>=500 && v+0<=32768) print v}' /data/lx06/music-accounts/loudness.tsv 2>/dev/null || :)
+                fi
+                if [ -n "$cached_rms" ]; then
+                    printf '%s\n' "$cached_rms" >"$dir/loudness-in" || :
+                else
+                    rm -f "$dir/loudness-in" 2>/dev/null || :
+                fi
+            ) &&
+            if [ "$is_douyin" = 1 ]; then
+                printf 'url = "%s"\nreferer = "https://www.douyin.com/"\nuser-agent = "%s"\n' "$address" "$douyin_ua" >"$dir/origin" || return 1
+                local dy_alt dy_idx=0
+                rm -f "$dir/origin.1" "$dir/origin.2" 2>/dev/null || :
+                while IFS= read -r dy_alt; do
+                    [ -n "$dy_alt" ] && [ "$dy_alt" != "$address" ] || continue
+                    douyin_cdn_url "$dy_alt" || continue
+                    dy_idx=$((dy_idx + 1))
+                    printf 'url = "%s"\nreferer = "https://www.douyin.com/"\nuser-agent = "%s"\n' "$dy_alt" "$douyin_ua" >"$dir/origin.$dy_idx" || :
+                    [ "$dy_idx" -lt 2 ] || break
+                done <<DY_ALT_EOF
+$addresses
+DY_ALT_EOF
+            else
+                printf 'url = "%s"\nreferer = "https://www.bilibili.com/video/%s/"\nuser-agent = "Mozilla/5.0"\n' "$address" "$id" >"$dir/origin" || return 1
+                # Also write up to 2 backup CDN mirrors of the exact same .m4s file for seamless Range failover.
+                local base_path alt_addr alt_path alt_idx=0
+                base_path=${address%%\?*}; base_path=${base_path##*/}
+                rm -f "$dir/origin.1" "$dir/origin.2" 2>/dev/null || :
+                while IFS= read -r alt_addr; do
+                    [ -n "$alt_addr" ] && [ "$alt_addr" != "$address" ] || continue
+                    bili_cdn_url "$alt_addr" || continue
+                    alt_path=${alt_addr%%\?*}; alt_path=${alt_path##*/}
+                    [ "$alt_path" = "$base_path" ] || continue
+                    alt_idx=$((alt_idx + 1))
+                    printf 'url = "%s"\nreferer = "https://www.bilibili.com/video/%s/"\nuser-agent = "Mozilla/5.0"\n' "$alt_addr" "$id" >"$dir/origin.$alt_idx" || :
+                    [ "$alt_idx" -lt 2 ] || break
+                done <<ALT_EOF
+$addresses
+ALT_EOF
+            fi
         public_pcm_wait_memory || { memory_result=$?; [ "$memory_result" != 3 ] || music_trace pcm-low-memory; return "$memory_result"; }
         public_network_allowed || return 5
         [ "${public_live_lane:-0}" != 1 ] || music_trace pcm-stream-launch
@@ -1589,6 +3161,14 @@ public_pcm_prepare() {
     done <<EOF
 $addresses
 EOF
+    if [ "$is_douyin" = 1 ] && [ "${dy_refreshed:-0}" != 1 ]; then
+        rm -f "$state_dir/dy-aac-${id#douyin-aac:}" 2>/dev/null || :
+        local fresh_addrs
+        if fresh_addrs=$(douyin_lookup_aac_url "${id#douyin-aac:}" 1) && [ -n "$fresh_addrs" ]; then
+            dy_refreshed=1 public_pcm_prepare "$id" "$duration" "$dir" "$binary" "$hint_cid"
+            return "$?"
+        fi
+    fi
     return 1
 }
 
@@ -1670,9 +3250,10 @@ public_clear_idle_scratch() (
     for scratch in "$state_dir"/pcm.????????; do
         [ ! -d "$scratch" ] || public_pcm_remove_path "$scratch" || :
     done
-    rm -f "$state_dir"/api.?????? "$state_dir"/catalog.???????? \
+    rm -f "$state_dir"/tail.???????? "$state_dir"/api.?????? "$state_dir"/catalog.???????? \
         "$state_dir"/catalog.????????.out "$state_dir"/refill.???????? "$state_dir"/bili-source.[1-4] \
         "$state_dir"/bili-source.new
+    douyin_helper prune-cache "$state_dir" 7200 >/dev/null 2>&1 || :
 )
 
 public_read_receipt() {
@@ -1790,7 +3371,7 @@ public_wait_skip_result() {
             [ "$outcome" = played ]
             return "$?"
         fi
-        sleep 0.1
+        sleep 0.08
     done
     return 2
 }
@@ -1970,8 +3551,8 @@ public_pending_matches() {
 # another control can run. Explicit stop remains available while we wait.
 public_wait_late() {
     local slot="$1" submission="$3" deadline previous=0 previous_duration= poll_interval=0.5
-    [ -z "${refill_skip:-}" ] || poll_interval=0.25
-    [ ! -d "$state_dir/public-$slot.pcm" ] || poll_interval=0.18
+    [ -z "${refill_skip:-}" ] || poll_interval=0.20
+    [ ! -d "$state_dir/public-$slot.pcm" ] || poll_interval=0.10
     [ -n "$submission" ] || return 1
     if [ -n "${4:-}" ]; then
         deadline=$(( $(uptime_seconds) + $4 ))
@@ -1992,6 +3573,15 @@ public_wait_late() {
                 if ! public_started_at=$(uptime_millis); then
                     flock -u 9
                     return 1
+                fi
+                # Catch a late native media submission as PCM becomes live.
+                if [ "$music_entry" != official ] && [ -z "${refill_receipt:-}" ] &&
+                   [ -d "$state_dir/public-$slot.pcm" ]; then
+                    if _mp_info=$(status) && player_fields "$_mp_info"; then
+                        case "$play_status:$play_type" in
+                            1:3|1:5|2:3|2:5) stop_player >/dev/null 2>&1 || :;;
+                        esac
+                    fi
                 fi
                 music_trace progress
                 return 0
@@ -2251,6 +3841,14 @@ public_publish_pending() {
         printf '%s\n' "$1" >"$state_dir/pending-slot"
 }
 
+# Compare with the wake that handed off this request before touching stock audio.
+public_official_wake_current() {
+    local current
+    [ -n "$official_play_wake" ] &&
+        { IFS= read -r current </tmp/lx06-native-wake; } 2>/dev/null &&
+        [ "$current" = "$official_play_wake" ]
+}
+
 public_start_pcm() {
     local row="$1" slot="$2" id="$3" duration="$4" binary="$5" hint_cid="${6:-}" directory old_slot result=0 admissible=0
     directory=$(mktemp -d "$state_dir/pcm.XXXXXXXX") || return 1
@@ -2279,7 +3877,7 @@ public_start_pcm() {
     if [ -n "$old_slot" ] && [ -d "$state_dir/public-$old_slot.pcm" ]; then
         # Never send a stop to the native player while it may be speaking.
         public_clear_slot "$old_slot" || { public_pcm_remove_path "$directory" || :; return 4; }
-    else
+    elif [ "$music_entry" != official ] || [ -n "${refill_receipt:-}" ]; then
         if ! public_snapshot; then
             public_pcm_remove_path "$directory" || :
             return 4
@@ -2288,6 +3886,17 @@ public_start_pcm() {
            { ! public_guard_replacement || ! public_prepare_player; }; then
             public_pcm_remove_path "$directory" || :
             return 4
+        fi
+    fi
+    # Non-official requests retain the existing native-player handoff.
+    if [ "$music_entry" != official ] && [ -z "${refill_receipt:-}" ]; then
+        if _mp_info=$(status) && player_fields "$_mp_info"; then
+            case "$play_status" in
+                1|2)
+                    stop_player >/dev/null 2>&1 || :
+                    stopped_status >/dev/null 2>&1 || :
+                    ;;
+            esac
         fi
     fi
     if ! public_clear_slot "$slot" || ! mv "$directory" "$state_dir/public-$slot.pcm"; then
@@ -2300,7 +3909,8 @@ public_start_pcm() {
         return 4
     fi
     if [ -n "${refill_skip:-}" ] && [ "${skip_action:-}" != replay ]; then public_announce_skip "$row"; fi
-    if ! : >"$state_dir/public-$slot.pcm/activate"; then
+    if { [ "$music_entry" = official ] && [ -z "${refill_receipt:-}" ] &&
+         ! public_official_wake_current; } || ! : >"$state_dir/public-$slot.pcm/activate"; then
         public_clear_pending || :
         public_clear_slot "$slot" || :
         return 4
@@ -2322,14 +3932,19 @@ public_start() {
 $row
 EOF
     case "$source:$url" in
-        哔哩哔哩:bilibili:*) ;;
+        哔哩哔哩:bilibili:*|抖音:douyin-aac:*) ;;
         *) return 1;;
     esac
     case "$digest" in ''|*[!0-9]*) ;; *) hint_cid=$digest;; esac
-    if binary=$(public_pcm_binary); then
+    if [ "$source" = 哔哩哔哩 ] && binary=$(public_pcm_binary); then
         public_start_pcm "$row" "$slot" "${url#bilibili:}" "$duration" "$binary" "$hint_cid"
         return "$?"
     fi
+    if [ "$source" = 抖音 ] && [ "${url#douyin-aac:}" != "$url" ] && binary=$(public_pcm_binary); then
+        public_start_pcm "$row" "$slot" "$url" "$duration" "$binary" ""
+        return "$?"
+    fi
+    [ "$source" = 哔哩哔哩 ] || return 1
     [ "${public_live_lane:-0}" != 1 ] || return 1
     file="$state_dir/public-$slot.m4a"
     playback_url="file://$file"
@@ -2432,6 +4047,126 @@ start_music_worker() {
     return 1
 }
 
+# Preserve existing queue lines (1..keep_n) in exact order; deduplicate by track ID,
+# exact title|artist, and BusyBox UTF-8-safe normalized core title; append up to max_add rows.
+public_dedup_append_rows() {
+    local keep_n="${1:-1}" seed="${2:-0}" max_add="${3:-0}"
+    local recent=
+    if [ "$seed" -gt 0 ] && [ -f "$state_dir/recent-music" ]; then
+        recent=$(head -n 12 "$state_dir/recent-music")
+    fi
+    FRESH_PAGE="${4:-0}" RECENT="$recent" KEEP_N="$keep_n" SEED="$seed" MAX_ADD="$max_add" awk -F '\t' '
+        function strip_pair(s, l, r,   p, q, tail) {
+            while ((p = index(s, l)) > 0) {
+                tail = substr(s, p + length(l))
+                q = index(tail, r)
+                if (q > 0) s = substr(s, 1, p - 1) substr(tail, q + length(r))
+                else { s = substr(s, 1, p - 1) tail; break }
+            }
+            return s
+        }
+        function norm_art(art) {
+            art = tolower(art)
+            gsub(/·/, "", art)
+            gsub(/[[:space:]_.,!?;:'\''"\/\\-]+/, "", art)
+            return art
+        }
+        function norm_title(s, na) {
+            s = tolower(s)
+            s = strip_pair(s, "[", "]")
+            s = strip_pair(s, "(", ")")
+            s = strip_pair(s, "【", "】")
+            s = strip_pair(s, "（", "）")
+            gsub(/《|》|「|」|『|』|·|完整版|高清|无损|官方mv|官方版|纯享版|歌词版|原唱|原版|live|mv|ktv|flac|4k|dj版|伴奏/, "", s)
+            gsub(/[[:space:]_.,!?;:'\''"\/\\|~`@#$%^&*+=-]+/, "", s)
+            if (na != "" && na != "-" && length(s) > length(na)) {
+                if (index(s, na) == 1) s = substr(s, length(na) + 1)
+                else if (substr(s, length(s) - length(na) + 1) == na) s = substr(s, 1, length(s) - length(na))
+            }
+            return s
+        }
+        function mark_nt(nt, na) {
+            if(length(nt)==1) single_title[nt]=1
+            if (length(nt) >= 2) {
+                seen_nt[nt] = 1
+                if (na != "" && na != "-") {
+                    seen_nt[nt na] = 1
+                    seen_nt[na nt] = 1
+                }
+            }
+        }
+        BEGIN {
+            keep = ENVIRON["KEEP_N"] + 0
+            seed = ENVIRON["SEED"] + 0
+            max_add = ENVIRON["MAX_ADD"] + 0
+            if (seed > 0) {
+                count=split(ENVIRON["RECENT"],history,"\n")
+                for(i=count;i>=1;i--) {
+                    split(history[i],h,"\t")
+                    recent_id[h[1]]=i
+                    recent_title[norm_title(h[4],norm_art(h[5]))]=i
+                }
+            }
+            n = 0; m = 0
+        }
+        NF >= 6 && $6 == "full" && ($1 ~ /^bilibili:BV/ || $1 ~ /^douyin-aac:[0-9]+$/) {
+            r = $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\tfull\t"
+            if (n>=keep && ($4=="" || $4=="-" || $4=="热门歌曲" || $4=="音乐")) next
+            tk = tolower($4 "|" $5)
+            na = norm_art($5)
+            nt = norm_title($4, na)
+            if (n < keep) {
+                seen[$1] = 1
+                seen_t[tk] = 1
+                mark_nt(nt, na)
+                kept[++n] = r
+            } else {
+                if (seen[$1]++ || seen_t[tk]++) next
+                if (nt=="" || (length(nt)==1 && (nt in single_title))) next
+                if (length(nt) >= 2 && (nt in seen_nt)) next
+                mark_nt(nt, na)
+                age=recent_id[$1]
+                if (recent_title[nt] && (!age || recent_title[nt]<age)) age=recent_title[nt]
+                if (age && ENVIRON["FRESH_PAGE"]==1) next
+                if (age) deferred[age]=deferred[age] r "\n"
+                else rest[++m] = r
+            }
+        }
+        END {
+            if (n == 0) exit 1
+            for (i = 1; i <= n; i++) print kept[i]
+            if (seed > 0 && m > 1) {
+                for (i = m; i > 1; i--) {
+                    seed = (seed * 48271) % 2147483647
+                    j = int(seed / 2147483647 * i) + 1
+                    t = rest[i]; rest[i] = rest[j]; rest[j] = t
+                }
+            }
+            for(i=count;i>=1;i--) if (deferred[i]!="") {
+                nd=split(deferred[i],old,"\n")
+                for(j=1;j<=nd;j++) if(old[j]!="") rest[++m]=old[j]
+            }
+            lim = 100 - n
+            if (max_add > 0 && lim > max_add) lim = max_add
+            if (m > lim) m = lim
+            for (i = 1; i <= m; i++) print rest[i]
+        }
+    '
+}
+
+music_remember_played() {
+    { printf '%s\n' "$1"; head -n 11 "$state_dir/recent-music" 2>/dev/null || :; } >"$state_dir/recent-music.new" &&
+        mv -f "$state_dir/recent-music.new" "$state_dir/recent-music"
+}
+
+public_initial_queue() {
+    local first_row="$1" tail_rows="$2" seed=0 fresh=0
+    case "$scope" in
+        song|search) fresh=1; seed=$(music_random_seed) || seed=19; seed=$((seed + 1));;
+    esac
+    printf '%s\n' "$first_row" "$tail_rows" "$page_extra" | public_dedup_append_rows 1 "$seed" 0 "$fresh"
+}
+
 public_finish_started_track() {
     local first="$1" remaining="$2" slot="$3" first_clean first_cid tracks source title singer quality continuation='已安排续播。'
     IFS="$tab" read -r _ _ _ _ _ _ first_cid <<EOF
@@ -2440,17 +4175,14 @@ EOF
     case "$first_cid" in ''|*[!0-9]*) first_cid=;; esac
     first_clean=$(bili_sanitize_queue_row "$first")
     bili_cache_save "$first_clean" "$first_cid" || :
-    case "$scope" in
-        random|chart)
-            tracks=$(printf '%s\n' "$remaining" | bili_sanitize_queue_rows)
-            [ -n "$tracks" ] || tracks=$first_clean;;
-        *) tracks=$(public_cached_artist_queue "$first_clean") || tracks=$first_clean;;
-    esac
+    tracks=$(public_initial_queue "$first_clean" "$remaining") || tracks=$first_clean
+    [ -n "$tracks" ] || tracks=$first_clean
     stop_refill
     public_commit_slot "$slot" 1 || return 4
+    music_remember_played "$first_clean" || :
     case "$scope" in
-        random|chart)
-            { printf '%s\n' "$first_clean"; head -n 5 "$state_dir/last-mixed-pick" 2>/dev/null || :; } >"$state_dir/last-mixed-pick.new" &&
+        random|chart|theme)
+            { printf '%s\n' "$first_clean"; head -n 15 "$state_dir/last-mixed-pick" 2>/dev/null || :; } >"$state_dir/last-mixed-pick.new" &&
                 mv -f "$state_dir/last-mixed-pick.new" "$state_dir/last-mixed-pick" || :;;
     esac
     # The request is complete; its still-live caller must not block the worker.
@@ -2473,6 +4205,7 @@ EOF
     music_log "已起播 入口=$music_entry 源=$source 歌手=${singer:--} 歌名=$title 歌单曲目=$(printf '%s\n' "$tracks" | wc -l)"
     json_init
     json_add_int code 0
+    json_add_int end_dialog 1
     json_add_string quality "$quality"
     json_add_string message "已从 $source 播放《$title》的整曲。$continuation"
     json_dump
@@ -2480,10 +4213,7 @@ EOF
 
 begin_public_playlist() {
     local tracks="$1" first first_clean previous slot result attempts=0 remaining next
-    local attempt_limit=4
-    case "${scope:-}" in
-        song|search|random|chart) attempt_limit=6;;
-    esac
+    local attempt_limit=3
     previous=$(cat "$state_dir/public-slot" 2>/dev/null || :)
     case "$previous" in a) slot=b;; *) slot=a;; esac
     [ "${#tracks}" -le 8191 ] || return 1
@@ -2498,8 +4228,8 @@ begin_public_playlist() {
             # The old worker must not mistake this slot for its own next track.
             stop_refill
             first_clean=$(bili_sanitize_queue_row "$first")
-            if printf '%s\n' "$scope" "${selection:-}" "${artist:-}" "${request_text:-}" >"$state_dir/pending-scope" &&
-               printf '%s\n' "$first_clean" >"$state_dir/pending-queue"; then
+            if printf '%s\n' "$scope" "${selection:-}" "${artist:-}" "${request_text:-}" "${from_cache:-0}" >"$state_dir/pending-scope" &&
+               public_initial_queue "$first_clean" "$next" >"$state_dir/pending-queue"; then
                 start_music_worker --music-pending-refill "$slot" "$public_submission" || :
             fi
         fi
@@ -2521,7 +4251,17 @@ public_write_queue() {
 
 public_begin_queue() {
     public_clear_prepared
-    rm -f "$state_dir/skip" "$state_dir/visited" "$state_dir/playlist-id" "$state_dir/history"
+    if [ "${from_cache:-0}" = 1 ]; then
+        printf '%s\n' "$public_submission" >"$state_dir/cache-start" || :
+    fi
+    rm -f "$state_dir/skip" "$state_dir/visited" "$state_dir/playlist-id" "$state_dir/history" "$state_dir/build-online-round"
+    printf 'music\n' >"$state_dir/owner" 2>/dev/null || :
+    case "${scope:-}" in
+        theme|random|chart)
+            printf 'shuffle shuffle\n' >"$state_dir/mode.new" && mv -f "$state_dir/mode.new" "$state_dir/mode" || :;;
+        album)
+            printf 'ordered ordered\n' >"$state_dir/mode.new" && mv -f "$state_dir/mode.new" "$state_dir/mode" || :;;
+    esac
     printf '1\n' >"$state_dir/visited" && public_write_queue "$1" &&
         printf '%s\n' "$public_submission" >"$state_dir/playlist-id" || return 1
     note_batch public "$1"
@@ -2532,141 +4272,205 @@ public_playlist_owns() {
     { read -r generation <"$state_dir/playlist-id"; } 2>/dev/null && [ "$generation" = "$1" ]
 }
 
-public_cached_artist_queue() (
-    local first="$1" path key expected until now rows name seed
-    case "$scope" in song|search|artist) ;; *) return 1;; esac
-    name=$(printf '%s\n' "$first" | cut -f5) || return 1
-    [ -n "$name" ] && [ "$name" != - ] || return 1
-    expected=$(printf '%s\n' "$name" | sha256sum) && now=$(uptime_seconds) || return 1
-    expected=${expected%% *}
-    seed=$(music_random_seed) || return 1
-    for path in "$state_dir"/artist-queue.[1-3]; do
-        [ -s "$path" ] || continue
-        { read -r key until <"$path"; } 2>/dev/null || continue
-        case "$until" in ''|*[!0-9]*) continue;; esac
-        [ "$key" = "$expected" ] && [ "$now" -lt "$until" ] || continue
-        rows=$(LX06_QUEUE_FIRST="$first" LX06_QUEUE_ARTIST="$name" awk -F '\t' '
-            BEGIN { split(ENVIRON["LX06_QUEUE_FIRST"], first, FS) }
-            NR>101 {exit}
-            NR>1 && NF==7 && $1!=first[1] && $4!=first[4] &&
-                $3=="哔哩哔哩" && $5==ENVIRON["LX06_QUEUE_ARTIST"] && $6=="full" {
-                print
-                if (++n==99) exit
-            }
-        ' "$path") || continue
-        [ -n "$rows" ] || continue
-        printf '%s\n%s\n' "$first" "$rows" | bili_parser --shuffle-tail "$seed"
-        return "$?"
-    done
-    return 1
-)
-
-public_store_artist_queue() {
-    local name key now path saved slot  dest
-    [ "$scope" = artist ] || return 0
-    name=$(printf '%s\n' "$1" | cut -f5) || return 1
-    [ -n "$name" ] && [ "$name" != - ] || return 0
-    key=$(printf '%s\n' "$name" | sha256sum) && now=$(uptime_seconds) || return 1
-    key=${key%% *}
-    slot=3
-    for path in "$state_dir"/artist-queue.[1-3]; do
-        if { read -r saved _ <"$path"; } 2>/dev/null && [ "$saved" = "$key" ]; then
-            slot=${path##*.}
-            break
-        fi
-    done
-    { printf '%s %s\n' "$key" "$((now + 1200))"; cat "$state_dir/public-queue"; } >"$state_dir/artist-queue.new" || return 1
-    while [ "$slot" -gt 1 ]; do
-        dest=$((slot - 1))
-        path="$state_dir/artist-queue.$dest"
-        if [ -f "$path" ]; then mv -f "$path" "$state_dir/artist-queue.$slot" || return 1; fi
-        slot=$dest
-    done
-    mv -f "$state_dir/artist-queue.new" "$state_dir/artist-queue.1"
-}
-
 # Search pages independently so a new foreground request can take priority.
 # Only publish once: it is then safe to refer to tracks by index.
 public_catalog_merge() {
+    local tmp
+    tmp=$(cat)
+    case "$tmp" in
+        *douyin-aac:*)
+            printf '%s\n' "$tmp" | SEED="${queue_shuffle_seed:-0}" awk -F '\t' '
+                BEGIN { seed = ENVIRON["SEED"] + 0; if (seed > 0) srand(seed); n = 0 }
+                NF >= 6 && $6 == "full" && ($1 ~ /^bilibili:BV/ || $1 ~ /^douyin-aac:[0-9]+$/) {
+                    if (seen[$1]++) next
+                    tk = tolower($4 "|" $5)
+                    if (n > 0 && seen_t[tk]++) next
+                    seen_t[tk] = 1
+                    r = $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\tfull\t"
+                    if (n == 0) { first = r; n = 1 } else { rest[++m] = r; n++ }
+                }
+                END {
+                    if (n == 0) exit 1
+                    print first
+                    if (seed > 0) {
+                        for (i = m; i > 1; i--) {
+                            j = int(rand() * i) + 1
+                            t = rest[i]; rest[i] = rest[j]; rest[j] = t
+                        }
+                    }
+                    lim = m > 30 ? 30 : m
+                    for (i = 1; i <= lim; i++) print rest[i]
+                }
+            '
+            return "$?"
+            ;;
+    esac
     if [ -n "${queue_shuffle_seed:-}" ]; then
-        bili_parser --merge-shuffle "$queue_shuffle_seed"
+        printf '%s\n' "$tmp" | bili_parser --merge-shuffle "$queue_shuffle_seed"
     else
-        bili_parser --merge
+        printf '%s\n' "$tmp" | bili_parser --merge
     fi
 }
 
+# A cache hit has no search response. Fetch the original first page on demand.
+music_page_matches() {
+    local page_tail= exact= rc=0
+    page_tail=$(mktemp "$state_dir/tail.XXXXXXXX") || page_tail=
+    exact=$("$@") || rc=$?
+    if [ "$rc" = 0 ] && [ -n "$exact" ]; then
+        printf '%s\n' "$exact"
+        if [ -s "$page_tail" ]; then
+            # Only a queue candidate, never a substitute for the requested first track.
+            printf '%s\n' '#page'
+            head -n 24 "$page_tail"
+        fi
+    fi
+    [ -z "$page_tail" ] || rm -f "$page_tail"
+    return "$rc"
+}
+
+music_cached_first_page() {
+    local url duration label title singer rest query mode=search batch
+    IFS="$tab" read -r url duration label title singer rest <<EOF
+$1
+EOF
+    [ -n "$title" ] || return 1
+    [ "$singer" != - ] || singer=
+    [ -z "$singer" ] || mode=song
+    query=$(music_with_full_suffix "${singer:+$singer }$title")
+    case "$url" in
+        douyin-aac:*) ! douyin_in_cooldown && douyin_account_ready || return 1
+            batch=$(public_background=1 public_catalog_job=1 public_network music_page_matches douyin_search "$mode" "$query" "$title" "${singer:--}" 1) || return 1;;
+        bilibili:*) ! bili_in_cooldown && bili_account_ready || return 1
+            batch=$(public_background=1 public_catalog_job=1 public_network music_page_matches bili_search "$mode" "$query" "$title" "$singer") || return 1;;
+        *) return 1;;
+    esac
+    printf '%s\n' "$batch"
+}
+
 public_build_queue() (
-    local generation="$1" first="$2" scope="$3" selection="$4" artist="$5" request_text="$6"
-    local input output page rows rc=0 empty=0 previous= more attempt queue_shuffle_seed= first_url cached_rows
+    local generation="$1" first="$2" orig_scope="$3" scope="$3" selection="$4" artist="$5" request_text="$6" init_total="${7:-1}" build_round="${8:-1}"
+    local input output rows= rc=0 attempt queue_shuffle_seed=0 q_src_mode new_total local_rows= online_round=0 refill_src=local
+    case "$init_total" in ''|*[!0-9]*|0) init_total=1;; esac
+    case "$build_round" in ''|*[!0-9]*|0) build_round=1;; esac
     exec 9>&-
     printf '%s\n' "$$" >"$state_dir/build.pid" 2>/dev/null || :
+    # Only fallback uses chart discovery for song/search.
     case "$scope" in
-        song) scope=artist;;
-        search)
-            artist=$(printf '%s\n' "$first" | cut -f5)
-            if [ -n "$artist" ] && [ "$artist" != - ]; then scope=artist; else scope=random; fi;;
-        artist|album|random|chart|theme) ;;
+        theme) ;;
+        song|search|artist|album|random|chart)
+            scope=chart
+            selection=热门歌曲
+            artist=;;
         *) rm -f "$state_dir/build.pid"; return 0;;
     esac
-    if [ "$scope" = artist ]; then queue_shuffle_seed=$(music_random_seed) || return 1; fi
+    renice 12 "$$" >/dev/null 2>&1 || :
+    queue_shuffle_seed=$(music_random_seed 2>/dev/null || printf 19)
+    queue_shuffle_seed=$((queue_shuffle_seed + 1))
     input=$(mktemp "$state_dir/catalog.XXXXXXXX") || { rm -f "$state_dir/build.pid"; return 1; }
     output="$input.out"
     trap 'rm -f "$input" "$output" "$state_dir/build.pid"' EXIT
     trap 'exit 0' TERM INT HUP
-    printf '%s\n' "$first" >"$input" || return 1
-    first_url=$(printf '%s\n' "$first" | cut -f1)
-    if [ "$scope" = artist ]; then
-        if cached_rows=$(bili_cache_artist_rows "$artist" "$first_url") && [ -n "$cached_rows" ]; then
-            printf '%s\n' "$cached_rows" >>"$input" || return 1
-        fi
-    elif [ "$scope" = random ]; then
-        if cached_rows=$(bili_cache_random_rows) && [ -n "$cached_rows" ]; then
-            printf '%s\n' "$cached_rows" | bili_sanitize_page_rows >>"$input" || return 1
-        fi
+    # Preserve ALL existing queue lines (1..init_total) verbatim so current/visited/history indices stay valid.
+    if [ -s "$state_dir/public-queue" ] && [ "$(wc -l <"$state_dir/public-queue")" = "$init_total" ]; then
+        cat "$state_dir/public-queue" >"$input" || return 1
+    else
+        printf '%s\n' "$first" >"$input" || return 1
+        init_total=1
     fi
-    for page in 1 2 3; do
+    q_src_mode=$(music_source_priority_mode)
+    new_total=$init_total
+    case "$orig_scope" in
+        song|search)
+            if [ "$init_total" = 1 ] && [ "$build_round" = 1 ] &&
+               [ "$(cat "$state_dir/cache-start" 2>/dev/null)" = "$generation" ] &&
+               public_playlist_owns "$generation"; then
+                rows=$(music_cached_first_page "$first") || rows=
+                if [ -n "$rows" ]; then
+                    { cat "$input"; printf '%s\n' "$rows"; } | public_dedup_append_rows "$init_total" "$queue_shuffle_seed" 0 1 >"$output" || return 1
+                    new_total=$(wc -l <"$output")
+                    [ "$new_total" -le "$init_total" ] || refill_src=page
+                fi
+            fi;;
+    esac
+    if [ "$new_total" -le "$init_total" ] &&
+       local_rows=$(music_cache_zero_search_rows "$scope" "$selection" "$q_src_mode" 2>/dev/null) && [ -n "$local_rows" ]; then
+        { cat "$input"; printf '%s\n' "$local_rows"; } | public_dedup_append_rows "$init_total" "$queue_shuffle_seed" 4 >"$output" || return 1
+        new_total=$(wc -l <"$output")
+    fi
+    # Step B (strictly 1 cross-platform online search ONLY if local cache yielded 0 new unplayed tracks):
+    if [ "$new_total" -le "$init_total" ]; then
+        refill_src=online
+        online_round=$(cat "$state_dir/build-online-round" 2>/dev/null || printf 0)
+        case "$online_round" in ''|*[!0-9]*) online_round=0;; esac
+        if [ "$online_round" -ge 6 ]; then
+            music_trace catalog-single-track
+            return 0
+        fi
+        online_round=$((online_round + 1))
+        printf '%s\n' "$online_round" >"$state_dir/build-online-round" 2>/dev/null || :
         attempt=0
-        while [ "$attempt" -lt 16 ]; do
+        while [ "$attempt" -lt 12 ]; do
             attempt=$((attempt + 1))
             public_playlist_owns "$generation" || return 0
             rc=0
-            rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$page") || rc=$?
+            rows=
+            case "$q_src_mode" in
+                douyin_only)
+                    if ! douyin_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network douyin_catalog "$online_round") || rc=$?
+                    fi;;
+                bili_only)
+                    if ! bili_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$online_round") || rc=$?
+                    fi;;
+                douyin_first)
+                    # Odd online refill rounds -> Bilibili first (keeps Douyin interval 30-60+ min!); even -> Douyin.
+                    if [ $((online_round % 2)) -eq 1 ] && bili_account_ready && ! bili_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$(( (online_round + 1) / 2 ))") || rc=$?
+                        if [ -z "$rows" ] && [ "$rc" != 5 ] && douyin_account_ready && ! douyin_in_cooldown; then
+                            rc=0
+                            rows=$(public_background=1 public_catalog_job=1 public_network douyin_catalog "$online_round") || rc=$?
+                        fi
+                    elif douyin_account_ready && ! douyin_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network douyin_catalog "$online_round") || rc=$?
+                        if [ -z "$rows" ] && [ "$rc" != 5 ] && bili_account_ready && ! bili_in_cooldown; then
+                            rc=0
+                            rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$online_round") || rc=$?
+                        fi
+                    elif bili_account_ready && ! bili_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$online_round") || rc=$?
+                    fi;;
+                *)
+                    if [ $((online_round % 2)) -eq 0 ] && douyin_account_ready && ! douyin_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network douyin_catalog "$((online_round / 2))") || rc=$?
+                        if [ -z "$rows" ] && [ "$rc" != 5 ] && bili_account_ready && ! bili_in_cooldown; then
+                            rc=0
+                            rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$online_round") || rc=$?
+                        fi
+                    elif bili_account_ready && ! bili_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network bili_catalog "$online_round") || rc=$?
+                        if [ -z "$rows" ] && [ "$rc" != 5 ] && douyin_account_ready && ! douyin_in_cooldown; then
+                            rc=0
+                            rows=$(public_background=1 public_catalog_job=1 public_network douyin_catalog "$online_round") || rc=$?
+                        fi
+                    elif douyin_account_ready && ! douyin_in_cooldown; then
+                        rows=$(public_background=1 public_catalog_job=1 public_network douyin_catalog "$online_round") || rc=$?
+                    fi;;
+            esac
             [ "$rc" = 5 ] || break
             sleep 0.4
         done
-        [ "$rc" = 0 ] || break
-        if [ -z "$rows" ] || [ "$rows" = "$previous" ]; then
-            empty=$((empty + 1))
-            [ "$empty" -lt 2 ] || break
-        else
-            empty=0 previous=$rows
+        if [ "$rc" = 0 ] && [ -n "$rows" ]; then
             printf '%s\n' "$rows" >>"$input" || return 1
-            if public_catalog_merge <"$input" >"$output"; then
-                if [ "$(wc -l <"$output")" -ge 10 ] || { [ -s "$state_dir/skip" ] && [ "$(wc -l <"$output")" -gt 1 ]; }; then
-                    break
-                fi
-            fi
+        else
+            music_trace catalog-search-failed
         fi
-    done
-    [ "$rc" = 0 ] || music_trace catalog-search-failed
-    public_catalog_merge <"$input" >"$output" || { music_trace catalog-merge-failed; return 1; }
-    if [ "$scope" = artist ] && [ "$(wc -l <"$output")" -le 1 ]; then
-        # Catalog pages can contain only alternate copies of the requested song.
-        public_playlist_owns "$generation" && ! public_request_current || return 0
-        more=$(public_background=1 public_catalog_job=1 public_network bili_search page-artist "$artist 原版 音乐" '' "$artist" 1) || more=
-        if [ -n "$more" ]; then
-            printf '%s\n' "$more" >>"$input" || return 1
-            public_catalog_merge <"$input" >"$output" || { music_trace catalog-merge-failed; return 1; }
-        fi
+        # Append whatever unique tracks Page-1 provides (capped at 6; fewer is totally fine, never pad!).
+        public_dedup_append_rows "$init_total" "$queue_shuffle_seed" 6 <"$input" >"$output" || { music_trace catalog-merge-failed; return 1; }
+        new_total=$(wc -l <"$output")
     fi
-    if [ "$(wc -l <"$output")" -le 1 ]; then
-        # Fallback to shuffled studio TSV cache so playlist auto-continuation never stalls on 1 track.
-        if more=$(bili_cache_random_rows) && [ -n "$more" ]; then
-            printf '%s\n' "$more" | bili_sanitize_page_rows >>"$input" || return 1
-            public_catalog_merge <"$input" >"$output" || { music_trace catalog-merge-failed; return 1; }
-        fi
-    fi
-    [ "$(wc -l <"$output")" -gt 1 ] || { music_trace catalog-single-track; return 0; }
+    [ "$new_total" -gt "$init_total" ] || { music_trace catalog-single-track; return 0; }
     [ "$(wc -c <"$output")" -le 40000 ] || return 1
     exec 9>"$state_dir/control.lock"
     for attempt in 1 2 3 4 5 6 7 8; do
@@ -2679,13 +4483,17 @@ public_build_queue() (
     flock -n 9 || { music_trace catalog-publication-deferred; return 0; }
     public_playlist_owns "$generation" && ! public_request_current &&
         [ ! -e "$state_dir/pending-slot" ] &&
-        [ "$(wc -l <"$state_dir/public-queue")" = 1 ] &&
-        [ "$(sed -n '1p' "$state_dir/public-queue")" = "$first" ] || return 0
+        [ "$(wc -l <"$state_dir/public-queue")" = "$init_total" ] || return 0
     mv -f "$output" "$state_dir/public-queue" || return 1
-    public_store_artist_queue "$first" || :
-    printf 'public %s\n' "$(wc -l <"$state_dir/public-queue")" >"$state_dir/last-batch"
+    printf 'public %s\n' "$new_total" >"$state_dir/last-batch"
     music_trace catalog-published
-    music_log "歌单就绪 曲目数=$(wc -l <"$state_dir/public-queue") 模式=$scope"
+    if [ "$refill_src" = page ]; then
+        music_log "按需补歌单(点播首页) 新增=$((new_total - init_total)) 曲目数=$new_total"
+    elif [ "$refill_src" = local ]; then
+        music_log "按需补歌单(本地0搜索) 轮次=$build_round 新增=$((new_total - init_total)) 曲目数=$new_total 模式=$scope"
+    else
+        music_log "按需补歌单(在线单次) 轮次=$build_round 在线轮=$online_round 新增=$((new_total - init_total)) 曲目数=$new_total 模式=$scope"
+    fi
 )
 
 public_search_pick() {
@@ -2693,18 +4501,52 @@ public_search_pick() {
     music_trace catalog-start
     for attempt in 1 2; do
         result=0
-        case "$scope" in
-            random|chart) rows=$(public_network bili_mixed_catalog) || result=$?;;
-            *) rows=$(public_network bili_catalog) || result=$?;;
+        local sp_mode
+        sp_mode=$(music_source_priority_mode)
+        case "$sp_mode" in
+            douyin_only)
+                rows=$(public_network douyin_catalog) || result=$?
+                if douyin_auth_expired; then return 7; fi;;
+            douyin_first)
+                if douyin_account_ready && ! douyin_in_cooldown; then
+                    rows=$(public_network douyin_catalog) || result=$?
+                fi
+                if douyin_auth_expired; then return 7; fi
+                if [ -z "$rows" ] && bili_account_ready; then
+                    result=0
+                    case "$scope" in
+                        random|chart|theme) rows=$(public_network bili_mixed_catalog) || result=$?;;
+                        *) rows=$(public_network bili_catalog) || result=$?;;
+                    esac
+                fi;;
+            bili_only)
+                case "$scope" in
+                    random|chart|theme) rows=$(public_network bili_mixed_catalog) || result=$?;;
+                    *) rows=$(public_network bili_catalog) || result=$?;;
+                esac
+                if bili_auth_expired; then return 7; fi;;
+            *)
+                if bili_account_ready; then
+                    case "$scope" in
+                        random|chart|theme) rows=$(public_network bili_mixed_catalog) || result=$?;;
+                        *) rows=$(public_network bili_catalog) || result=$?;;
+                    esac
+                fi
+                if bili_auth_expired; then return 7; fi
+                if [ -z "$rows" ] && douyin_account_ready; then
+                    result=0
+                    rows=$(public_network douyin_catalog) || result=$?
+                fi;;
         esac
         if [ "$result" = 0 ] && [ -n "$rows" ]; then
             music_trace catalog-found
             printf '%s\n' "$rows"
             return 0
         fi
-        [ "$result" != 5 ] && public_request_current "$public_request" && [ "$attempt" = 1 ] || break
+        [ "$result" = 2 ] &&
+            public_request_current "$public_request" && [ "$attempt" = 1 ] || break
         music_trace catalog-search-retry
-        sleep 0.25
+        sleep 0.6
     done
     return "$result"
 }
@@ -2724,14 +4566,16 @@ EOF
     query="${singer:+$singer }$title"
     alternatives=$(public_network bili_search song "$query" "$title" "$singer") || result=$?
     [ "$result" != 5 ] || return 5
-    if [ -n "${public_preferred_bitrate:-}" ]; then
-        public_untried_rows "$1" "$alternatives" | head -n 2
-        return "$?"
+    local untried=
+    untried=$(public_untried_rows "$1" "$alternatives") || untried=
+    if [ -n "$untried" ] || [ -n "${public_preferred_bitrate:-}" ]; then
+        printf '%s\n' "$untried" | head -n 2
+        return 0
     fi
     result=0
     original=$(public_network bili_search song "$query 原版" "$title" "$singer") || result=$?
     [ "$result" != 5 ] || return 5
-    public_untried_rows "$1" "$alternatives" "$original"
+    public_untried_rows "$1" "$original"
 }
 
 # Compare only the current title's known matching copies. Rate-only lookups do
@@ -2804,22 +4648,7 @@ public_defer_pcm_pick() {
 }
 
 public_begin_pick() {
-    local result alternatives extra_failure=0
-    if begin_public_playlist "$1"; then return 0; else result=$?; fi
-    [ "$result" = 1 ] || return "$result"
-    case "${scope:-}" in song|search) ;; *) return 1;; esac
-    public_request_current "$public_request" || return 5
-    flock -u 9
-    alternatives=$(public_search_exact_alternatives "$1" "$artist") || extra_failure=$?
-    public_lock_refill && public_request_current "$public_request" || return 5
-    [ "$extra_failure" != 5 ] || return 5
-    [ -n "$alternatives" ] || return 1
-    music_trace catalog-source-alternatives
-    # Release the voice session as soon as its initial candidates are spent.
-    # The same ticket owns the replacements and cancels with a newer pick.
-    if [ "${LX06_MCP_SESSION:-0}" = 1 ] && [ "${LX06_MCP_MUSIC_FINAL:-0}" != 1 ] &&
-       public_defer_pcm_pick "$alternatives"; then return 0; fi
-    begin_public_playlist "$alternatives"
+    begin_public_playlist "$1"
 }
 
 public_resume_pcm_pick() {
@@ -2871,16 +4700,37 @@ public_prepare_play_context() {
     return 0
 }
 
-# Run all numeric/text variants of a song in parallel, immediately feed arriving
-# candidates into preflight -> stream playback, and cancel all unfinished variant
-# searches & stray preflights the instant playback starts.
+# Sequential single-shot priority search (anti-risk-control):
+#   - Strictly AT MOST 1 HTTP search per platform (Douyin & Bilibili use the exact same unified keyword ending in 完整版).
+#   - Numeral variants, multi-'的' / ambiguous 'X的Y' phrases, and ASR aliases are merged into ONE query
+#     and parsed in-memory across all alternates on the SAME Page-1 JSON (0 extra HTTP!).
+#   - Remaining Page-1 rows are passed directly to public_finish_started_track to build the deduplicated Page-1 playlist.
 public_parallel_variant_play() {
-    local target_title="$1" variants vcount=0 variant vquery vpid search_dir
-    local previous slot seen_ids=' ' queued_rows= candidate next_queued row cid_url
-    local attempts=0 attempt_limit=6 result i all_done now deadline first_clean alternate=
-    local speech_alt=
-    variants=$(bili_number_variants "$target_title")
+    local target_title="$1" variants variant previous slot seen_ids=' '
+    local attempts=0 attempt_limit=3 result rows= rc=0
+    local speech_alt= src_mode primary_plat= secondary_plat= plat
+    local tried_bili='|' tried_dy='|' search_count=0
+    local de_conf="${music_de_confident:-}" full_phrase= q_main= q_num_terms= dy_alt_titles= bili_alt_titles= de_tokens=
+    variants=$(music_numeral_variants_clean "$target_title")
     [ -n "$variants" ] || variants=$target_title
+    # Combine natural numeral variants with spaces into ONE single HTTP query
+    # and register alternates for 1-HTTP in-memory multi-title parsing on BOTH platforms!
+    while IFS= read -r variant; do
+        [ -n "$variant" ] || continue
+        if [ "$variant" != "$target_title" ]; then
+            if [ "$scope" = song ]; then
+                bili_alt_titles="${bili_alt_titles:+$bili_alt_titles$newline}song|${variant}|${artist:-}"
+                dy_alt_titles="${dy_alt_titles:+$dy_alt_titles$newline}song|${variant}|${artist:--}"
+            else
+                bili_alt_titles="${bili_alt_titles:+$bili_alt_titles$newline}search|${variant}|"
+                dy_alt_titles="${dy_alt_titles:+$dy_alt_titles$newline}search|${variant}|-"
+            fi
+        fi
+    done <<EOF
+$variants
+EOF
+    q_num_terms=$(music_title_terms "$variants")
+    [ -n "$q_num_terms" ] || q_num_terms=$target_title
     if [ "$scope" = song ]; then
         case "${artist:-}:$target_title" in
             周杰伦:风|周杰伦:風|周杰倫:风|周杰倫:風) speech_alt=枫;;
@@ -2888,132 +4738,178 @@ public_parallel_variant_play() {
             张学友:一路上牛你|張學友:一路上牛你) speech_alt=一路上有你;;
         esac
     fi
+    if [ "$scope" = song ] && [ -n "${artist:-}" ] && [ -n "$target_title" ]; then
+        full_phrase="${artist}的${target_title}"
+    fi
+    # Split title tokens for the query. Match both spellings on the same page.
+    case "$target_title" in
+        *的*)
+            de_tokens=$(music_de_to_space "$target_title")
+            if [ -n "$de_tokens" ]; then
+                bili_alt_titles="${bili_alt_titles:+$bili_alt_titles$newline}${scope}|${de_tokens}|${artist:-}"
+                dy_alt_titles="${dy_alt_titles:+$dy_alt_titles$newline}${scope}|${de_tokens}|${artist:--}"
+            fi;;
+    esac
+    if [ "$scope" = song ]; then
+        q_main="${artist} ${q_num_terms}"
+        if [ -n "$full_phrase" ] && [ "$de_conf" != artist ]; then
+            # Keep the uncertain whole-title interpretation as a local alternate.
+            de_tokens=$(music_de_to_space "$full_phrase")
+            bili_alt_titles="search|${full_phrase}|${newline}search|${de_tokens}|${bili_alt_titles:+$newline$bili_alt_titles}"
+            dy_alt_titles="search|${full_phrase}|-${newline}search|${de_tokens}|-${dy_alt_titles:+$newline$dy_alt_titles}"
+        fi
+        if [ -n "$speech_alt" ]; then
+            music_trace catalog-speech-correction
+            q_main=$(music_append_unique_tokens "$q_main" "$speech_alt")
+            bili_alt_titles="${bili_alt_titles:+$bili_alt_titles$newline}song|${speech_alt}|${artist:-}"
+            dy_alt_titles="${dy_alt_titles:+$dy_alt_titles$newline}song|${speech_alt}|${artist:--}"
+        fi
+        [ -z "${music_album:-}" ] || q_main=$(music_append_unique_tokens "$q_main" "$music_album")
+        q_main=$(music_with_full_suffix "$q_main")
+    else
+        q_main=$q_num_terms
+        [ -z "${music_album:-}" ] || q_main=$(music_append_unique_tokens "$q_main" "$music_album")
+        q_main=$(music_with_full_suffix "$q_main")
+    fi
     previous=$(cat "$state_dir/public-slot" 2>/dev/null || :)
     case "$previous" in a) slot=b;; *) slot=a;; esac
-    search_dir="$state_dir/search.$public_request"
-    active_search_dir=$search_dir
-    rm -rf "$search_dir" 2>/dev/null || :
-    mkdir -m 700 "$search_dir" || return 1
-    : >"$search_dir/pids"
-    : >"$state_dir/active-search.pids"
+    active_search_dir=
     music_trace catalog-start
-    music_log "并行搜索 歌手=${artist:--} 变体=$(printf '%s' "$variants" | tr '\n' ',' | sed 's/,$//')"
-    # Release control.lock while parallel searches run so a newer voice pick preempts instantly.
-    flock -u 9
-    while IFS= read -r variant; do
-        [ -n "$variant" ] || continue
-        [ "$vcount" -lt 4 ] || break
-        vcount=$((vcount + 1))
-        if [ "$scope" = song ]; then
-            vquery="${artist} ${variant}${music_album:+ $music_album}"
-        else
-            vquery="${variant}${music_album:+ $music_album}"
-        fi
-        (
-            exec 9>&-
-            local out=
-            out=$(public_background=1 bili_search "$scope" "$vquery" "$target_title" "${artist:-}") || out=
-            if [ -n "$out" ]; then
-                printf '%s\n' "$out" >"$search_dir/v.$vcount.tmp" && mv -f "$search_dir/v.$vcount.tmp" "$search_dir/v.$vcount.rows"
-            fi
-            : >"$search_dir/v.$vcount.done"
-        ) </dev/null >/dev/null 2>&1 &
-        vpid=$!
-        printf '%s\n' "$vpid" >>"$search_dir/pids"
-        printf '%s\n' "$vpid" >>"$state_dir/active-search.pids"
-    done <<EOF
-$variants
-EOF
-    [ "$vcount" -le 1 ] || music_trace catalog-numeric-variants
-    now=$(uptime_millis) || now=0
-    deadline=$((now + 6500))
-    while public_request_current "$public_request" && [ "$attempts" -lt "$attempt_limit" ]; do
-        i=1
-        all_done=1
-        while [ "$i" -le "$vcount" ]; do
-            if [ -f "$search_dir/v.$i.rows" ] && [ ! -f "$search_dir/v.$i.consumed" ]; then
-                : >"$search_dir/v.$i.consumed"
-                while IFS= read -r row; do
-                    [ -n "$row" ] || continue
-                    [ "$(printf '%s\n' "$row" | cut -f6)" = full ] || continue
-                    cid_url=${row%%"$tab"*}
-                    case "$seen_ids" in *" $cid_url "*) continue;; esac
-                    seen_ids="$seen_ids$cid_url "
-                    queued_rows=${queued_rows:+$queued_rows$newline}$row
-                done <"$search_dir/v.$i.rows"
-            fi
-            [ -f "$search_dir/v.$i.done" ] || all_done=0
-            i=$((i + 1))
-        done
-        if [ -n "$queued_rows" ]; then
-            music_trace catalog-found
-            candidate=${queued_rows%%"$newline"*}
-            next_queued=${queued_rows#*"$newline"}
-            [ "$next_queued" != "$queued_rows" ] || next_queued=
-            queued_rows=$next_queued
-            if ! public_lock_refill || ! public_request_current "$public_request"; then
-                public_kill_search_pool "$search_dir"
-                active_search_dir=
-                return 5
-            fi
+    src_mode=$(music_source_priority_mode)
+    case "$src_mode" in
+        bili_only)
+            bili_account_ready && ! bili_in_cooldown && primary_plat=bili;;
+        douyin_only)
+            douyin_account_ready && ! douyin_in_cooldown && primary_plat=douyin;;
+        douyin_first)
+            if douyin_account_ready && ! douyin_in_cooldown; then primary_plat=douyin; fi
+            if bili_account_ready && ! bili_in_cooldown; then
+                if [ -z "$primary_plat" ]; then primary_plat=bili; else secondary_plat=bili; fi
+            fi;;
+        *)
+            if bili_account_ready && ! bili_in_cooldown; then primary_plat=bili; fi
+            if douyin_account_ready && ! douyin_in_cooldown; then
+                if [ -z "$primary_plat" ]; then primary_plat=douyin; else secondary_plat=douyin; fi
+            fi;;
+    esac
+    if [ -z "$primary_plat" ]; then
+        if music_auth_check_prompt >/dev/null; then return 7; fi
+        return 1
+    fi
+    music_log "[提示] 顺序搜索 策略=$src_mode 主源=$primary_plat 备源=${secondary_plat:--} 类别=$scope 歌手=${artist:--} 歌名=$target_title 的判定=${de_conf:-normal} 搜索词=[$q_main]"
+
+    # Helper: try starting full-quality Page-1 candidates (capped at attempt_limit=3 clicks),
+    # and pass ALL remaining Page-1 rows into public_finish_started_track to form the deduplicated playlist!
+    _try_play_batch() {
+        local batch="$1" rem="$1" row next_rem cid_url
+        [ -n "$batch" ] || return 10
+        music_trace catalog-found
+        while [ -n "$rem" ]; do
+            row=${rem%%"$newline"*}
+            next_rem=${rem#*"$newline"}
+            [ "$next_rem" != "$rem" ] || next_rem=
+            rem=$next_rem
+            [ -n "$row" ] || continue
+            [ "$attempts" -lt "$attempt_limit" ] || return 10
+            [ "$(printf '%s\n' "$row" | cut -f6)" = full ] || continue
+            cid_url=${row%%"$tab"*}
+            case "$seen_ids" in *" $cid_url "*) continue;; esac
+            seen_ids="$seen_ids$cid_url "
             result=0
-            if public_start "$candidate" "$slot"; then
-                public_kill_search_pool "$search_dir"
-                active_search_dir=
-                public_finish_started_track "$candidate" "$candidate" "$slot"
+            if public_start "$row" "$slot"; then
+                public_finish_started_track "$row" "$rem" "$slot"
                 return "$?"
             else
                 result=$?
             fi
             if [ "$result" = 2 ]; then
-                public_kill_search_pool "$search_dir"
-                active_search_dir=
                 stop_refill
-                first_clean=$(bili_sanitize_queue_row "$candidate")
-                if printf '%s\n' "$scope" "${selection:-}" "${artist:-}" "${request_text:-}" >"$state_dir/pending-scope" &&
-                   printf '%s\n' "$first_clean" >"$state_dir/pending-queue"; then
+                first_clean=$(bili_sanitize_queue_row "$row")
+                if printf '%s\n' "$scope" "${selection:-}" "${artist:-}" "${request_text:-}" "${from_cache:-0}" >"$state_dir/pending-scope" &&
+                   public_initial_queue "$first_clean" "$rem" >"$state_dir/pending-queue"; then
                     start_music_worker --music-pending-refill "$slot" "$public_submission" || :
                 fi
                 return 2
             fi
             case "$result" in 5) ;; *) public_clear_slot "$slot";; esac
             if [ "$result" != 1 ] && [ "$result" != 10 ]; then
-                public_kill_search_pool "$search_dir"
-                active_search_dir=
                 return "$result"
             fi
             attempts=$((attempts + 1))
+        done
+        return 10
+    }
+
+    # Helper: run ONE single deduplicated search on $1 (bili|douyin), release control.lock during I/O, then try playing.
+    _run_one_search() {
+        local p="$1" smode="$2" q="$3" req_t="$4" req_a="$5" alt_t="${6:-}" out= src=0 prc=10
+        [ -n "$q" ] || return 10
+        public_request_current "$public_request" || return 5
+        local page_extra=
+        if [ "$p" = bili ]; then
+            ! bili_in_cooldown || return 13
+            case "$tried_bili" in *"|$q|"*) return 10;; esac
+            tried_bili="${tried_bili}${q}|"
+            search_count=$((search_count + 1))
             flock -u 9
-            continue
+            out=$(public_background=1 bili_alt_search_title="$alt_t" music_page_matches bili_search "$smode" "$q" "$req_t" "$req_a") || src=$?
+            public_lock_refill && public_request_current "$public_request" || return 5
+            if [ "$src" = 12 ]; then return 7; fi
+            if [ "$src" = 13 ]; then return 13; fi
+        else
+            ! douyin_in_cooldown || return 13
+            case "$tried_dy" in *"|$q|"*) return 10;; esac
+            tried_dy="${tried_dy}${q}|"
+            search_count=$((search_count + 1))
+            flock -u 9
+            out=$(douyin_alt_titles="$dy_alt_titles" music_page_matches douyin_search "$smode" "$q" "$req_t" "${req_a:--}") || src=$?
+            public_lock_refill && public_request_current "$public_request" || return 5
+            if [ "$src" = 12 ]; then return 7; fi
+            if [ "$src" = 13 ]; then return 13; fi
         fi
-        [ "$all_done" = 0 ] || break
-        now=$(uptime_millis) || break
-        [ "$now" -lt "$deadline" ] || break
-        sleep 0.06
+        if [ -z "$out" ]; then
+            music_log "搜索未产生候选 平台=$p 返回码=$src"
+            return 10
+        fi
+        case "$out" in
+            *"$newline#page$newline"*)
+                page_extra=${out#*"$newline#page$newline"}
+                out=${out%%"$newline#page$newline"*};;
+        esac
+        if _try_play_batch "$out"; then return 0; else prc=$?; fi
+        return "$prc"
+    }
+
+    # Strictly ONE HTTP search per platform (identical unified keyword on Douyin & Bilibili).
+    for plat in $primary_plat $secondary_plat; do
+        [ -n "$plat" ] || continue
+        local pr=10
+        if [ "$scope" = song ] && [ -n "$full_phrase" ] && [ "$de_conf" = ambiguous ]; then
+            # Ambiguous 'X的Y' (unknown artist): try whole-phrase search parse first, song(artist,title) as 0-HTTP alt!
+            local amb_bili_alts="song|${target_title}|${artist:-}${bili_alt_titles:+$newline$bili_alt_titles}"
+            local amb_dy_alts="song|${target_title}|${artist:--}${dy_alt_titles:+$newline$dy_alt_titles}"
+            local saved_dy_alts=$dy_alt_titles
+            dy_alt_titles=$amb_dy_alts
+            _run_one_search "$plat" search "$q_main" "$full_phrase" "" "$amb_bili_alts" && return 0 || pr=$?
+            dy_alt_titles=$saved_dy_alts
+        elif [ "$scope" = song ]; then
+            _run_one_search "$plat" song "$q_main" "$target_title" "${artist:-}" "$bili_alt_titles" && return 0 || pr=$?
+        else
+            _run_one_search "$plat" search "$q_main" "$target_title" "" "$bili_alt_titles" && return 0 || pr=$?
+        fi
+        case "$pr" in 2|3|4|5) return "$pr";; 7) [ "$plat" != "$primary_plat" ] || [ -n "$secondary_plat" ] || return 7; continue;; 13) continue;; esac
     done
-    public_kill_search_pool "$search_dir"
-    active_search_dir=
-    public_lock_refill && public_request_current "$public_request" || return 5
-    if [ "$attempts" = 0 ] && [ -n "$speech_alt" ]; then
-        music_trace catalog-speech-correction
-        flock -u 9
-        alternate=$(public_network bili_search song "$artist $speech_alt" "$speech_alt" "$artist") || alternate=
-        public_lock_refill && public_request_current "$public_request" || return 5
-        if [ -n "$alternate" ]; then
-            begin_public_playlist "$alternate"
-            return "$?"
-        fi
-    fi
-    if [ "$attempts" -gt 0 ]; then
-        return 8
-    fi
+
+    music_log "搜索结束 总请求数=$search_count 尝试起播=$attempts"
+    if music_auth_check_prompt >/dev/null; then return 7; fi
+    if [ "$attempts" -gt 0 ]; then return 8; fi
     return 1
 }
 
 play_from_sources() {
-    local rows= cache_rows= failure=0 deferred_guard=1 deferred_receipt= deferred_released=0
+    local page_tail= page_extra= from_cache=0 rows= cache_rows= failure=0 deferred_guard=1 deferred_receipt= deferred_released=0
     local old_req_pid= cache_title=
-    bili_account_ready || return 7
+    music_account_ready || return 7
     public_clear_idle_scratch
     { read -r _ old_req_pid _ <"$state_dir/play-request"; } 2>/dev/null || old_req_pid=
     public_request_begin || return 4
@@ -3021,16 +4917,91 @@ play_from_sources() {
     music_trace request
     cache_title=${music_title:-${selection:-}}
     if [ "$scope" = song ] && [ -z "${music_title:-}" ]; then cache_title=${selection#*的}; fi
-    music_log "搜歌请求 入口=$music_entry 类别=$scope 歌手=${artist:--} 歌名=${cache_title:-随机播放歌曲} 专辑=${music_album:--}"
-    # Step 1: Check persistent Bilibili TSV ID cache first.
+    case "$scope" in
+        song|search|artist|album)
+            local asr_norm n_scope n_art n_tit n_alb
+            if asr_norm=$(bili_parser --asr-normalize "$bili_track_cache" "$scope" "${artist:--}" "${cache_title:--}" "${music_album:--}" 2>/dev/null) && [ -n "$asr_norm" ]; then
+                IFS="$tab" read -r n_scope n_art n_tit n_alb <<ASR_EOF
+$asr_norm
+ASR_EOF
+                [ "$n_art" = - ] && n_art=
+                [ "$n_tit" = - ] && n_tit=
+                [ "$n_alb" = - ] && n_alb=
+                music_log "ASR纠偏 原=[$scope/${artist:--}/${cache_title:--}/${music_album:--}] -> 新=[$n_scope/${n_art:--}/${n_tit:--}/${n_alb:--}]"
+                scope=$n_scope
+                artist=$n_art
+                music_album=$n_alb
+                if [ "$scope" = song ] && [ -n "$artist" ] && [ -n "$n_tit" ]; then
+                    music_title=$n_tit
+                    cache_title=$n_tit
+                    selection="${artist}的${n_tit}"
+                elif [ "$scope" = album ]; then
+                    [ -n "$n_alb" ] || music_album=$n_tit
+                    cache_title=${music_album:-$n_tit}
+                    selection="${artist:+${artist}的}${cache_title}专辑"
+                elif [ "$scope" = artist ]; then
+                    selection="${artist}的歌"
+                    cache_title=$selection
+                else
+                    music_title=$n_tit
+                    cache_title=$n_tit
+                    selection=$n_tit
+                fi
+            fi;;
+    esac
+    music_log "[提示] 搜歌请求 入口=$music_entry 类别=$scope 歌手=${artist:--} 歌名=${cache_title:-随机播放歌曲} 专辑=${music_album:--}"
+    # Step 1: Check persistent TSV ID caches (Bilibili & Douyin) according to priority.
+    local cache_mode full_cache_title=
+    cache_mode=$(music_source_priority_mode)
+    if [ "$scope" = song ] && [ -n "${artist:-}" ] && [ -n "$cache_title" ]; then
+        full_cache_title="${artist}的${cache_title}"
+    fi
     case "$scope" in
         song|search)
-            if cache_rows=$(bili_cache_lookup "${artist:-}" "$cache_title") && [ -n "$cache_rows" ]; then
-                music_log "缓存库=命中 歌手=${artist:--} 歌名=$cache_title 候选=$(printf '%s\n' "$cache_rows" | wc -l)"
+            cache_rows=
+            case "$cache_mode" in
+                douyin_only)
+                    cache_rows=$(douyin_cache_lookup "${artist:-}" "$cache_title") || cache_rows=
+                    if [ -z "$cache_rows" ] && [ -n "$full_cache_title" ]; then
+                        cache_rows=$(douyin_cache_lookup "" "$full_cache_title") || cache_rows=
+                    fi;;
+                douyin_first)
+                    if douyin_account_ready; then
+                        cache_rows=$(douyin_cache_lookup "${artist:-}" "$cache_title") || cache_rows=
+                        if [ -z "$cache_rows" ] && [ -n "$full_cache_title" ]; then
+                            cache_rows=$(douyin_cache_lookup "" "$full_cache_title") || cache_rows=
+                        fi
+                    fi
+                    if [ -z "$cache_rows" ] && bili_account_ready && { ! douyin_account_ready || douyin_in_cooldown; }; then
+                        cache_rows=$(bili_cache_lookup "${artist:-}" "$cache_title") || cache_rows=
+                        if [ -z "$cache_rows" ] && [ -n "$full_cache_title" ]; then
+                            cache_rows=$(bili_cache_lookup "" "$full_cache_title") || cache_rows=
+                        fi
+                    fi;;
+                bili_only)
+                    cache_rows=$(bili_cache_lookup "${artist:-}" "$cache_title") || cache_rows=
+                    if [ -z "$cache_rows" ] && [ -n "$full_cache_title" ]; then
+                        cache_rows=$(bili_cache_lookup "" "$full_cache_title") || cache_rows=
+                    fi;;
+                *)
+                    if bili_account_ready; then
+                        cache_rows=$(bili_cache_lookup "${artist:-}" "$cache_title") || cache_rows=
+                        if [ -z "$cache_rows" ] && [ -n "$full_cache_title" ]; then
+                            cache_rows=$(bili_cache_lookup "" "$full_cache_title") || cache_rows=
+                        fi
+                    elif douyin_account_ready; then
+                        cache_rows=$(douyin_cache_lookup "${artist:-}" "$cache_title") || cache_rows=
+                        if [ -z "$cache_rows" ] && [ -n "$full_cache_title" ]; then
+                            cache_rows=$(douyin_cache_lookup "" "$full_cache_title") || cache_rows=
+                        fi
+                    fi;;
+            esac
+            if [ -n "$cache_rows" ]; then
+                music_log "缓存命中 类型=音乐 阶段=候选 歌手=${artist:--} 歌名=$cache_title 候选=$(printf '%s\n' "$cache_rows" | wc -l)"
                 if ! public_prepare_play_context; then
                     failure=$?; [ "$failure" = 5 ] && return 9; return "$failure"
                 fi
-                if begin_public_playlist "$cache_rows"; then return 0; else failure=$?; fi
+                if from_cache=1 begin_public_playlist "$cache_rows"; then return 0; else failure=$?; fi
                 case "$failure" in
                     2|4) return 4;;
                     3)
@@ -3038,13 +5009,13 @@ play_from_sources() {
                         return 3;;
                     5) return 9;;
                 esac
-                music_log "缓存库=预检未通过 回退并行在线搜索 歌手=${artist:--} 歌名=$cache_title"
+                music_log "缓存回退 类型=音乐 目标=在线搜索 原因=预检未通过 歌手=${artist:--} 歌名=$cache_title"
             else
-                music_log "缓存库=未命中 歌手=${artist:--} 歌名=$cache_title"
+                music_log "缓存未命中 类型=音乐 歌手=${artist:--} 歌名=$cache_title"
             fi;;
         random)
             if cache_rows=$(bili_cache_random_rows) && [ -n "$cache_rows" ]; then
-                music_log "缓存库=命中 随机播放 候选=$(printf '%s\n' "$cache_rows" | wc -l)"
+                music_log "缓存命中 类型=音乐 阶段=候选 模式=随机 候选=$(printf '%s\n' "$cache_rows" | wc -l)"
                 if ! public_prepare_play_context; then
                     failure=$?; [ "$failure" = 5 ] && return 9; return "$failure"
                 fi
@@ -3056,9 +5027,62 @@ play_from_sources() {
                         return 3;;
                     5) return 9;;
                 esac
-                music_log "缓存库=随机预检未通过 回退在线随机"
+                music_log "缓存回退 类型=音乐 目标=在线搜索 原因=预检未通过 模式=随机"
             else
-                music_log "缓存库=未命中 随机播放"
+                music_log "缓存未命中 类型=音乐 模式=随机"
+            fi;;
+        theme)
+            local cat_pmode cat_pri_cnt=0
+            cat_pmode=$(music_source_priority_mode 2>/dev/null || printf bili_only)
+            if cache_rows=$(music_cache_category_rows "$selection" "$cat_pmode") && [ -n "$cache_rows" ]; then
+                case "$cat_pmode" in
+                    douyin_first|douyin_only) cat_pri_cnt=$(printf '%s\n' "$cache_rows" | grep -c '^douyin-aac:' || true);;
+                    *) cat_pri_cnt=$(printf '%s\n' "$cache_rows" | grep -c '^bilibili:' || true);;
+                esac
+            fi
+            if [ "$cat_pri_cnt" -ge 3 ]; then
+                music_log "缓存命中 类型=音乐 阶段=候选 分类=$selection 候选=$(printf '%s\n' "$cache_rows" | wc -l)"
+                if ! public_prepare_play_context; then
+                    failure=$?; [ "$failure" = 5 ] && return 9; return "$failure"
+                fi
+                if begin_public_playlist "$cache_rows"; then return 0; else failure=$?; fi
+                case "$failure" in
+                    2|4) return 4;;
+                    3)
+                        if [ "${LX06_MCP_SESSION:-0}" = 1 ] && public_defer_pcm_pick "$cache_rows"; then return 0; fi
+                        return 3;;
+                    5) return 9;;
+                esac
+                music_log "缓存回退 类型=音乐 目标=在线搜索 原因=预检未通过 分类=$selection"
+            else
+                music_log "缓存未命中 类型=音乐 分类=$selection 主源候选=$cat_pri_cnt"
+            fi;;
+        artist)
+            local art_pmode art_pri_cnt=0 art_cache_tried=0
+            art_pmode=$(music_source_priority_mode 2>/dev/null || printf bili_only)
+            if [ -n "${artist:-}" ] && cache_rows=$(bili_cache_artist_rows "$artist") && [ -n "$cache_rows" ]; then
+                case "$art_pmode" in
+                    douyin_first|douyin_only) art_pri_cnt=$(printf '%s\n' "$cache_rows" | grep -c '^douyin-aac:' || true);;
+                    *) art_pri_cnt=$(printf '%s\n' "$cache_rows" | grep -c '^bilibili:' || true);;
+                esac
+            fi
+            if [ "$art_pri_cnt" -ge 3 ]; then
+                art_cache_tried=1
+                music_log "缓存命中 类型=音乐 阶段=候选 歌手=$artist 候选=$(printf '%s\n' "$cache_rows" | wc -l)"
+                if ! public_prepare_play_context; then
+                    failure=$?; [ "$failure" = 5 ] && return 9; return "$failure"
+                fi
+                if begin_public_playlist "$cache_rows"; then return 0; else failure=$?; fi
+                case "$failure" in
+                    2|4) return 4;;
+                    3)
+                        if [ "${LX06_MCP_SESSION:-0}" = 1 ] && public_defer_pcm_pick "$cache_rows"; then return 0; fi
+                        return 3;;
+                    5) return 9;;
+                esac
+                music_log "缓存回退 类型=音乐 目标=在线搜索 原因=预检未通过 歌手=$artist"
+            else
+                music_log "缓存未命中 类型=音乐 歌手=$artist 主源候选=$art_pri_cnt"
             fi;;
     esac
     # Step 2: Parallel multi-variant search + pipelined preflight for song/search.
@@ -3072,9 +5096,17 @@ play_from_sources() {
         return 1
     fi
     # Step 3: Live catalog lookup for artist / album / chart / theme / random fallback.
+    failure=0
     flock -u 9
     rows=$(public_search_pick) || failure=$?
     public_lock_refill && public_request_current "$public_request" || return 9
+    if [ "$failure" = 5 ]; then return 9; fi
+    if [ -z "$rows" ] && [ "$scope" = artist ] && [ -n "${artist:-}" ]; then
+        if rows=$(bili_cache_artist_rows "$artist") && [ -n "$rows" ]; then
+            failure=0
+            music_log "缓存回退 类型=音乐 目标=共享缓存 原因=在线未命中 歌手=$artist 候选=$(printf '%s\n' "$rows" | wc -l)"
+        fi
+    fi
     case "$failure" in 0) ;; 5) return 9;; *) music_trace catalog-failed; return 5;; esac
     [ -n "$rows" ] || { music_trace catalog-empty; music_log "点歌失败 入口=$music_entry 歌手=${artist:--} 歌名=${cache_title:-随机播放歌曲} 专辑=${music_album:--} 错误码=1"; return 1; }
     music_trace catalog-ready
@@ -3082,6 +5114,34 @@ play_from_sources() {
         failure=$?; [ "$failure" = 5 ] && return 9; return "$failure"
     fi
     if public_begin_pick "$rows"; then return 0; else failure=$?; fi
+    if [ "$failure" = 1 ]; then
+        local fb_mode fb_rows= fb_rc=0
+        fb_mode=$(music_source_priority_mode 2>/dev/null || printf bili_first)
+        if [ "$fb_mode" = douyin_first ] && [ "${rows#douyin-aac:}" != "$rows" ] && bili_account_ready && ! bili_in_cooldown; then
+            flock -u 9
+            case "$scope" in
+                random|chart|theme) fb_rows=$(public_network bili_mixed_catalog) || fb_rc=$?;;
+                *) fb_rows=$(public_network bili_catalog) || fb_rc=$?;;
+            esac
+            public_lock_refill && public_request_current "$public_request" || return 9
+            [ "$fb_rc" != 5 ] || return 9
+        elif [ "$fb_mode" = bili_first ] && [ "${rows#bilibili:}" != "$rows" ] && douyin_account_ready && ! douyin_in_cooldown; then
+            flock -u 9
+            fb_rows=$(public_network douyin_catalog) || fb_rc=$?
+            public_lock_refill && public_request_current "$public_request" || return 9
+            [ "$fb_rc" != 5 ] || return 9
+        fi
+        if [ -n "$fb_rows" ]; then
+            music_log "主源起播未通过 回退备源 类别=$scope 候选=$(printf '%s\n' "$fb_rows" | wc -l)"
+            if public_begin_pick "$fb_rows"; then return 0; else failure=$?; fi
+        fi
+        if [ "$failure" = 1 ] && [ "$scope" = artist ] && [ -n "${artist:-}" ] && [ "${art_cache_tried:-0}" != 1 ]; then
+            if fb_rows=$(bili_cache_artist_rows "$artist") && [ -n "$fb_rows" ]; then
+                music_log "缓存回退 类型=音乐 目标=共享缓存 原因=在线候选预检未通过 歌手=$artist 候选=$(printf '%s\n' "$fb_rows" | wc -l)"
+                if begin_public_playlist "$fb_rows"; then return 0; else failure=$?; fi
+            fi
+        fi
+    fi
     if [ "$failure" = 3 ] && [ "${LX06_MCP_SESSION:-0}" = 1 ] &&
         public_defer_pcm_pick "$rows"; then return 0; fi
     case "$failure" in 2|4) return 4;; 3) return 3;; 5) return 9;; esac
@@ -3101,7 +5161,7 @@ public_track_ended() {
 # Require an unchanged terminal position; ordinary buffering and pauses
 # before the end must not advance the queue.
 public_pinned_eof() {
-    [ "$1" = 哔哩哔哩 ] && [ "$2" -gt 0 ] && [ "$3" -ge "$2" ] &&
+    { [ "$1" = 哔哩哔哩 ] || [ "$1" = 抖音 ]; } && [ "$2" -gt 0 ] && [ "$3" -ge "$2" ] &&
         [ "$3" = "$4" ] && [ "$5" -ge 2000 ]
 }
 
@@ -3141,7 +5201,12 @@ public_set_mode() {
         mv -f "$state_dir/mode.new" "$state_dir/mode" || error '未能保存播放方式。'
     music_trace mode-applied
     public_clear_prepared
-    printf '{"code":0,"mode":"%s","message":"%s"}\n' "$queue_mode" "$message"
+    local _ed=1
+    case "$target" in
+        single) _ed=$(music_end_dialog_flag end_dialog_single);;
+        cancel) _ed=$(music_end_dialog_flag end_dialog_cancel_single);;
+    esac
+    printf '{"code":0,"end_dialog":%s,"mode":"%s","message":"%s"}\n' "$_ed" "$queue_mode" "$message"
 }
 
 public_can_set_mode() {
@@ -3266,6 +5331,8 @@ public_start_next() {
         remaining=$size
         [ "$verb" != replay ] || remaining=1
     fi
+    # Lowest-click cap: try at most 3 tracks per transition (0 replacement searches!).
+    [ "$remaining" -le 3 ] || remaining=3
     while [ "$attempts" -lt "$remaining" ]; do
         next_slot=$candidate_slot
         next_row=$(sed -n "${next_index}p" "$state_dir/public-queue") || return 1
@@ -3274,9 +5341,6 @@ public_start_next() {
             return 0
         else
             result=$?
-        fi
-        if [ "$result" = 1 ] && [ -n "$next_row" ] && [ -z "$reuse" ]; then
-            if public_start_same_queue_song "$next_row" "$candidate_slot"; then return 0; else result=$?; fi
         fi
         if [ "$candidate_slot" != "$current_slot" ] && [ "$result" != 2 ] && [ "$result" != 5 ]; then
             public_clear_slot "$candidate_slot"
@@ -3355,24 +5419,38 @@ public_refill() {
     local failures=0 unknown_since= advancing=1 transition key current_player_key position stamp busy ended=0
     local terminal_since= terminal_pos= last_busy=0 stream_failed
     local public_guard_key public_guard_position public_guard_stamp public_automatic public_proven_eof
-    local refill_receipt="${4:-}" refill_mode public_receipt skip_id refill_skip light_position same_track
-    local build_after build_until build_started=0 next_mode skip_action skip_entry command old_index previous_from_history=0
+    local refill_receipt="${4:-}" playlist_gen="${4:-}" refill_mode public_receipt skip_id refill_skip light_position same_track
+    local next_build_allowed build_until=0 build_round=0 build_pid= next_mode skip_action skip_entry command old_index previous_from_history=0
+    local visited_cnt=1 unseen_cnt=0 rem_ms=0 need_lazy_build=0
     local announced_skip= next_tit= next_art=
     local memory_retry_at=0 memory_retry_skip= memory_retry_until=0
     local lamp_state= lamp_update_at=0 next_lamp
+    local stock_guard_until=$((last_clock + 12000)) stock_guard_next=0 _sg_info
     total=$(wc -l <"$state_dir/public-queue") || return 1
     [ "$total" -gt 0 ] && [ "$total" -le 100 ] || return 1
     current=$(sed -n '1p' "$state_dir/public-queue") || return 1
     read -r slot <"$state_dir/public-slot" || return 1
     public_refill_still_owns || { music_trace worker-rejected; return 1; }
+    renice 10 "$$" >/dev/null 2>&1 || :
     music_trace worker-admitted
-    build_after=$((last_clock + 2500))
-    build_until=$((last_clock + 40000))
+    # Never fire background refill right after playback starts (45s guard for normal tracks; 15s for <=65s tracks).
+    local init_guard=45000
+    if [ "${last_duration:-0}" -gt 0 ] && [ "$last_duration" -le 65000 ]; then init_guard=15000; fi
+    next_build_allowed=$((last_clock + init_guard))
     music_ring_start
     while [ -f "$state_dir/public-slot" ]; do
-        sleep 0.5
+        sleep 0.2
         flock -n 9 || continue
         public_refill_still_owns || return 0
+        if [ -d "$state_dir/public-$slot.pcm" ] && now=$(uptime_millis) &&
+           [ "$now" -lt "$stock_guard_until" ] && [ "$now" -ge "$stock_guard_next" ]; then
+            stock_guard_next=$((now + 1000))
+            if _sg_info=$(status) && player_fields "$_sg_info"; then
+                case "$play_status:$play_type" in
+                    1:3|1:5|2:3|2:5) stop_player >/dev/null 2>&1 || : ;;
+                esac
+            fi
+        fi
         if public_request_current; then
             flock -u 9
             continue
@@ -3441,23 +5519,42 @@ EOF
         if [ ! -d "$state_dir/public-$slot.pcm" ] || [ "$lamp_state" != "$next_lamp" ] ||
            [ "$now" -ge "$lamp_update_at" ]; then
             music_stock_light "$light_position" || :
-            lamp_state=$next_lamp lamp_update_at=$((now + 900))
+            lamp_state=$next_lamp lamp_update_at=$((now + 1400))
         fi
         skip_id= skip_action=
         if [ -e "$state_dir/skip" ] && ! public_read_skip; then rm -f "$state_dir/skip"; fi
-        # Give the first audio stream and any reply time to finish opening
-        # before starting background search. An explicit skip is urgent.
-        if [ "$build_started" = 0 ] && [ "$#" -eq 8 ] && [ -n "$5" ] && [ "$total" = 1 ] &&
-           { [ -n "$skip_id" ] || { [ "$now" -ge "$build_after" ] && ! public_dialog_busy 1; }; }; then
-            public_build_queue "$refill_receipt" "$current" "$5" "$6" "$7" "$8" 9>&- &
-            build_pid=$! build_started=1
-        fi
-        # Only the first track's bounded catalog builder can expand this
-        # receipt's queue; replacing the queue also replaces the receipt.
-        if [ "$total" = 1 ] && [ -n "${build_pid:-}" ] && ! kill -0 "$build_pid" 2>/dev/null; then
+        if [ -n "${build_pid:-}" ] && ! kill -0 "$build_pid" 2>/dev/null; then
             total=$(wc -l <"$state_dir/public-queue") || return 1
             [ "$total" -gt 0 ] && [ "$total" -le 100 ] || return 1
             build_pid=
+        fi
+        visited_cnt=$(wc -l <"$state_dir/visited" 2>/dev/null || printf 1)
+        case "$visited_cnt" in ''|*[!0-9]*) visited_cnt=1;; esac
+        unseen_cnt=$((total - visited_cnt))
+        [ "$unseen_cnt" -ge 0 ] || unseen_cnt=0
+        # Edge-of-queue incremental refill: ONLY trigger when truly on the last track (unseen_cnt==0)!
+        # - Trigger A: explicit "下一首" while unseen_cnt==0.
+        # - Trigger B: unseen_cnt==0 AND within last 30s (or halfway for <=60s tracks), respecting 45s start guard & 90s cooldown.
+        if [ -z "${build_pid:-}" ] && [ "$#" -eq 8 ] && [ -n "$5" ] && [ "$total" -lt 80 ] && [ "$build_round" -lt 12 ]; then
+            need_lazy_build=0
+            if [ -n "$skip_id" ] && [ "$skip_action" != replay ] && [ "$skip_action" != previous ] && [ "$unseen_cnt" -le 0 ]; then
+                need_lazy_build=1
+            elif [ "$unseen_cnt" -le 0 ] && [ "$now" -ge "$next_build_allowed" ] && ! public_dialog_busy 1; then
+                public_read_mode
+                if [ "$queue_mode" != single ] && [ "${play_duration:-0}" -gt 0 ]; then
+                    rem_ms=$((play_duration - position))
+                    if [ "$rem_ms" -le 30000 ] || { [ "$play_duration" -le 60000 ] && [ "$position" -ge $((play_duration / 2)) ]; }; then
+                        need_lazy_build=1
+                    fi
+                fi
+            fi
+            if [ "$need_lazy_build" = 1 ]; then
+                build_round=$((build_round + 1))
+                build_until=$((now + 18000))
+                next_build_allowed=$((now + 90000))
+                public_build_queue "$playlist_gen" "$current" "$5" "$6" "$7" "$8" "$total" "$build_round" 9>&- &
+                build_pid=$!
+            fi
         fi
         flock -u 9
         busy=0
@@ -3570,7 +5667,12 @@ EOF
         refill_mode="$queue_mode:$queue_resume"
         total=$(wc -l <"$state_dir/public-queue") || return 1
         [ "$total" -gt 0 ] && [ "$total" -le 100 ] || return 1
-        if [ "$total" = 1 ] && [ "$command" != replay ] && { [ "$manual" = 1 ] || [ "$queue_mode" != single ]; } &&
+        visited_cnt=$(wc -l <"$state_dir/visited" 2>/dev/null || printf 1)
+        case "$visited_cnt" in ''|*[!0-9]*) visited_cnt=1;; esac
+        unseen_cnt=$((total - visited_cnt))
+        [ "$unseen_cnt" -ge 0 ] || unseen_cnt=0
+        if [ "$unseen_cnt" -le 0 ] && [ "$command" != replay ] && [ "$command" != previous ] &&
+           { [ "$manual" = 1 ] || [ "$queue_mode" != single ]; } &&
            [ "$now" -lt "$build_until" ] && [ -n "${build_pid:-}" ] && kill -0 "$build_pid" 2>/dev/null; then
             flock -u 9
             continue
@@ -3638,7 +5740,8 @@ EOF
         fi
         public_store_queue_source "$next_index" "${next_original_row:-$next_row}" "$next_row" || return 1
         public_commit_slot "$next_slot" "$next_index" || return 1
-        bili_cache_save "$next_row" || :
+        music_remember_played "$next_row" || :
+        scope="${5:-}" selection="${6:-}" bili_cache_save "$next_row" || :
         IFS="$tab" read -r _ _ _ next_tit next_art _ <<EOF
 $next_row
 EOF
@@ -3663,15 +5766,18 @@ public_recover_playlist() {
     case "$slot" in a|b) ;; *) return 1;; esac
     # Preserve the empty seventh TSV field required by the catalog merger.
     IFS= read -r first <"$state_dir/pending-queue" || return 1
+    local recovered from_cache=0
+    recovered=$(cat "$state_dir/pending-queue") || return 1
     public_complete_pending "$slot" "$first" "$submission" || return 1
     if [ -f "$state_dir/pending-scope" ]; then
-        { IFS= read -r saved_scope; IFS= read -r saved_selection; IFS= read -r saved_artist; IFS= read -r saved_request; } \
+        { IFS= read -r saved_scope; IFS= read -r saved_selection; IFS= read -r saved_artist; IFS= read -r saved_request; IFS= read -r from_cache; } \
             <"$state_dir/pending-scope" || :
     fi
     first_clean=$(bili_sanitize_queue_row "$first")
     bili_cache_save "$first_clean" || :
     public_commit_slot "$slot" 1 || return 1
-    public_begin_queue "$first_clean" || return 1
+    music_remember_played "$first_clean" || :
+    scope="$saved_scope" public_begin_queue "$recovered" || return 1
     music_trace queue-published
     music_stock_light "$play_position" || :
     flock -u 9
@@ -3700,6 +5806,7 @@ if [ "${1:-}" = --official-music ]; then
     rm -f "$permit"
     printf '%s\n' 'music-worker: official handoff accepted' >&2
     music_entry=official
+    { IFS= read -r official_play_wake </tmp/lx06-native-wake; } 2>/dev/null || official_play_wake=
     official_token=$3
     case "$2" in
         next|previous|replay|resume|stop) set -- --music-mcp "$2" '';;
@@ -3746,6 +5853,13 @@ case "${1:-}" in
                 done
                 printf '%s\n' '{"message":"哔哩哔哩扫码组件未安装。"}'
                 exit 1;;
+            bilibili-logout)
+                bili_logout_action;;
+            douyin-check) douyin_check_action;;
+            douyin-save-cookie)
+                douyin_save_cookie_action;;
+            douyin-logout)
+                douyin_logout_action;;
             *) exit 2;;
         esac
         exit $?;;
@@ -3769,6 +5883,7 @@ if [ ! -d "$state_dir" ] || [ -L "$state_dir" ] || [ ! -O "$state_dir" ]; then
     printf '%s\n' 'music-worker: invalid state directory' >&2
     exit 2
 fi
+chmod 700 "$state_dir" 2>/dev/null || :
 exec 9>"$state_dir/control.lock"
 if [ "$1" = --music-public-refill ]; then
     music_bg_log=1
@@ -3841,11 +5956,12 @@ case "$2" in
                 2) error '切歌尚未确认，音箱仍在处理。';;
             esac
             case "$2" in
-                next) message='已播放下一首。';;
-                previous) message='已播放上一首。';;
-                replay) message='已重新播放当前曲目。';;
+                next) message='已播放下一首。'; _ed=$(music_end_dialog_flag end_dialog_next);;
+                previous) message='已播放上一首。'; _ed=$(music_end_dialog_flag end_dialog_previous);;
+                replay) message='已重新播放当前曲目。'; _ed=1;;
             esac
-            printf '{"code":0,"message":"%s"}\n' "$message"
+            music_log "[成功] $message"
+            printf '{"code":0,"end_dialog":%s,"message":"%s"}\n' "$_ed" "$message"
         else
             error '没有正在播放的哔哩哔哩歌单。'
         fi;;
@@ -3864,7 +5980,9 @@ case "$2" in
             stopped_status || error '无法确认音乐是否停止。'
         fi
         public_teardown_music
-        printf '%s\n' '{"code":0,"message":"音乐已停止。"}';;
+        music_log '[信息] 音乐已停止播放'
+        _ed=$(music_end_dialog_flag end_dialog_stop)
+        printf '{"code":0,"end_dialog":%s,"message":"音乐已停止。"}\n' "$_ed";;
     mode|play)
         music_trace "$music_entry-play"
         [ -n "$3" ] && [ "${#3}" -le 256 ] || exit 2
@@ -3878,6 +5996,22 @@ case "$2" in
             error '不支持的播放方式。'
         fi
         [ -n "$text" ] && music_scope "$text" || error '请说出要播放的歌曲或歌手。'
+        case "$scope:${music_de_confident:-}" in
+            search:*|song:ambiguous) music_split_artist_title "$selection" || :;;
+        esac
+        if [ "$scope" = song ]; then
+            case "$music_title" in
+                ?*的完整版)
+                    music_title=${music_title%的完整版}
+                    selection="${artist}的${music_title}";;
+            esac
+        fi
+        if auth_msg=$(music_auth_check_prompt) && [ -n "$auth_msg" ]; then
+            if [ "$music_entry" = official ]; then
+                official_speak_prompt "$auth_msg"
+            fi
+            error "$auth_msg"
+        fi
         if [ "${LX06_MCP_SESSION:-0}" = 1 ]; then
             /bin/wakeup.sh --lx06-music-arm >/dev/null 2>&1 || :
         fi
@@ -3886,11 +6020,17 @@ case "$2" in
         if play_from_sources; then exit 0
         else
             failure=$?
+            if auth_msg=$(music_auth_check_prompt) && [ -n "$auth_msg" ]; then
+                if [ "$music_entry" = official ]; then
+                    official_speak_prompt "$auth_msg"
+                fi
+                error "$auth_msg"
+            fi
             case "$scope:$failure" in song:1|search:1|song:8|search:8) public_missing_title;; esac
             case "$failure" in
                 4) error '播放器暂未确认起播，请稍后查看播放状态。';;
                 3) error '音箱当前可用内存不足，请稍后重试。';;
-                7) error '请先在音乐配置中登录哔哩哔哩。';;
+                7) error '请到管理页面登录对应账号，才可以点播。';;
                 8) error '找到了相关曲目，但暂时无法取得可播放的整曲。';;
                 9) error '本次点歌已取消或有更新的播放请求。';;
                 5) error '部分音源暂时未响应，请稍后再试。';;
@@ -3903,1234 +6043,2904 @@ case "$2" in
 esac
 
 # LX06-MUSIC-PAYLOAD-BEGIN
-# data H4sIAAAAAAACA+Taf1Dc5Z3A8WeXhSxkSVBRV13rkqBulKQbg0oqd67J+pXe0YZ69IbpUFkMkOW6
-# data gRU2djWpbghW7oaeWOgNJnSkV3JFxUqunEMsbenJ3HEnndu03BUtlh0lSuomfolL8lUx3PMs76Tr
-# data Xufm/rn755Z5fD2f53m+z/f5fp8fO87mwcZA44Mybd5dG6oNNO8R/wsft/zcefvtSeXn095evO3O
-# data Oy6VrZZv3eou3iqcbvF/8NnXGqptcTrF/9PP4/eWayaT6VKcIVxCRZvvFKJY6n/VLIRFZBYLp8iR
-# data ddcLh6oP2q81iYvJKtupZCFlidVrLyaPaTVdrM+Qqdf0+3SNWE2qzkRK/YzKe6iUmYxMyfrRs7Ls
-# data rDmZyv9NiK6bLcn7qno5YpG3YpLJnEy6jHXGdXEMIdPvU6FYTZaUVCjvdzH1yLgnpe5LJ0N1f+hd
-# data qv7zZLpf1qeOryxXJNPF51Pm8x7u++KXxW1B7+J7lRtefewm21W5a//ld+u++smez8pt+dlA3eZA
-# data Y9O+8Obalr3+hi2tzVu2iZR3ZPofzK93w8V5zUk6lbyriu2iKaXd5TLVmj4dl6TF61Ji1e2fpV3f
-# data lVKvNtTzafVfSetvfVq9KS2+Ma39V9Lqv5RW35NW/820eDYt3px2/fVpcWlae2ta/B9p8Ya0+O60
-# data /n6RVv9RWjyU9v5+lFb/t2mxLy0+nRbfkRJfpo66tPqfp8VVaePdk1b/rbT+jqTVX58WJ9Jib1p8
-# data c1r847TnvzKt3p0Wl6fFoqEhsK/VL1pDLbuDj4iG5mB9kwqadu8NiuC+0G71n1ZRUxMIy0M/JGof
-# data bG4JyQZ1jclmoeZAQBl8sOVrytbgxWLRsKdeXiiDgOxxb/3e1vpQskWoRfZW39LS1FwTaJbfoI3N
-# data yWp1P9lt875QMlJj2R1obq1f7W6f7E8WJ0dXU7M79EiwvuZBdf3qWGtb69X1NTUNq6NsaKmvrZNh
-# data Y2vz7u3bax5uaN1d29SQfEh/i3ioVT3DxW7kWJu/Xt+S7EyWhWtrGhqbagONj9bLcLU7eee9zQ/X
-# data X+q/Nvkkq3eUZ87uGvV9GKrZWytfSoN8tOYW0doUbGlsCjWIltpG+RCqlTqL7hD3lX9+x86a27bc
-# data eSl3222XssWi5vOVX6ipq2+p39PYGqpvqfzCzkBzU31l7YMBdfs9e5ubuFnNatM/2JCP+dKfSZ5d
-# data 5rQ/y38pMSe/B/67v4v1ItnjHtPq2a0+Vzc2Jk/rhyhre/pvstSJuZ84P1lvFt9kvaoz/mrpGI7j
-# data BE7iFEZxGmdwFmM4jwsYRx0TaOAyig9WtaAVbZiH+WhHBzqxEF1YhG4sxhIsRQ96sQzLsQIrsQqr
-# data 0Yd16McABjGEYTyAEWzHDuzELuzBXuzDfhzAQRzCYRzBURzDcZzASZzCKE7jDM5iDOdxAeOoYwIN
-# data XEaRYP7RijbMw3y0owOdWIguLEI3FmMJlqIHvViG5ViBlViF1ejDOvRjAIMYwjAewAi2Ywd2Yhf2
-# data YC/2YT8O4CAO4TCO4CiO4ThO4CRO4TTO4CzGcB4XMI46JtDAZRRLzDta0YZ5mI92dKATC9GFRejG
-# data YizBUvSgF8uwHCuwEquwGn1Yh34MYBBDGMYDGMF27MBO7MIe7MU+7McBHMQhHMYRHMUxHMcJnMQp
-# data jOI0zuAsxnAeFzCOOibQwGUU55h/tKIN8zAf7ehAJxaiC4vQjcVYgqXoQS+WYTlWYCVWYTX6sA79
-# data GMAghjCMBzCC7diBndiFPdiLfdiPAziIQziMIziKYziOEziJUxjFaZzBWYzhPC5gHHVMoIHLKM4z
-# data /2hFG+ZhPtrRgU4sRBcWoRuLsQRL0YNeLMNyrMBKrMJq9GEd+jGAQQxhGA9gBNuxAzuxC3uwF/uw
-# data HwdwEIdwGEdwFMdwHCdwEqcwitM4g7MYw3lcwDjqmEADl1EYzD9a0YZ5mI92dKATC9GFRejGYizB
-# data UvSgF8uwHCuwEquwGn1Yh34MYBBDGMYDGMF27MBO7MIe7MU+7McBHMQhHMYRHMUxHMcJnMQpjOI0
-# data zuAsxnAeFzCOOibQwGUUHzL/aEUb5mE+2tGBTixEFxahG4uxBEvRg14sw3KswEqswmr0YR36MYBB
-# data DGEYD2AE27EDO7ELe7AX+7AfB3AQh3AYR3AUx3AcJ3ASpzCK0ziDsxjDeVzAOOqYQAOXUXzE/KMV
-# data bZiH+WhHBzqxEF1YhG4sxhIsRQ96sQzLsQIrsQqr0Yd16McABjGEYTyAEWzHDuzELuzBXuzDfhzA
-# data QRzCYRzBURzDcZzASZzCKE7jDM5iDOdxAeOoYwINXEbxMfOPVrRhHuajHR3oxEJ0YRG6sRhLsBQ9
-# data 6MUyLMcKrMQqrEYf1qEfAxjEEIbxAEawHTuwE7uwB3uxD/txAAdxCIdxBEdxDMdxAidxCqM4jTM4
-# data izGcxwWMo44JNHAZxTLzj1a0YR7mox0d6MRCdGERurEYS7AUPejFMizHCqzEKqxGH9ahHwMYxBCG
-# data 8QBGsB07sBO7sAd7sQ/7cQAHcQiHcQRHcQzHcQIncQqjOI0zOIsxnMcFjKOOCTRwGcUnzD9a0YZ5
-# data mI92dKATC9GFRejGYizBUvSgF8uwHCuwEquwGn1Yh34MYBBDGMYDGMF27MBO7MIe7MU+7McBHMQh
-# data HMYRHMUxHMcJnMQpjOI0zuAsxnAeFzCOOibQwGUUF5h/tKIN8zAf7ehAJxaiC4vQjcVYgqXoQS+W
-# data YTlWYCVWYTX6sA79GMAghjCMBzCC7diBndiFPdiLfdiPAziIQziMIziKYziOEziJUxjFaZzBWYzh
-# data PC5gHHVMoIHLKFaYf7SiDSdExuo4cBpncBZjOI8LGEcdE2jgMgrTqha0og3zMB/t6EAnFqILi9CN
-# data xViCw/L+V2bJ+VFa5fwoHXJ+lAVyfpQ3yXlRFsnxSK/KUL/pSC3qN3lpphyPUvbjUK5Rv0VKs9W/
-# data EZDmyPEo18rxKG3qd0lprvq3DtJ1cjzK9er3Y2me3BfKy9Tvn9LL5b5QXqF+v5Tmy32hvFLuC+VV
-# data cl8o5QNVK+3qd17pNXJfKK+V+0J5ndwXSvl8QeX1cl8oPyP3hfIGuS+UTrkvlBvkvlBulPtCWSj3
-# data hfJGuS+UN6vfz6UuuS+Um+S+UN4i94XyVrkvlJvlvlBukftC+Vk5v57Np7yZ4j1r5CcLltjmk5bY
-# data syfXxZ6KWfWfnux/0yzEPz311uZ/7Xyr/5OxkxfzvTIfvu+Tdy/GnSl17Wl14ZS6YEren5L3peSr
-# data UvIVKfmylLwnJV+Sknen5F0peWfamPLTYmtavLz8+2sTKfl4Sn5++dPXzKTURVPykyn58bRrRlLq
-# data hlLyAyn5vpR8T0q+M62vSEpdOK0ukFJXl5KvTmtXkVJXlpL3pORLZH7zKX1XhmvOKCt9cWnjV7O0
-# data bw3v967XMruFHjiY6boianEJ3dtmdllPzBkuR9j/iHfl/O/OyK2nd7SZnbnymtzhnyzoT33BP2fY
-# data HC5N1b9xxqKpFo+3zRnL162WReU1Hv0nh359ypxV2pi7tL4+I3z03KDZVHCZT9wq9AfaLnt+17mV
-# data hxwvrOk267/8WF1f2ebWVs5Xvr9GG17yNIuz5W2BYxvDqvV9bWuOODVzwfcXXWaz/uNk6z9qE4W5
-# data S4/tf9TRr9Vo39O2arlLZQ2qh+iZbeGcgteOqXzx+5/TLJpbsx1rN0SkwXF8MWu90G9oEwXZi6bs
-# data NUsvf92i13+sxnplmyh664QcY0a5dq3/T+41vfmqIbrmjKK7xE2Zhx976e+1+40MGTvv2u/N6u7V
-# data ropVbJH/a3iwRDPdsXJevL9Dy9CsSy+HTQUlmhrz6YOHDNFv0e9I9v7OwV0J8dDrhnCWyFG1nMkp
-# data EK7fnhCyh9cPylKxcr4p+cZ+eTCizRnjn5MpZ1fi5Zb93q1a2Ctzj6ycXz6zU9YN3XJYy3r2F0Zh
-# data RI7V+qj3F6fWajnfzv3OA5q4MTNWopn17RdUT5EnZwzh2aplLb388NEdmYumTP034kZrT5GWE9uq
-# data yVEXm/XCC8PHVd6sv/ZRpjfrSOW92R9b7nj/RMbmnNmcwzmLpoztWvbHOU41ksNy3BvOZB9R78x2
-# data 2LQtu/vwDvObryyuX//zN3O/q1qIgrV9R88NZRw9Vyf+XLvOr9qsnO88I1fF9l1na0pfPddU/pa2
-# data 37uue+MLa7vVs1sOyrYZN4RvOG490rdDfPDUk2uPiJtt3cc1Vf6mYY/kdB89N5CR250Tyz2y07i5
-# data y3Snmjf1nr94r9A3P5lz5Dq5QvTo2t575FP4PxKuMyfWPWNdHJNv9K9PC9fbJ955V63VyDWr67L9
-# data 9Opa/c7BOSNI2aOnVYlNlvgoCSZL1smSSkr8p03J604cmjO8lD2Q7Muje9rU+t6lm9aqsT6g2X1z
-# data hlFiKsg8PGc4npGrpv9Dr2nD+FmzuUx7wxDulfM/PL3zMxHtR0vi7oj+euSN1fk/nZz/yK8Na7/Y
-# data 4tHfbP+1YenK3DBnzNrLkvfLO5N3PHsxM9t009GlZ3f7N4gCu5yT2dMf+c17dukrt42fuvZwm09+
-# data Peru9pLGezTZyi/fo3nO6CuZNEJiv3fO6LWGvRVyfD3SLmmXNCrtlNp9cgft3jiY1T1phN0XXrjC
-# data Z9GPrahRPRmZMWxu060evU3m5Bfvrd+Izhj57uuOzRgWGT0cVfeaMRzOb2vq/nufmDHssv3j5995
-# data MavvKi1TWxMz6z/6cMYIuC1LL4euC287/g87nNouXZhWV6Y8TUoyD/+qyu5fOT8T3+mo2lF1zz+f
-# data VDNnXL36tv8uvjpzicicsUBZX1yVvCHnaZaSnnhGstVrsmyKsr+Kq2fojqhZEhvUHFm2XOtbd8Lw
-# data Z8i1c3ei+0XvWU/B+Nn1piueN+udHwrX3Ym/fFGOba3ppmrN/q58K3Wj/gLNpP/jJ6qnfYdMzkdO
-# data jvpNBZfOw10W3fqKPOsy1nT/caNcg1HV83tRseVUdJvMvROdMzxXq7HUxSNyfL+NrulVo/z39ozk
-# data +fbT9jmjMFlfHM/4jP1npo3WbjnaPblL32y88OIPlua+JjZm9WR379DUKeKSs35/8sn7D+UUqGg8
-# data bj0mNmYEc5PRK0Q/kKtE7Y63o1l9zy3eKc9e4bTELjdMd6l7fv5g9q3GiTWbhH71oT81CpymrWbD
-# data ZHv/3eRbKlRv6Sbt+5rD1/uOKnnFf3Rp7e6857rUWfO0XFVrk6vF53ghq2tNt0n/eOXCC9bu9bGj
-# data S3O1r8lTzq3l+OSaqM3xPfb8xueE3phcR8VtmiY2WBdN1q1hsWnhhOyzfos/67um2Mr5W+IubUSe
-# data U9/LtCyaLOd+s/SOfJ97tiVn6L6X1FleFu933X3unpfUCbojmb/rpTlD/7Jb+4Z3kzpV5Tt5PLH1
-# data pU2aavEX8TVdKt700nZ5L4/+SrvYOGdMPuHWMhZX7sp82vCa9InlzGeGP4qctS5dHpbznXN/ttoB
-# data Wd+2dmf3iE3qO0+u9jzVm/892S5Rly3Xe4Vb2yTXQvWF4UWRbf+Z3PfZjmPHF8X6xxMf/PDHi8+u
-# data z5qx9qrxfPE9tZJO/XB7+JpkvUf//qGsI5lPv31s9phL9vDE8ujxzGfcmti0SbP9zLYhe4NZ/5Xh
-# data P7bmiJqfY4fUvdV+uOU9NdfDh0wbs7vlmZzjOXvPFdZFq/WwPAF727eHn3v3Pzn7D7CojrZ/HJ+z
-# data u3QEe7BEV7AgWLAltigscBTLLrBLb8suC4s9ViyJC4iCFcVCszdEpIiNohg1edLMs2vKo0mMJrJN
-# data LGBjIyq/z5xF4/u87/e6/tdfOJwz58yZuecun/u+Z2bXO5Zn3a263p3rc2O5Z+MdS2PHPccmygdh
-# data 2eRUIag60uSMUq8y8KI7z13I1firyZaldVxw90z3A33pvcYmR9yxKatX07c2NlF+vzn5Wk01LIMr
-# data tZ4Uwh9lB6wJGIB7p7leHp4cwNIaZVzJcJLqTiZLtYkZ6CZfrKfxQF88f1GHK8YZI462gLPNvg7w
-# data 23V2Q213rn22ufyOZXz33yz2hNJRep+2lIF7nrjnzN07wN1LK7cvklbR3iY22RUOdaM8/dlCxz+3
-# data /Dfg0ijWMc8NXqGJs+hE3Ot8YOKAYNT3bLKihGvmgSZH4uzplLf2WUj5kyCeezDHj+gmZ053ppW3
-# data t76571SktZC74DzPttixxcmZGQAbcp1i6Uw6N9u72jeQATsDn+tsoTFTn40op7L7JjM6jXiR5i8y
-# data mTFOoIGO2HTf1ZM80Wb+GmTl+dgmj9huVf+ZuTrAKQ8WLj8OHh0HWgPlBnTK803tJXdArMRDO1Of
-# data 8ctnvjgw6vKTTkAopnlSOx3P36c6FfVRu+b1Zmc/+Y+yULS2tfnUgVR+mkeVR6lyANPs2e5Wg/b4
-# data Du69OVx3Lr5u7jS+ku0HLPZBVHBmeXur733KhW8zHYqc3UPYYhG1vGYdy/Zib1vGa+y8p7Z+dUry
-# data 7Mxi6qGciqAbf/HamJZOz/8V2nm0yw60qnBmHQOcd3QqfBPgtJPXxDj/ahF0/tViL3zClpnsiKCl
-# data E3Eu7lQI23LuPGCdxfly54DF4MWq+04FnYpDWablQ+JYdHCAkPpc3GNaLvHvur3FLd/mrMzt4M/2
-# data GQcHrEIN+X2XIocCSs/h59OUoGSMa+FVi3zAjL4OOyjnuqqvWpIGzAMyj9bftggP5LCVQLAPWIcd
-# data DncnskGsL0uaB732raLnAa81AfmIj6TwV806DzaWLWJp7OKwpz9L41SnHXYc1YVUd5lDLQP5JO9f
-# data FnL5UIsn32n/sInO231YP5becd5P/zLN0zmp7D5FPXx/lqJW7inHohe9jz+Zt+Rf3oKbTpAW1Y25
-# data GRRp4jAmxyKStyrAPn8Me91ir2H2tLc+Mh/w9H1anj6TDYUWIEZrDnxFcXN7ukMRuMXdmfzKUkNG
-# data rH2WeGp2kC+nSb3N46tmdlx3N1O9lZ5yKEIU6s5ADwa+onTNOOVQ2KnANp9pHvzaX0957juD5DkU
-# data rQpg8saw9vmUAsQl6F/7u31HzS6vvzVS2483+/WdLpru197aXsMM/Exvu7O2kd7/oY40LP6NR9Yl
-# data EnJNTsjviTTnJ+TmXj5JRF6rxnkWjtoEQkxxyHPjCSnEkR9vvQ59IiAanHML+OQk8varEwlZjaO8
-# data RUAuo53yWEK+xZGEd1/hPB3tHMD5WDQhE//FI51xjsThHkXIDzg8cSyPJGQOjq44JkYQ8ghHsYyQ
-# data jThPxlkdRsiZUELG4vwMZV/Wthh2YHbYP4ElI6c+6woEHD+OerY7lrEqqmurA2zYz8HZyeafoWs2
-# data LZ34QP88ZqwNdBXYnWfT8iHf5vmZZdBg03HRA117a0FdITwg9MbGNne4enEVRZz7JgFr62l/847l
-# data bncrxow12xatE/G01LNJa3qxjsAeYPJSUGO6Y7k2Fgfym+nzVgesDVgVEDlGwF5BPuL63WaTK/Fj
-# data 5ayg+d7LtoX/sawT+t/n2UfeJ/a3dP+xaHwCnkxBrOnKi+q3XaS92aeP74trXYn3hYYYUZ7o69/t
-# data nvsGS5r5DnzkRECC55f9/Z90dv7RUib8xVLskyeye95ZVNZAPBiPG5Z6X/8nxTznNv6nOZGbRV83
-# data 8Dxw/WxSr4LI1Oo6zp89Sd+CqP1luuC5SGa7Z+BYu92TA0awv7J2bBzrb+FV+j1heB5pQpZ6re4B
-# data Y6qYcdT3Y+wm+qS2hefK/M4Mf3h7HDx2DeL622bb5Wd0tuwFtD712eKKlpnWmPBN6w+PRX3DReF+
-# data lFv1F6hntHWn1jDpNdX35LLFjcb/aVFmJr+9lTXBT7Umlr/V6JK2aMPb60NtMw3XLX01YY0E0VZ7
-# data 67Q6u6KhbKSaaV74krY5o4xtdMqlsnM2ORU9aLQrorXG1v0QRKPxN63xjzWcD9mnodH6ac03HfdD
-# data H2eyvlVfdZRmoUQt+JDm6syxrO2+Ts9fpYUiB7LfY5fnsqthJhl0mh3J0ozSg+3O8u4yHzs+P7fq
-# data uCj417oWO9fZv/9qSepSIHqqc2zpwyODHHbQTNCxpZ6HrG8pIrE8j7uRlkG+wcjSBM9G9XrT2v2x
-# data utq+yK4gQT2efdPq/Di3yraAXtk/VlcJWvowDvmjQBV57FMjaKlnHLnSy0f5kMzJwFu622i1U5FD
-# data XjDrUnQYkZyfxXsRAYb80ubUwjg5FFUYaY2TgZ2KSn9vMrrDrzFj+cOKoPP9a6lGdNc6A+Xc+mtb
-# data iOOMJuK4Sb9hxiT24ABqT6sCyO43rZ8/npDGpx67DnGT42q9ZnY4LPCzAPu7F1psXKl2TG39+4Qn
-# data KP76ESjkDWArA2nG8Pi39taHNbZcnrl0ZghijAhw7U3r4sfMXaZ5fZsnWy+yeX5u2SiW+rDnqP1L
-# data jf3O9tbjF+ZwHnZ2Yyp3Dmp0KCbDwnQ0xpr6rE9p0vQfzWRAGlrKfXTZ9U3r1oZErt64RjJypdah
-# data kH3SSXn5SS++XZvdp/w23uGgzg55bo6CZubVJNaRJXeZSYWiQ0183ssb7b1plEPpQ4ZI81rCTJEi
-# data Y7UE8NocWo81OTjYN9nxHfN6YWyfP3LOp3z1aqP1HWlO/akfrffEDU/jHwFLLrCcD25vtantJHzT
-# data KmrwZlc1ogdeCNtp12nkAefSBrFTWNsieLpcx93OO+zbbMeK2RwW5yohy3zENI97cwBZ1gudc2EQ
-# data 67hPZBkiZz5mPgoPbNQNY8PZTns3cojHlnicdM7LMTruC2KdCx8Z7YoGTvK3CFYzH18SvdRJ2DVG
-# data W7bfdMoh8oh4NrwYV+4DGl9eusBFvCPKHQfT8pNLpGGSHSE8YOpEKSHO/+aRYz/wyC/b+ByWuwNz
-# data RwcDuyXAcByf41iOwzGEkBe4H+hGyGac1+FYjiMWR+kWPnmFOjQTw+HCq5/DCs4wZ+5Y3A7YHC4M
-# data wD2+/RnB9GhEJ2+QHb9pXfeo5GseuUbnuH3267sL9+v5Ptvu8oR5Rnibe/3aRzJ2be33c1HnAv3c
-# data 2HS7mXYz0gJWA18zRXytzcwfI/lVbtMWTSMNyzfyyVIcC1D3DJ1Ln+4wMy3AYcbqgD69VwXccmWa
-# data DjNBnf/nO7NQfzoOX7zzNX3nrONMxxm09T5pc2scUNOjyh7aRfGMfdje2tBuO5NxXx3Qe5H9xZ54
-# data rzPeq8R7N3B+kcMn14ykgUH9yNhF03r+JSD8NH5zM++ul0AnSuM1X2Y0QxktES6alp7GNF8mGk+L
-# data zo2/g+E9W6NgmqcymtOd/e39Dzwv9q9+fkTi2UBrkgZydtqTANEdS+zd6S9uKPNFbg25ojcB01+k
-# data LgE3efYNbqzfi7kDkK03SflTLN0urwsc2xDdtxe7qfd20bObfi/meBSKnG7SUYyxdPXJFNnobK3X
-# data JM4iaJM0t/u8NArLCHlwEuNfQfdeJY3SISrLEzG6N61X6vN7L5o23Nw8TcDapJHhoVpvsR2d09JI
-# data mgc73rGU5H4eYAn4O4B3t/vYQWlZVd3dR7FCaNeOh8TzudbG3Y8rbX44vka10mYsGf5IRzwmLUL+
-# data vcHGPYh79vlDtxqbsXYW5uQfRo+0v7w7ax972+iUaXXePN3htAbvD7Rrh7s19B9OUSK7AfVivjUq
-# data 0jRe9tq/vM06emXQHUrb7MXX/mU8lLbJ66mOP7bGaMe+7ceyhJCe0wnpiwPj8BekHWnxsUl4mfWq
-# data vsXBNfoWsEXLppERodosjC9Ka9OyyLl+hH3D42HODcwQMiTh5Wau5uYGMsSumbEjI32bb2nuDQvR
-# data 5iKKrG8xu5Lm3Zo7lvo/mYFvAlxaPG3t7oZbBAkj0+oDx2qZsY7DumjjO8pPdAvTmHG5FkZzIfCB
-# data bkPa/LQKkUlHhjCDQu/Wt5hcZdr6Fr1rrJa2OlQX0Nc3rcDTVidPu+DJQ++2A5lBU6A/GFUmGdhJ
-# data zgi7y/vKacmTfWb8p+VrHS1f1umMmhEndevSNgwr0U1mmUH979L2R6J9g2sg/hpdZ+FvI9ej3nUw
-# data dx2lpZR8x/We6/kv9F7meU3HDBE96bz0E9ZZzhd+IP9QXm8MSDs97AHarh5GaeOBNr3usTEwbdvw
-# data 4drAtC3DRVrawhbPY2gh0/MwWpA8W4UWbuPNomGIACrWpZ3DWVFBhlTiPcZn0/BcnW/aJc8tqPsJ
-# data +43ROv71eP+SZybuJQ38hL1kzErLHE575KPHb3Xn0NrFYT20AWl1w3pyPV5AJDC/Qp62AefUikOo
-# data nz68RvezkQw52pIr+ITda1yXVjnMoPsF5/3D9LrTsNn8Czwy/mwntkTE+3Hi3RJRT62AZXwQB3lb
-# data tF59eF7M7XveLtqjIvtbHixzd69okLYv283CeAu9LFohO/7iMLbZyE/TeD/U+aflet/XdQq625fG
-# data Em7Iqd0askR/3uL7ePfmef9wm592z/s71NJ4f63LTNvu/aWuxTiMpW0I2FvG6YGcjkrSRbZsTqUz
-# data y7tpd/eMyEbrzna3MJ9QarrD9gIyLAH2LfPs7FuCHcgg5m5NYD9tlEXQh6L6H/dpj+tFYxsYD+Kx
-# data TrQTkSG/meHTua0S0TAuTiTD7Rv8uXtuDTZsTeBd3WdVZ0W+T55ovDG6atENLcY2LLZfL9aDFXq9
-# data 0DpDFmfw/KBmycxx6P/77auRgyye+XcAot+q1QG8vE9ntgGT+XmLgCwC7q9N3sKZNEaif+3ymLtl
-# data otXaUpYZFx5II+1DLULe6ZcZTyT3Q7sC59yJ1yNtmSi7wYvl3zQbd4pI8y7NByyd9xJ6t2qPNNnZ
-# data X2hhXH+/zQNm0NhoRNP4mtq+O0VB2to0oRer7WYb8NOFFr7rd7cF7lFcjb7g/ETthRaB6xdapsDG
-# data nd7r2pRdTWOWC1pegS13x7HJF3fsXG1vs0H2uENlRpqaq/gdzzfev1wl6Lhedz+3yqbj+vP7ckRp
-# data 1uu0+z5VdojYbN0R24D7OToZ+1Zetrr/lt7hPjzvnre7W3jDeM13eLO93LV23i63hwTp+9u5e3L9
-# data B98fXzUw6G1p+n1SNYgth17a3S1HW15sj462eiCicuBWdoaw843ogWsx3OsX3dF+tP5j4zGRI+oz
-# data nwxjvdMoH7uzeX3+BW37y0A8rhp9zvHImgDkXjjScChwrMOxHkc2jo04NuM4448cDIfCn+qmReKM
-# data /Ly9Vf1mAJuBc8kbDfhd0uRoTynXBA7R3rHIc/8OcGiZZ+PQcsZhBMsMBBr2oZzaZ/apCbMMrIzE
-# data 9UTUtdMyk5tv2I+bHdiko6hm2SZio9hgPP0BOXGzjum4N4G7dw33tLj3DPaaW80jxMutgQylFNk3
-# data kIHh2gKWn2bDOrM92XveodAmajtl/8V9ieRIk4094742wK7ljKP2Y8HdaIsAMeQzM4890sRzEgVG
-# data sjY3f0WuAp+F/pZrIwIf6gawM7gZMk07nc9O1D1N438k9ObrelqYqULvNq2n9zztmLTH3t11S9Lq
-# data vbvoqtOyvV1044L4H60MoDbZ3cywPlUzWJoJxbcL6GzxQCFLx0Zx4ARwINf7mM4riMr7jQmeCxa8
-# data TrT3lqnvDIy9vTWgva3vgSrkmyx/1EGMq3PaPU937SGR/Y0usNfNolFaR7aLhXESelq0O0VdtB+y
-# data /DGHRVNffFbhlXbPa+2zlRVz4CXXPltWUZq2HedPKx4a31IQnKbxvKXLTdvu+YvuB2MsRmqdDXTk
-# data xpqjvW+0CWIwjkLkDlpj82keyUas2NOPkK+Rj1tlQJqPayhq9Wdt2B/TtgG3tH0pfzq/4w9pLtDw
-# data waHlQL567yUYcbb3Il1U0Jd9rVq+zkR7S6IIe4Ni0GHR5xjFW4QNnvkA0rFx/BP5g6Dcmk8D7+qo
-# data HvU0a1getMaT1Qbyb75prTQRz2VaceAjXZnI+dbsF28+/feL9lEeNO+ZRG1EOPHG6d5e7C2qBxda
-# data bF3tb00Isp1sy82qImrB22KtfUv7mJHeH94cyo6ZLYJ2f4Ynn5s6jyMedhZ7H35Zp5ax9q7XXb+i
-# data xy4Tn6zHIbMI+lMd72fKrgsIbNW5cpbpDbTfqZsLKW/XnYSUt+qEQdYRO5qsUs5u+LJvptHvJe/J
-# data DbszP+0VlSLSrzQumjaIzTT2DArk+PO69dljATfbu7DihpFSfspIoxtrH4EBR0V7Orhm8x7XPjcO
-# data QiZAGpIQx89q4JFXUwn55RKPjMB5FmL+5rPObFrQwUobrocrj6dXLefmOV+31j8mnuO0jHBAZfPF
-# data xUFWCk4/put0CztKZSiN1c7vqH8EJaNuTkdpH0p3deqO0m6UbulUHaVclG7olB2l7MdkPGxB+K0x
-# data oeOOBs+v6OI6Smkdz2uNUWJP9vOAUezr1jWoEaAN76BD/diWJdWyIIcOtIw0XagKCbJ9i6QmUmM7
-# data bkkfvrfgdk8Lf/KTfkbvD7Wj2V0i3o2IPmtH+t4mws1Gh3EPjYEd7fnS9mAJnml0Bm5txVB45tet
-# data YzvoWG7saeFNLvS+TS1/8jrvW7pbxlFcjYGPuTmNirEdlPflyvEVozrK3blyeMWIjrJzR4uzjXPZ
-# data oexE1g1tiB/btWh4cwIYtEg8eBbN5NetFuRvZVprH08e0TbGVvQL8uHaoM/26fp2tPgX93RQRa+O
-# data 8q+PrD30NTpC3m+mEPIExzMcj3A0v1d+gWMzjvU4fsLRiMOEw4DjAI6xOIbhGEjvf4IcDGcejkVn
-# data bVn72Z8F2LRoBTbPNy6jPt5OS+3AB9QWgp4X0KFFF4+d4nExjQ3rwmZVvm6d8pjfv9ibPPlOcznI
-# data jrXyfV3HfoQ8TRl8/yVNrUTQwrdfC83WNCemkwHeyJIdhXkWcuBIE9+ltMWHt5O9cdrBK7+BGeN2
-# data 61ILz/UnRBGMe23LY1c3Lp4gzfs10Wn1Xr7NRZrCtEMtuc6LRtM3yJM8DX9M7H2Gx7QwDGnO1tgA
-# data v7I0pM3hm8Oi6z+u1RXPIIOKZ856cV38/YvvxasCeM/rF18389Jo9HqSrWR3sCtYGv9MB1Lym39p
-# data +55NCsxhyZP/aPxY6xzbnxrG076BN5xp4bt0p6tNznReugqZ2yxcN7P1qEWaf9UwRVKLkFQii9Ck
-# data ZS86iDOdtWfSNrF09etPzfE2QXdmnGOLwFEwXHL/J8GXuivsbVCy8O6yDn01PbTiQlJFv5HuN+9Y
-# data rlU5CO9YLqcfYtuQlTk937zS/vnmNP7dSMtEAut6NKn3BpFNE19gdyvKMrEz1aqfuHXzAxo631fb
-# data 4uxqhie24XAFHgSeQ9lnxouTwm9flAoPtPGFwmaGx2sK5hX2dvS/r0NO+qcnW8MyeW8CaC5U3iKw
-# data IwOYu45DJ2gjLIKRzKgdkNhPgS90OyzMAWY0spPKHwMf63ItvAOhaTsC7+v4PgdEf/7IFElgBb3h
-# data H22b+I6vW79+6MuWNtnavm71fGQD/IV9PfJ26xcgYA+MqLjJ4+KB163nHs7p68c6NgkwssqHjPCw
-# data keYwzlxW8wGXzxQg697itVuXkZbplaf72khLz1FK93qi+8LIBlLfxa0GOgXhWYFXOp5dgn/8vOK0
-# data 8Y5l3eVXAfUWcrfYwrs8wMJvysa5q5FKiEqsmdXQ9UcnKrXsRUONTk3fOv1m6fspnZ+Jr7hjma6x
-# data BOw3fMq6QAcMRo6L7uCiO7+N9+R0S9jUqS9mVqwzymFPLycR8lUZj1Ti8JlMiAvOzjgOnOSR0Anw
-# data s59QW3NhBeyNyvksXaWMfEN9xzB26CkfrhyMsnPDKNaKVg8eWFfnQisXXaR2Z4t4bVtlX3YjtGo5
-# data ojNTeqcWe5dOLW7O1y2CyzST8LRfxtnxeP70ca7fbYV33YWDelkycq1ucb/pT/YpLz9h+IXwVuPZ
-# data kJuiJ65L9onIk32aISysYhmlAvYyE/Yyk988+yX44iBp5jueFY24SVdRA3XUHmoRwXfnspLjsARr
-# data /iHSRlqEPvyPmUK37FCLl7AoDfn95CEWvnO3tAK2ru5km80gx5b2ibUt7VMl93+26aR1QV8+sLve
-# data L8+KtLfqRQ+1HTJ0MBnH96HzSxT13vrGOxby/mjvWgJyjHQ3BP/j3tnv+hpWYWSKotXd0qTV3bL5
-# data H++gcnXAs2F4Nvmi0WfGGLbzAMeSVRRzH5AmX9KpZQhPGIDsZCp/7AERv0Xjf7jFhx9p8fDphVYF
-# data aHWghd+XznTwFzHCGmMh5Y4/uOOvAwYebeOPe2hfZPR7ErXk+pPz3Y618T2QWy+OceK1dUtGK8J7
-# data fbtk70g7tGiAppaboe0yY1UAvdNLU7hofdXxD889X7W24Zmogo6EjuMvTd0iQYuD3XijHWqajcc+
-# data vQq/bzjBI0/O84ilhEe+Hg+s/wh6hqN3NWJm/x5st7R7VXZsZzYbOrP0wQHPHjfRXm4NMqbOv1Op
-# data db59cPBk1rbNYTmDHNQBee5Q9uBYRAfIrF7oEDtmLpp2UOjQwvCHsl/THSZtDotw1/91a+d66J1f
-# data J1aQ9qrKlu1y93XrRw8Gnuarx9D9J3a2P79udX/AV0stA31skOExH41Ni61yt236WdDczL/r7aBl
-# data PsL9mWPTyLCn4KE3ncVJX5JGvJ9oq/H3sXbgDJ7H2LRVAT1HM3eneXfVamN1bvwx60QW3fQ02xbG
-# data ZbeFucyMWhfYrKtMC0rLFj3Q8T/63vhBEM+DuPs+8ei3MiB+FP8ufzR/zOJAF20XC//y125JQKlc
-# data +p7PirQUvHk+zTdtA96sfr59bXbDGFbAzaDxn19Z0i2gdzZ/XFEaaJw8CNqjBa81iYSwOFwSqa3W
-# data +zhbbbWcWufKdkFLPRmFq6Xtnmk+VaPg8163ujX9Y6WkYdFZ0lLPE7AZlaSlD99F3Am+hez4PEBr
-# data kQ9wmp4GzevdFFjjONNR+DSyl5oH3V7k+7r1Wp3t9J/MUQPoc8emx6BjI/Ki0I8IN38bjTM/zal6
-# data 0VloXyC0L5DOyDItPgLHwQ53j7Y5T77U9Lur000apR9s8XHxr7JtcxkF/+rsM8nB+9EtAt/NCK8A
-# data Aem5m5zORdqfvareJPpIp7Vk+0ia20dNezJd8YV82hO3xE2w6TyRt66oN90Lo7XkCntX+z/pzPN/
-# data UuystWzuzGvj80ItzsLtog9u51p2CmfUkOea0B2WXUJ3XBFc7RaGVtE3SEs2g9qEPBcFu/kgMr1P
-# data hPYXpz2xV+SJ/tbxPCi/fc5oLWo/nUUdUiay1X7dQGcxye+M0Kd+0TStJWmAzpI0qhAUaXs/1/nU
-# data v25NqCUNNFPsjpw1B9x/dV/uqWF3NhAhIzwQOL7Bt5khX9cBoz2A0R6H2+w9PJoZG5smqc2FJhub
-# data 4brpeOcvmt3qRrKdYQ3O2jetY17TXYoR939aDvSx66170+r1ep2oj64k8INbjk025E0rQQ0HXPHH
-# data vWl9+QqR5Qh4nGFC1pnzOdR73OrIe8ezbUYf9m+jde5nU+V1M+Mx8BatkQOKBexNNo5NYB1O2pfa
-# data nYgHBYIA5uNZgd1uOuQTT/t8oOogtGhPvQJteVag4w0he91sn/ymdf1rGpsToROHh/Yj//69x317
-# data 5xc6Gqn00AU90SRffpJvG8s6DhLctcvXBdq0OTnNuRWMt+0CHHa+aU1+XR2YEdDy423j9Cf7F8AL
-# data uCSxKvYum8za7Llu5v+At/bGshkBusDJ1reSHXa/aZ352n4/GdmivW3pexnYtqI+0FUrq3YYDo4P
-# data ZAYK9l8IzG4IaGYEZFiVzqbNOXsQe9soqCoJCGT5+5nh8C9Lx2NMBwLzG46LNr+LoIpu8otpa3dZ
-# data uzabABXL35nEfmFkBv1i5BeRYfYNZJDNfv+Ah24btLxCpuhDuWMV49FN3r2IX9Vfzgg/A8pftZBK
-# data XhHxfqbtK39ipDrRLNkInNpSSffAHdVQjh8YdYu9bnFGXgSvYW9TISjfxPojRqd2e90sKLhucct9
-# data 0/rrK2/kCJ/oDN6uujlpp7ycdaVpp70cdI4tfH5MoPJH2lIka915qwdGmbxnaunuzJjAlhsbLcSX
-# data GVfIDgPC6XS30RfxwD0fg3EO4g8zWtrsZeho6dcbI2bwx60KYAbwt1MfUGohnTdaeMJC9o5xGKus
-# data 8md50AZhmrCKzqVve0U8W3Uu8Pj5yCHsSmkuT/Ls8tpbb7wx1Sj6ODbx0GbljWBgeSE7CFrd1Vxn
-# data nJtW4F2J/HS/96mOXvff6Mr1etXYhTs3GDvPsD9lV9R5wKoAil5LzY5NhM9jYwI3cm3x8163PjLx
-# data iwahVcaDn7fdeJjdCf6uG01IVxw8HFdGcXObfgK2E9DxdWu+ya2GEYZSDqUvROQyAfw+Yt/eav5b
-# data WOXHzUE0/n2zZgJL9y14t/uxtty9we181sf/npZ4OzcMZf1gU84NQi5GXGR6i6i0RT/uXjKy7Nu6
-# data 74yLkOv2YEsr37Q6vx6Alt60zoJterJH+rxufWE6IPpAe2BYNkWDW17AY+akO6RNc7J1JkFLCa9T
-# data E08wFPwUWI5Mbm/d207r8Lg4BDmqiWa7jNCLw3GqTwK2J5tZ6YpnX5sETcTeugKifeU+04al6/jU
-# data i1xbzH/+6xKyg8kjRcPYHxElh3CxGzFlQtM8uTyinzaKdWpyELxpDXgzmuWztJ1uVe2tBe3qmtHc
-# data jEd7a1478fxTO5G19uGDOPBX5Fx8TutIEVMoGEPy8kQCrZv6dWuGKZ39lzGSpX5i6QEuJ5tGZXHq
-# data +cDPXrVqHwshjU64pmsmC1hBSx/7Uawva9PSx2FoRXtrz1fTqYSev1jV3tr5FfVooWV0D5njKxtc
-# data h+DK5pUPLOK2lo7kVWvJYzVk54MrOjug09K9PO2t7W/eZvzkXV+UZ2SgHXvqxe+fuKCHwpUDIKtB
-# data JXvdi9iBO1+3sqYB7F53cck3sBpkjyZEsF44HAewncs6eawKIHlpAR7QnVx7XnO3NmEN5aOzydlT
-# data oEUfaJPywiNN5N2qU6aFez/T7UT2QeMqF+2r1vuPO7WIeIxaCiui8ZxH1ShLNx83uz9/bkUGkO3V
-# data qSXYEZmAo29HP1KWDOA1331JZyJrLUQY+GS2slDUV4usQBj0wrzkhyfV/syAQhF/+2Vdj8KgJzX8
-# data 714YxxSKanQ9C8VP6qVfv8hFFH1at9cS60O8y3WCu4UWHq7+0PHz7liEXr4e+OtIBtA9EbQ3XnPp
-# data S0Eu8SzQvWrd+ZjOnPPVNrl0Ha+XzYc/B4NbbXNCWEf3V61vHjEsL/e25aYdP20iMMmmSJTWR82t
-# data +D0jyqtPL3ucGfp1R9RNmh+kLz95x3JhKA6HXiwPvUme+S5Jwxg3sk7cGBe8tO7FjKugc6/tfwdD
-# data kvLHtrmvWgMea5Hz2OaHsJ2e/KcbDpG9WzcL0z9TFGsZ0JmHq1ZkhkknOj0vUtL92S8DrpsdPnZ8
-# data /uuqlQH9wedoi6D/0KrxaC/7EdBK6220337HMrkXL39lgOP+V62fP7pjGdsrg6Wz8a9a19E99jpB
-# data oeTZMf/LT+z4dNdct4paLoP2Sr9jce4VzNVTPLLjZhCE6Qw7mgWKkfZWwRuK0aT5g3S6M60hk5c/
-# data kQ1hZ2I8h4ECkaDg0iPvNCfo75iaAuDvbLZbDbLnyM8C7ljqPb1ZuoeN46zwV4OgaNYLuejyExve
-# data 4edXxxyYlCea+uLf5Xcs+W5WOn24zwIsAkWb3Xy4O725z2DE484aNzq2V62duTuvM+5YFrnRsj1X
-# data Dk/PYMEnN9DM68w67qBPXj10LOSzNrn0+aF0myJo1I2i3ge8fZ+6Zd6xjO/o8wWXu+9GD8M67jx6
-# data CAx8GuPQCdrUt+Ne48M7lu5uzrnW0u8o2bs55q4M4OW/QqZN+6GzJS81dyzPPnDsqPXtQ8ci2vZj
-# data DdWWvzV0t7YDN4byh9bdzg55xMMRvXz9gXVshzhabDMYD6e8ToXe3F7KWRzf52VQFBA98u+333vq
-# data i3HlozgkePmK1s/KoKVXrS8feqfFVHniasQjHkt3qg4oZ0YPZafjzpWH0yGxS5YCbhc7aY7KsMru
-# data 7kM/1qmlD3nV+uvDIJZK8VXrLw8FRd9Z5KMcivrUOBVdbaG7u+3yyYA7loFDnJ6fWfKdOYoBZ+yo
-# data dfGah/0trPnNoh5FvBtedKogHt/h2t7oze1jZMFVyzHe/pcBjs+vpFFt/euhza6JboGsYMcB1vH5
-# data zcWTWf4Ox7vBrKBgNHsII7r+6usaftFJEWnukx5mEVQIoWuvWns+pHr5REvt5/LD0axdE3G0+rSz
-# data 4MAdrWB/RGD3W6Gwi1q8Wa7Z8W7VKyKQrmDUBtpoJ7AfdKxguLLHmxztVvUb6fXNzRB4iumszd4A
-# data tOzzkHg4WOx88gyO7owP7ffFA2DBkK5pkzxvNhCvtc/synkFk915bQwfGftixNdPBXmv9JSfH2Gk
-# data 3XtapXuZ26M+PJ3xgM2OcQUGvuph1ebT3E7tgvJabg/JcWi+qQff3Sr7Yu5zEIVo52aPTk9+69qZ
-# data tee0OP/BWx3Oz7AvzBX5Ptme0Zll7mYimwRiPOC3tE/uxSrZSy1C12fazbCC4nFlTTzmutnxeAq7
-# data OmAH22k7/7nNp/znDkvstzvn2RdJLYI+9nn2rMt22NdDHjupd6d8l4IMkd0NN9Ylj1Lpwunt5XTn
-# data IvvCPJFedxttEQ+bPPs8haGWlRkZj055iwzEO15rU+jN8oBiiOVeHqiz53YXGcp4hbYFIW4FoHVY
-# data Rm9IZSOkMjajG5WKkxBo5YW4wHW7S96b1pUvS2qoxv7ygMfeNruM+qZ3tqjh2ZdlbrEFbkLw6nKZ
-# data G+uF1lUv6VxyTVkn9LD22cpy5yKPunxOl6c+Ky9zKHIq7Oa/9tna8uONvKLRrG1BAHqw2dsroL31
-# data SBt9s7isRM/LH83N9Pybu5NXtl/vzNG7teyOZV53q802Iy9X0tW3jrIJ5Rgtbd//Ps8W9uxNP1FB
-# data Rkx9tqSM9h9Twytw4vbqzy2zLToA20wpo7Y49oF9Id3B/FF5tzSht0DXtWMVx34Hretdbr+fWkP0
-# data A1vOTj3KhQNoOZLTj77li/tO4KzW0NTD8CLIqh87m6yY4ZTXon8SZNW0jdxu8+/KH3eUM5re4goD
-# data XLmht9JbqKEejgyQPFu7uNOT3xd9i+j3VevkB3/NuDdd8kyj/McrM8092jtXkQGIozvzCuiq2zbu
-# data M2ez0x0KnQroeB39M3XEO1f3c5CVP5Edu99vdFAp4sqLEevcq7MpDIFuUE+x9SXduZtSgQzD+0+d
-# data VW63tRSLbhrfSkXQRv3MGh3lT86pf/SqnNvFfqP8c/1wjxN445D+QkdfzlxfbWURhusW4YHrlu4H
-# data uulvW+wPjGLp7sV53G7GxaeGD6CoUdZEEWTqs/yT1LPR5/ncc8UpXkFaX1voDNWVrdy9yFPtreve
-# data o37ky3hjFyBsb9YR1tG3ybHIl36aw8IXvmpd1cRng6vsmwhD3Jm7jos8qrpYmE7AHk+Llo5T6G3f
-# data 4Meuffavsi4dGuAXOBVabc86wvqimxwLRH2pvty9f7aRInxoE0X4tS96ggZRnU1BKOu0nz/qtsXz
-# data gP12m7zixrfcmg9K1TrePm+WemMqqd7gU4JucRDf3Yo1S8GdON3CIGtp+X3iGa7NCJTdIi18+yuB
-# data 9rf8gSGFgXHa/HdrXdQOuzaVNtnzcmGD/JMYla0Xxj0KrR/lPl/wd+kYlvskTR/h0NG6buBIYWDr
-# data zX5sxLteJzaRGv5HsiDbjvLoppKqkA4axt4PDuKz1pr90NdATn7/LqXW9H3p6cC1L74p9eZs6frJ
-# data 9lZdHWSpOWG0ye+HXq7fGpXGjOGpR1u6CLvaPP/pS6N90W96LXvEaB39JE5yZeXtrcdrndgfoAfd
-# data L6/UU71waFw1kpA5C/ikN848nL8dQcjO+Xyixtkd53V7eeSr4YT7jPHnOE7j+lsfQtJwDscxfRgh
-# data H+HwwnUjzo+GWc83cdzA8YcXIWdwXoVzIY6+tP4cPvmqkEeKPQlZP5SQeJxn4JhVwCM/4dyMYzeO
-# data aBwKHAE45iXzyRH6JdW4Hj+YEJeBhAhwLB1EiBpHEg4FjnWVzWdtWf6IDZWdWnxc5rNlbNdiOt98
-# data CUcZjn0mPtmMwwaxux3NYnwFlYumkd1l7Agx4/F5gG2Lvc1XluxR9ajr+qU76/eE4RejfhYOMsCH
-# data ZZobX9F8zENs7y5kUf+516evWmfdp2t6ghZ7u5EcVvHu28Cirmuv9nHx/va2i7vt8+Gfuox/1brD
-# data TFcfK0TON7qL7cYu7Pd5QHdEs1S37+PJWe1x0Qudd1pRlbu3W4PQe2cD407cY2ElomaGt7bjTLwO
-# data 6nrAXoh3E7LCYuRaGQo+iZ9NiO1ALv+d5sweEh+a8Wvl5wEE8aUNS6nu9Yrfz+Y3N/hnvrJQLfDi
-# data Y/zRdPwbfjTzhzT0Xt3P2fv5zd1BnVo629NPDXQJmEiR2kw87OH1qbX6eOu12yS+7NqACdQmzW7A
-# data QTL0N92mGZ1anB1mopdVAUxzNbij091C/aRJ1c8vrf3u5roZDJ7Zlx/kMpwxoOVT1GnQ0dxW8Mqa
-# data wV0wf+x2XmSnXdWBnJVmuwBS8zH7s2XRAYpQMrMtO70K2YnPcGD2GU2hhfGh6F2hmZRG9wF80IEf
-# data lPdTzFPcLol4N+vvnhfZaEezPTsim57s0z487/DbiqBjLTxH66d6YJPg+yxdbWB+g62F59zvVjgL
-# data Cu/uBy2w/L7R/dzYbqxw6Astj/2xDxlg691lkfPtSWn3vB10q9M03ra6urSNk/jwYPy+94au4Pp/
-# data Y7KlsZyJqKcErO7XqeUqj+Yu1aLgd7nLJM6Op1b4iju1XHP0DaJa9OtyxMt0V1//kCo64mEmmrkM
-# data M54XnfuReIxZpDN+3MGbfibuk1sVazhN+4Er9aowL3BK867idg5xnznpXHHdQjR9BnjNELJzF9Is
-# data 41vT0IUCLoZdampagOyb9EYM3b2hF0vlOcdEZUYjN0ZIY7driHEfGULgD2gvv3O9BFW4BV3oRWm4
-# data a/IJsAvwNXa18PpqhmZSD95301BBA8/Cn8z/eLWR50lXnw5BN88k8onJg5BzNQKyA/qZ5k6IHGUR
-# data DmchIddyecRxACETcf8lzqU4MtWbRNZdrF+kSp6dW6M1f+jR+ayAdW5jxoRW9QLCb35zL5V+uvWQ
-# data nB9AhPcSO1/Umvt01Sxob3WwtBitcySd2E2VH7D92NsW2WW6HtpLx5+jrLlsth+MN8d0L8xQXFXw
-# data lf7KtzOXWrNDVz6i1YMa4kGEHgrrXdFCmmdc1ijVxPunBkQBA5R0VW8AXT/9t+bw/7r7H+1PlmDN
-# data BS57vKWh7zZpDs6mszKfBdg8d122f6ZNUw6docnbN5Pua+PfPRGYxL2DiL6O7jD7ydzj0DNdJHuo
-# data yZHH7Ghr/eUxU5ghatLxi6JYfpMjaWtd9JjPRsP/9mKJ9x0d0+wNfP/tV16RoCXYQXCqnP3Rkl1V
-# data A/wqx8ErcmphnOtaGNcCINhWHFct2V8Q0M4rlDS7uTghg6nH0yvAPJc2pxGu111a7F3EFkF9ObdK
-# data Z33Ht/ka6l+B33Bz/3Rm9wJQ3ub8xH70/uBuAVQO8fIC+a/y3onRicTDQxVmDO0tQEYQU5EyY1VA
-# data tps0Vum9QJuE2DS0wj9N1DcRV7MraNS3FFfTK6Rp9E5AhUcqjV99K5QLGXf3RLp2xxspaBgkV8nH
-# data Gfnqw03ODPGuepneIrkf0uUmx+2pz8ZUZM4l3qN03QupVC+bXZbzkvyTMpOuJnU1Hk7t5j21dXgF
-# data M4YZeThx7TPHioCZxJ1Sf1TurqJ0gxefXjXzlvcC5YWJvyZaDNZ2rpm7Lz+kuqfySFYmPzLsEdmD
-# data iqcGrdkVGsJqicdh5T3DaEjVlpOqw7JuRv80Aj4vBP13y/tiZHS0v5UXA6dUuPql/J6aju1GuWCk
-# data QEt7uCeXxi4zdi8q6sN4v9AJoQtFcT7edC2/fQzj8djIbxE6XrV0rwSF6a7XSztksRFHz5lu7hz/
-# data x1y1CC5/BF7bep3VdZmeFmAf0CVoZUBbq5zu6dApwc0TOsaDN1KZaN+gkh82/rGVR8LPCUj3eD6J
-# data juOTeWcFpDiWT+y38EjAGQH5NYZPeDgP62f1Iz3Y3Mpe+8nI0N/6sfyFAjabrQMnGC+6mu+/sE40
-# data WOvRn65kImcaWSvqpaPexeHpn26dxwia+M72qcRzss6hjeeuD3bbS8d1wE2ceDTYX54pn6kgws6c
-# data 96Gf3Kcrgr/rnhszFzLeP//OjBHsoLKx32G3g9/EH+eww77UrWDnONvtOzD6LTgOpyh78fIEJ212
-# data u37X3moLb/IfnTzsZ2NwPzduncba8u9mZgldZbTT8T1XaN08iDu/zcG/d+IXxhro+2xtTQsPNrpD
-# data w/ds1h1usnOs5cr7NbUtDq6+zTn0c/6CUGSMwd3TAsYHUL6e4bJQcbpguG/ztHQ3yM7eu8dNt6J9
-# data ou437liGdXcctDLAJaBXgM1dmzbis1V0oMWH2GnhfyYdbvHhOXg9vUWpu2bZTM4buXWoAdk+ba22
-# data j4gHHe81i7PmsEqRcjhlkZHveayDJkfQlA6aBK57dU9hTXVuN+KSvPbo4FNGJnrlceclXtt0MWlq
-# data 7806ZvhG3TVEhhuMv/UReK/T3bEcuPoqwK7J2aUvvLgS6HZeQzUzrWIfNNOlhXGhlvdpRb8OW5zH
-# data 3af3UiqY4XTXxzWLQCMHPXSv0a99bGDV0RU/Tv8p6C1PvB7yhts3EE/7hmuWRZqZxh+gyS/dfotL
-# data RRuBsGzam18F8RAMd9O5Fe7oY+/V/aZb4W5RtxtfTncclBZgG9CZ4xffo1JE17g5fnkfavFhHIZy
-# data /BpzzZLt099YOzOUrQ1aHdAfvY5n21ofcZ/fL9BQWbCQxd4+9sN73twn6glJfH1F0uzo8irAtsmZ
-# data V4zWXdrImJ2BhzlpdLVK423rPseDHN2vWTSE+ta21itcjmkutx/eh5PrWrSm+ac1UhzAY5Hro0V+
-# data N65FvhNtsc/BFh87h5FPb9kMj9MyHtcs63y+MhDvl9oXRvBTCD7zF4JzF8uptJJwdaE8Jo3iwpny
-# data GaxgeG+dVZdmcH32uLFuOnp0dCui3HED/Y5tvDEcd3jvtOkt/aP/SqGS7W60cmqzDw9SyylfNt3B
-# data fdk7GVkz58/Lr1mWalYZFgWFstbRzuLuLy4XDD+ioxzMNM4J8uKeTOn4xoECI/HYw7V9LyXOUNti
-# data 6zpVp5geyir+kT/XRnA5fzgiSow81yfIEDOdUuZW4OaRFsAkkgGixIzEK4mOpVlyZtBX8suW7BDS
-# data 7NdOP22t1zkWTHsyn/fVk7FdtyNaYzwymxk+bWWwwanA/8kI0ZUXPortoie6ixYf4WivR7pHxtoW
-# data O9cpOv/pdu7+76gwcNlSp/Kdlp0+FGfty92KnPMo3S55rnmd8gQtO/m8vM4nr5sdw7uZ+cTxJMUR
-# data ih7Gv+1r1ll2Esq3h6eo7U99Jq+gdrf2mf7UMIx12LteznCfo4+tuKmvbbF31esG4+ngd0+P4Okl
-# data 7bd6jyDar5XH0CxYeD733tPyej1pKDktIJ0/RC6Fcz8c96sEZCeO5j7IkXAW4+iHIxTlJ5UCYovz
-# data EZx9cDRXCMjm3oS44XDEsRNle5xHR/CJC6539yKkpFxAgnHeiHNvnM+4Wff789M2VRLvz7W2bEDf
-# data D1hmEBHa3l2LLKO/99JbyEEmra5ygB9yPOkwnN+UxZ+jFVgYZ2acv2XgrO7cd0M81pGhzg12Hg4e
-# data e0UxuhlBTlym2taqxdikiOXbWjOaeniKdQFBti1OhD75ocnRk9X5BfHzaekGMqSpuqlBtlzp2/sC
-# data 9nKdXVGftJPIZDvn0tmOzGrkpRpu3qh6OtqLbjrgOfimL67CcTXgJp1LeloV+MRnyuUndi6zXlyf
-# data 9f2L72cRd2orDnfL2kjl6Sata6eb1E7ofMLcKlw5lTfxSR2kSm3owS26J9ka101/sr9jx9G/LPIB
-# data T27ZtjgwFFcM94NYO8TGba137/vhqh5Xv993GP6Xzj6ffi/Hba3d8zOLFzYTv9et6Yi0f9Y67PXE
-# data e4ImxvPfyN18Jv16muf17c1/WZJGfY34dzr4PxHHPBwLOmThymbPPPVc+VkG/YxnKckjHswO27zI
-# data Kuv3fvykYQrptyC9bg1pp/NL32s+m0kG3rE8q1KcIoUH2baAePqtQ5pedw8OI80XNW2t398nw5wR
-# data D9k1MwwfETsz1pP7tqEKTaaF5NLv+mlvfc19/88xDf2ukJsWIqQ0T7zvOIBP12+9b+no6vQe+j0u
-# data GO/Y+7bc51O3cbuDfJtLNS/tfFsOa+Km008mxs1M7JcWQJ6fW7Qakqy/L2lOckAUYB85k787gQ1k
-# data WYzquqXzAV4eGX6zgX6uvfPtm/RbXRxt6fclONLv6SkNpF7Nj/scxYO/6ex1aWCalvmIfo/QGRFz
-# data e3bg3d9um/lzaP+hWqaIfsLVL4h90klx+Ukv3nWzIKaP2qHN5u+VATYt7eP5aHXizBPPz638EX3z
-# data thcESJ4kjLn6YoE/s6M/2++uHyu530dImke182hLq2b1tTvl0OTIuLChrGObYCzlxWVzKDuApXpc
-# data iyu6z80eLcPmzUwRbZl+OoTf5rT65u+gSwVNrbS9S1czlXSFcdvrVsmbSJYMcHp+bvVZEf+2coRt
-# data C2P79HbPmYT7rHJba5rZ+v01emMt9znmpIqDrNLI0fPpnL5Mm41PD9YRmVhb6yrzKuiN4w4e97n5
-# data Ef/ik9Kv+OTWH+3tm3F2x9H5K+vnJzPUNCvKqPJNDa65q84W2d26YSb8/GntnvkNl0+Tm50vMshk
-# data lMiOeOqu6uDYztb1Yz8Bu16dUdkfmZHw8g9V/ogTQ3U2qWefk6niX+f25SfOr/JRd2Ovm8kaR3Di
-# data nLpyGrVdT5bHrXunJz42CtQ/AcVdh3/0u9vguX3hoUcB88bTLMu2zabZto3vT1o6uwgDLpt5XQVN
-# data Ljy7xCuII64gMkHMqrn1m22bs78nG51KvJxbGF5VQ1yic5ut8l4kv802GVkJv6Tho140Cy1pWCbX
-# data B1v7ZTyUiehlXK2RtLRP9jnL9yEDaaQtuS/oR23+cEuijei+i4DuwXW5dbjlY8HhlgiezfAA3Dvc
-# data 4sfPb6BPmVs23oKb6wL/1BGhs9znIo0BfMCX8eBkD/ay2iNVWqVx63bjJ7ONT/60tJp76g+RYerl
-# data 4y8eVvfpnSeyvaVUu0HvS0z0SQv1jT7jO9blt4sE7IbKQTc2sT3ZTi18O49Ud7W06kcz4UWxuZDK
-# data Ei7i4GadtnVTd7M4+bixsZ5bLHyfrlrG3bpmUwebb9LdhPYxTvGBt28q1d2q/lKTAQUyIvzTiFzO
-# data ng387RZtmXjP1tK2/bi2dTevno4Fnrt7f6Qd6T1WqwAOdfP66mY372s3eYdCLR4+vQM6TyMN/RlC
-# data 1ra3t789PP6r/N9Ht/96HkKsZVfcX4LrTh5Wyuko2ltjQf1B7Sbj1dM7jHSE9j5nQLONQ1Vg+o1O
-# data LfaOyDbtw1inFlsnj1Q/lo7BjxsDHcHUF4sqrp6mn/ame/ZuBj7UBbPMifZW+3ZuLrpiQCpTdPh5
-# data pCi9+s/UT6tPPycLh3E7ssm7ebG1zyQVa71/PV3cwAzaYnEWet0UnPRi+Sfc2Jet2sdeLMNx2JFr
-# data b2LFd+xMo4PHfqOjx94OWi8b7RHtOHvsMtLWpzRcdG8Y8Njj5xt82prPFkunzlssLsKfjLzmqbyr
-# data Tzd0ETVreNWoaXcjsXkqw0OtTkLU7HzVSD9re/WpnU/1c81Uv2YNQ/d/3eX/+mORM2meSpTNrnwB
-# data 16a8eS0fbaJdV7zZyecYnbvwY4YEqDVs37v0+7UOi7xvvWz96jH9Zi0btX/NL7DwAazVxm2afG2Y
-# data W19bui/yzi4SfPDzTYvAlxn7Nf7etNjLyYg/dMDz4LnqwyIHtHHksbfaRt0nzqbJ34bWN/5ErYrm
-# data ea6sgNWamW4ZldRr7NBcVReIfG9w3+bx2t1zku4nMyOVvHjz0b9f1CUz41TyofAY47V/qbeLht9Q
-# data pGbUvZWg983Lp909x2j7ew64hXc8Yj15LQyTKDfqiPck7T202uMGb7SQVcjbWw++XuY5VnugBeln
-# data cwPvt9Nu3h432Zf8p+5ezh2fJ2yrotbC2f4GavutRg91NPp8eqOPOjLW3fM7nVLtxZI9/AFxfYWs
-# data Cm1uf22t7e7FaEd63qF0dzuBt2LUXxhxfcixRcB/CWvKE+luvmzt+5h6rXTWHp5AyN6ykAPtreGv
-# data +ZwGTrR08/lNcOnnnyyCA/QTfg90eJc5rE6Upxvd1aHq20Y+Wp1r3d/l1x/2nlEpYMl2IKrGX+3H
-# data RvcVyXvTb6d6bdNv0W+Uk93aKTXEO4DjQ+CPzEdOd+lV4o2ZoF4J6t1ebxCJtcM8I3W0ftsb6nE6
-# data a0dzvog0h1iI50yupUdvrC3d0dGR3TYO5bS6D7R6Evf8D+753Cra+uh3rZtfTfT05lr+4c1PHE8e
-# data c38LRDWcpG+9uiA6QznmwYxWyJdUJaZur/lDPZR1A/qra95iP31OvJvRs9sA+KwxvRNbjG9x+YHR
-# data 10t+s/ks/RRGZmV3tFnw5meO0k+0TehHcoPuJzr6yt0zQLvaU9DADPnM42NtjGffhoXqCaybbuTd
-# data JrUnWyDqc6O9dccr0nyHL2CHebo1xHkLtS9b2Ud0f28qt8O3SODwEzMqVX4S+NGo88ZbdBz3ftwm
-# data +lDrxE5kBQMQ0+xub815xa9svuiNUTYYUzFe3pA4D3dulx3Z097q3k6f0hK3m8l3pYHqm55D9EXT
-# data ms9aP3nmDCwhg3IqaYYb2MzYfFYnYOnut6Gs5NnXi1+2ej7yot8rEkj3ql4388Oum23C7HYxpzzZ
-# data a2aSgoysS3vrEsgGV0yX3ygHXN7wiupETrqfLJtHcfPxAQfUzHjrzIUDKLJ+Xp7AjvwxPh9tpnpJ
-# data 9RW1z1lnlu5DJ145lc7cukB/LXMKPTK0Z0+W2cHbgb7d7Xa0t9Lvgur8m23Rkhra3y+vbYtm1vCK
-# data DotsdXb5//Rk9X1vz3TvrbCKjokMeNlae5GW6U4Pig8xDtL7uiXj6Z7cdDt2O0s5kx3oc9ttsG0b
-# data w2xSM95eutmpZLjtr4PvCtpskyYHqNRkuPA3G/h0xAOrJgXEqskwt99KAh/f/pV+vs27STcdmDzn
-# data 4a9mfreY3vmiezoeO15tHxCEu+Qh8fxNRz872LwBlI21Xi06m13pstd5X6cqMnCY3FQVoP69igwH
-# data P0Z8oGW88xu2izY3MAPJwM43ER3adsq/brblq1myE7IJ4O9sbx35yq2GX+Qtt69c9JbDDT5nu7P0
-# data m95yKkMdQu/rFvenIxywXdTnV/q5ZRpTU9l311IpMcxGNd/LRUdy1azOzO/K34WW/dEXJG4b1t7a
-# data 3vaWky+N7a3ldYsQT3zIZldSn3jm5bqnMQ7O+6T3tUv6Q+7Zo/JpH3Sv7nBn7vMK1j6IbwbXhxbt
-# data U9r5eegjHH2MQR9j2luvt/1DffNZO7Yfm4f2h7VzLY20Uht2X7tsmM7Ng99GFmWqBd6DaWtjG3sr
-# data +k3xEt6coOZVuCPq7hUAi3ogaJnO79TEFwgsvrEvW8sfCFhH+v05J5hdg+QvW20f8Fmh2qeGKXSv
-# data 6prWtWaMvNs/2tnwsvVZ3cvWgPqXrZ/Xu5whZzMq+aWhFkEfZsfL1sEPeJVxFkETv3LRNJczPnhm
-# data s5eTlWdvrQASXvCg0wzqi1eBil+bBGxalW3pUJa+aU/7ZPuiTsYDIYc5Pr60FaoHL4yzXJD3wovz
-# data hS9b2+sQI3dce9T/c70W153P7kQbGZWOrJK7S3a+bP2riVdJ41/6ldgz+tk3LJp2uXlgerbI90nP
-# data 9C4iuoOLanvVy/Qnh5r4/Kst/fmCQ7wmfjf6DRj7WdJQ8ZRoKpu+WEsaRE08nmfDgaYvFlU2pb9X
-# data TkfZ772yH8rMe2UG5S8Wvve+HO+/V05H2e+9sh/KzHtlBuUvEt57Pxjvv1dOR9nvvbIfysx7ZQbl
-# data LyTvve+L998rp6Ps917ZD2XmvTKD8hdT33vfB++/V05H2e+9sh/KzHtlBuUvRr73vhDvv1dOR9nv
-# data vbIfysx7ZQblL/q/935nvP9eOR1lv/fKfigz75UZlL9wfe99gvffK6ej7Pde2Q9l5r0yQzqzi6bB
-# data yoR0ZYpqypWW/jzhS17zomn2XKxCmpNqyFCLln8WtvrmosnWFzb99GATnwGa0n9DSfOUdM19xnl6
-# data Q5BoRj/S3D+dT6Y3+Is2QQ/7cXrokV79MvMJWm8+gH5pD4IDpInXFXpI9nToYTWnh75NhHg2HG76
-# data Ykk1p4dvy+ko+71X9kOZea/MoEz18N37ympOD9+9j7Lfe2U/lJn3ygzKVA/fvS+t5vTw3fso+71X
-# data 9kOZea/MoEz18N37/tWcHr57H2W/98p+KDPvlRmUqR6+e39MNaeH795H2e+9sh/KzHtlBmWqh+/e
-# data 96jm9PDd+yj7vVf2Q5l5r8ygTPXw3fvdqjk9fPc+yn7vlf1QZt4rMyhTPXz3Pr+a08N376Ps917Z
-# data D2XmvTLDp3n29AZf0aJpxfffXo1vIEJBg+T+g0X0kyb/6Cet6wEdtdYinl83LGwmvhfovIwvaXa+
-# data QIY+4/T1zH/pK++spNmevGx9ZOJdpN8pT79Pnv4vzZ/Q/1sCh1PHuXPHeXDHeVzHmd9xtu04d+84
-# data u3ScO3WcB3Wcu3acPTvOvI6zW8fZoePs2HF++2/ySNX8KbT/xPmLJuF8T7OBmIvOEdPpaqLflknM
-# data BReIfks6MWy6RIwFl0jjxUqUM0lj3X7SeGEDMeWW4Z1cHNvJ/OWEJM9LVNJ21amLVUu483DuYmFy
-# data cqoyNXEefWbYc8CwZT8h+vJ8w+4anLfuN+Zk41x00VRxihDj6SPcOaHjRkLHDcPuSsOpzai38YSx
-# data +ADq7T3InfUZZdzZsHG3eX/127Mx8xRX+/1y0en/UTbvKXmvfHTf/3yevd5QdomW9XtKuJbMJ/ON
-# data GzLRb+Yp00ENpeM0KhHwoc58KN/6smHbDu7CuPOs6fh6fc5xwl3rL1bhXLiOGHM26I+csdal15WX
-# data rNfgpf7UHkL5yZ0HLSNEkTovlR4TBy1xGJTkoM/bqc87Yf3rQG8tcUheNm+eA6EPByWBntPpRJ+7
-# data FXI7T4xbK/XFtWhjeWoSHQP9L9UXJM7n/g/y2eEYy/7qxppcY129Pjeb3ktattj6X77TuqlLuf+s
-# data /J5mE9HXnAFteaZL29F+/YG3l8RYVkYGQa5L1ar51robyZKFC1Lo+0tUiYuVakISFy9NXbKUkMWJ
-# data C5IWzidEqcYd8o8uCOcvW5KqFIJC1ULy/v2OO/qLu0CmvvwIpSkxhZgu1lnJpv9/yrzElfSdxHmK
-# data ZfPpWaFMUiWnqFPnzJ03f8HCRZ8uXrJ02fIVaStX+Yn8AwLZadODZsycNVssCQ4JlcrCwiMio6J9
-# data Ro0eM3bcRx+PnzBiOG1LCVYtspJIhCOGJ3BnPBm0ZAQdKsaYTpQLkzgeJiUuTaRnKPeyeUspz+ar
-# data 5qkWpCzFuFOXJCxarFqeqloBe0ict0TF1V+i5uhdlpRKB0ulogBfVqQm0Ve4dpXoZP6isYkjxvqM
-# data GE3o8yWqsMXzuHPCssWc7SgSlXOXLQrjCtZr65N3uiIKJ//vEf+/ufQPL8D39xSN9km1jJ6HD1+w
-# data bL5CtXj48sTFqYkLllKeDBrhtWTQMo491usl1mvDqdOor0xUqlXD5y1cCDqhF0utg6d00jog9f9X
-# data HR+0xJH2zynM8MQli4cnzluqWrwgcSnl7RqHTo5c/0tgYeiee4+rz2ny8CULly1IIv+U1YkLVqVy
-# data 5fmqxSmqt+fhS9TLkpPn0XLH1fClianzaD1OasMXW7t7Wyb/8Oz/H46D3iRH6Bs6ttKSmmZtm2r0
-# data cKqHlJGwv8a6o9Sq311foqCmP1IMHD1KjMd3EFPBfmLcdkl/4Az4Xr9Tv7Oqsb6QvL02FGfS+rnZ
-# data uIbdNtRx58b6M/qj21Dn/HkrZu6sMdbvtp7PAxWNtRXvbM14ZieuDSUZuDZv2KLPPsedTYcvUgzL
-# data Bj6cNmYeJ9x5ww4OHzlkBWhy4Pa2IWPdNn3WBdzfWmLakkvxf7Nh1xkO+im2oprpDAVkU0OBIWeL
-# data Ib+C3tf8cw0/Adofvzc26/VfmjwcOwktTUT58cVisgbnK+dhv2uEVjcD0Ht3DUeFOu/uv7vG/Xua
-# data zWgnm/OjqE/020sMeysb64/R/rlrveYk7X/fnsaGjSi+u9ZnUFw0F2Trj+4yNWRx19XvrvWnCowb
-# data dumPN3DXJ/+5rj+gP3VMv20Td31Wf+qC9dqckdd44aI+t4herzturt3TcZ2RZzxz0nB4k/X+u2vD
-# data 3q2mLYcNZ09Yrw3Hyq3X+ux8/aXz+i2c/mzMwbVpG+XlvNTlnC4rFy5QqgB5yoXLVYs5PLPqoali
-# data lx6unZhOHDOlc3LeYCg/izZySq2+AOd6NGTYVWAs2UTfS1S+9R/QKTxGnUulxq0VnO6Zi+AnzTsO
-# data GXPfyntT/bvrgBnm/AbTOcomxBcHjMWbrH8NxdmNteWwadO6C0JPaJy5Pg9vDKX1AlJXrVoppH8X
-# data Cj1NOw+aKvaYNl4YitilxNSwAfaC18yHtxoK0P+0EYEjZo/4h3ONdXX6Iyf0B6g+63dWNF6gvvxI
-# data oamh2Jx50XQsXV9cgnums+fpWKoPGk5D4NMCZ7/PejJNvXDJUqGncesmY261fkMFJcpwttRQfxJD
-# data NdblNV7MI9MTF8wdvECxZNGk2QsV81Scvxo3ekGS9Z506WKVaqn1WsZ50VmqxPnUqcxWzVuYlKpM
-# data tD7znL5sPoCno6HUtKFktr+Qqs2RE6azHC2G4hzQ23hxi2FDhiF7OxGvWpG6QGiuW2c6n2nIziWm
-# data zTn4JSQ0caW1FX844nlceEaCOohZtnixakGSarG1GAAP7hmqmp+4BCir6iB4tM+ocUM7aHr7jJOF
-# data dNncVOiZKXuH/tgRDpuquHgsQqVUL1HNs74yDV0mcjBMAt52E75w8YqOe0sSFxhqKSacOmLcVEZl
-# data vqHUCKBqvJCur9ymP5FjxQWM07hzv6HsAB7rz1fpj5RCcJzeXEiHHpq3U9tsrK0FkOjL95rO7LU+
-# data yzFv2Ez+seXhjRcyccd8rADPNuI3NnaZj8/oj0xbTxp2bzDtLOwov2dUhqxD+NXvLjaUHYJ2drBh
-# data Fqxo6HB/f1n48FHjrDBnPrTdnJ5nPH1Jf/GE9Y6hasPbaIzSctJUBKkZT9SathykSpq1w7C3ApBj
-# data fQL9flyPwTbW7Gy8WG3Yc4raSlFp44VNqGvYc06vAc212w179lC5Q+jV+ooaQw6nB42XKgzVFw3n
-# data KFZR/mw7As0w1ucj3tZnrzcXXjIWXdCXZxN9Vom+praxZq/V3gCu0JrGC1tMFUf167cYMqvRlf74
-# data dn1JPni24Yh+A3h2QH90AxcLHz0EtumPnASTSQe+FO2z2u3mYmu5/Jwhn/NRxSUwx8YLdAzIIcB0
-# data GqFydYzbMoz7D3P3N+oPnzPWVlnvmzYdNW3irnO3GvYepZh1wFBcQvl2RIgRcPVzS/RZ6/T1+znd
-# data B+V1ZRinOeNwY002tAFMMu+hXy8L37EeEEB1KbuGdPSFd4/n6o/VdGCN6Wyl0PP9+2/xhQpbs8Ws
-# data 2c+9BxyBPm3g8PdwY20RetVXFhqKS437j1JpF64zXtoKvKZ1D+lrGhrrTnPjqQMLaN2GTH3tLsrV
-# data 3C1cdI9n284ZM04aLlDQgyRgzwZOQTBuPXU2EDjcIzQeegMm4n6Z6Xi6adsJw7Zcjr7TB42Zxwzp
-# data 9SAfWHbkOFpvrN1kVVNTxZmhnL9aj18jDQuIcVepafM608Yqqx+DQM1F6+h49u7gbgItDPnbuGf6
-# data rDP6vNPWPA1SxhANBXSIFFq45zC6bKo7xoKLCEEMh46Z1++w6vZbq6JjqjJl7zPkHzUe53RTr9mv
-# data 3waB67MqG2tP6Wu3eesvlePXdOlwhy0FzHjLe/227fpjGdD69687ar2LS4Z20HK88dJbawxQzV/I
-# data jbuoyLz3kOFoIQKQjkfArrGwc8PZ8+ZTO8EwgMC7SMnaZ9Epw4UL1rhJX1Spz7rYWLPJsNsqqyO7
-# data 9SfWczEX4pmOFucvGjNi9FCir1yvX1/E6SGVb3GlsSi/Qy9NuRcN1aWGzCxjXSlSauMh6oMNuemG
-# data s1lvz++Gbr2gbnDTUY4NhoIzIJN0nDvqzZSF46E1dBvK2b/V0RlgdBdrEIecRMx1CCVKO6euHT4J
-# data AGFVL/jmfENV5Tuu+Hxs5cr/YMb/qEOZ2iEYY+Z+6IohP0+//vxbcXBhAR4aS+o4wdMKZ8//v8f1
-# data P56/exvvFe8x5hRRrANgbALMIzI0FBT+H1J/D8c7YLqxdidCBY5dRN+wx5APU9wK1dOXbPCG3eiP
-# data ZeOXwkDFXm99zWnArbeVrd7GY3X6eg2VWm6m6WAJtMZbv22zIbvUcHjLP5ozhnqg8yVA53dsQvoL
-# data rwLbHPp/0AOM4EDMalvGvPMddc5XUf3PQUxDdek4DEd/cQc3P7AfOm6drEA9Y1kBjR1LAU/WMAQg
-# data BWIN57gYOD/HkHWcs039UToog2Yv9Iu2p9+x2Vh7nOpC9h5TNgLT0aNHWAeh3as923HVoL2kPa89
-# data jb91ug7j0NZrL/6P59XaC9oq7UVdpi5DZ801jsProc8cDfIPCgk791t9wQbjOuQCxtyzxtxzpoNc
-# data 3aPnzFmlC5cvtOoercw9hYOzmgjo1Tecbayv12edgtQAGNRuKrdB8NTx6Y8i6KX+35o8vE0ViL4k
-# data vbFuJ8UDWFQ1beHCFrgzYCKNGXY21h0BNW/ddvaZxosn9MfKKW/TT6JmY+16bhwnzHXb8cvF2hr9
-# data 8U0ImKyPiNUDwsMgeuwoGzQa9EMnbShOpm+w9lW+CWior6Zxv7H2kL4y31RRYUDQApboyy9QEyTm
-# data nQVoBY4XXrexZr+1iH4gUISxb0vW5x3FiwconlXUm7JL9XlHKX0VNR0hztGLxowafS5kDi4ZqndZ
-# data n3d4lR2bTJkXQbgha7N++yHC1aHqdHGHuYaGYoQGU8WbKOLBzovh+ythwBX6LXuQ7iBsJdQCsk9S
-# data bmyopY5AX1UF+zMUIDzI6mDn+ykQMZ7K4fRyk6ni0jsLGT0OaonsFI6y8cJu467N+vMHERW8sxYg
-# data g+FChfFkwVDaPrXVS+Xm9RwemfeUA59AHw2FgPh4bt6w1bT9pGnjsX98tDUFpjJBLriL+jdjdhUe
-# data 0Zy4GuOlHCjg4kBIUL/ljJB6k7r15uLd73xKPXzZZlPuZmufVBXwt7gSfxEjQPkQy588qj9c2fEC
-# data V3+7uYiz3SKM5iDHSy4WMTVcpGPIyunI37bk6St3UgzL3AwE4e4ZMg9YgwzTuXTDnhPWe3sr/3dc
-# data SfEwZ5Ox7tD7EaW1XeNWKDCI0+fWWJWS3jtz0lRl9YvIW7bQv3VHO8aH/Kextoxep28De7h75r15
-# data 5kO7ubx9K9WX8nP0+aVcUw7Ny/Zu0x+t1p860XEPEL2dKjteNpZRWzUW1xv3FkHXtlJ4Oc7l5hAG
-# data +t1Qa7Vjarvry6wxKoZiVUb81W/faKrI4SKGt77RCuCmykxEyPReoWk3BkWBb18xetQ35FNTpIlM
-# data zV7rbwdL3vk7asgXNPrywv96wBF08H/7HMOB7Zw0/1/P3/okqj2Z1f/dG/qrAy3ZNCfM3qK/tOf/
-# data dMKNDXsNG49ghP/1Oo3XKs787zZhFhCC6Tykt/G/n1Kb3rGZRtLgFhdn0tlXayzRkE/N9lK2Ve//
-# data d7tQKYT2jQ0HpQvncdiLYKYmF1HNf1U17kH/h/QXyulMbnmD9Wlw4uKlo6yXo0aNxO/oj7g2N28A
-# data UJh3ZHf4AKgTh9aG0wUEeRKSAOoTLlGRXSiF/EzllVRpctfTxI2+D4iB3nA2Z8ypAc5wQao1Dtlz
-# data FPERIooOHDBVpusv5gHsEC/RKojiG+sO6yu3U1gpOgRsbdBvpzEZgjHu/fz9slGjx0B2tVYxcai0
-# data BfE2AuKj1dYYquiSKbvYULCPm3M5jNQJ1jRqwoSPrfxC7sSpIM1X9VvraCbEIT6HK8adpxtrkG7i
-# data N13oSZ9Rh7CVdnThCML2oR08Tz9K59Ks2ZE+fQPUGRJCOkId9rpt1jp1tTRWK6LwS8vGrTn6bC7O
-# data XL+Fzs8dyqKWU3mY6r5+Syb8orHgEmJYmjLV7uTi6i2oCvfzD+B+RB3ZibL/E20hM315Ooe21ncR
-# data olZWcTH5ZnSmP5Vrzqqy6ncdVbmtdabz2x/jvR2b3wET7pgaijAqfU0dImZuihCYswnSQQ6HkfwX
-# data XOHZFiruXM7Sd+wfjrBpAhVd5XZudqL2/6b0yHFTwz5Q+nZ2idMzU06tobgCVvJe7I6UFSEaUkno
-# data XUdWfayYurRjxdbcmsNMDkussyH/BM1WEvXlOea9Bf+T6vfp43QqfROnnTT3W3/+bW5JVboW6n32
-# data vZf/CVzpWLbnU9YhXkEaDuCkSFZz7P05ubeO9HQ19Sk12+gzLvKg3pi7eD+D+R9E/ncbVJ82HMQA
-# data 38WahwwFe8x53DxB3TrjccQ6tf8lnP/VRlWpaRNCifNvy2XHzfnV+pJi/L4Nqeu30EgzO/dtLJRP
-# data p8kQfJmr6v9H8E4NDcIe7YMEmIYq1kmKrBwEyOMMxfutwukQ73/TQfPHXWVIBynttXXmIs0/Cv4O
-# data jkaMGmU4fcGUdYmz/WJrN1Z0MBadMew4ZYSlZF14v6P/a8zv+PTffOTqbkduqs89Y9LA4jYTGkzt
-# data Ogo70ecXWbG1WF9+2HTpkhUTjbU11nsItQoucjlHpn49TfXhCmkWgmeGqv1vhQ5wQNy2O/efOSYa
-# data Jr1LFtAtzMxcuP7/LYz349nGi+sN6xogY/OuBoRo/6UryJ32GXOrOX9cwsUAuEcxZQtdA6DQCu+8
-# data odSw9bgnvVuWBfHNe/uu8dJGY+ZGLs/LAEmmhhoAH4WPbRigIbOGRrAXNuov7B36fp3/dxWKZ4gg
-# data 6Mom58YIJRyJ2br0f3waQvmj3FwMGAbcQruXttLBVdG9+4b91cg7uNSDmM7sRxfUf1B0xrODGfri
-# data 9dbUztrXFqS+NISj/mKfvmH94/rNhuJSw96jhqIz+o0HECpBHwFz/3DTcCgdmGDaTAnQb9pgoEEc
-# data 9QUN6zlecQmZ4VCe4cJe3D9/npu/+C9bIIZdWY01BzloR65eYsjfZqxt4OitNGy6ZMpYbx0bksXG
-# data C5XWa9OlSuoz9qGtXOAavddhj5yMqvXZlVbkeWt7XL7Dzflk05Dr2CVrPWt+aE7fQmOv3IuU2zkb
-# data hJ4IN+msVMZhOq/HzRDQWnsPDaXvI362rgWYKo5a3Zl+fQEN0wynjxsObtcfKtFv28nh8OY9CCYN
-# data pw9SeKR5i7WC1a+e2WS4VGy1HSNwP7MY2Qql5hL1zu/5+DNFNPG4ROeKTKfKKDxnb0dL+3bpj5yh
-# data E1zbtpuLcyhkHDpmnT/P0l+sQmDG+fejhnPH6TrzdlMl9ZtnyxHnWxNPYw4MF7p2CjF7AWKCvR0x
-# data u+HseS5LobEPDYTpvMbeozQQLLau818q5qYXzhiqNFZfc4LmOsU51pgDgQO3SMa1ZtQUIsU2nqAy
-# data MWftgLUYi7KEhvWXOu4a0xu4RMxYuldftJGGwZSzG0Egmll/Xn/mBM1ZuAvOFhDp6PfkmbJrYLdW
-# data f1lq0JTq69c1XjhkTQ3f1TmXZU3xOmRsXchAEgC9oC6DC7fBA3jnc/odu/W7Dlrjoa10OBcRiVzk
-# data nm8uxS+3Tm/1huD7hSzD7rf5jXHrJv3GIn35NisfaCZ0qcBcvY9Y43+kpe/V+e+05X/Mc7zFsdpL
-# data hkvr9DSbRktUCWgG9d+uiGtzZ4VhDw3irGG19V5JMZfr6bdlU4uF0h86hmDTmuhR/aQLLXsbkGpZ
-# data YwSkiXh/8zlETshdO3J41DHldMR01pkda+YBDTSd3W19vu20NU5Y12DNSzrSSO4ZTPYsl1tlbuMA
-# data yLBxoxVKDJvqqW+rK/in7tmTyKjeYRpyeSvfYHN0H0n+Vo6enZUIwN/OLdDZ9Y0lUDU6b/rOd1hn
-# data U5AP0Fm6+pPEWLJJn7eFy++QRtE5htLGC8WmSzTXBAHvlkeoiRkvHUEYTIj/snlLly1+u0K0cHnH
-# data lWfwsiXqt0stUroG/t4akrFhv+HiBvOeOjrenBPWcNxcUEp5DYvRF0Ix4A4Nexus2Pp2jcBq71ZZ
-# data ZZ/Ul1cbNLsQxegvaWAASA65ce85A6ymb+3ksN2UsduQnW+NRXOzaXxQXmzNWTMotkH76jUdWEcD
-# data KU5mxqO79UUX6bzLUVNDMR0wRwTn00yZB/UXjxl2b+6YHziWTu0vq8SwqYGjAMGCqbxjwpDOf14s
-# data R5j4f/lSLgV6dwe+4S9NMdU961pPPbCzAqplOnSSCq7koL5+21+avZTOjjeMu7JM6RthVGgJ7oZO
-# data 99SetPYLwzFvoDzceMpQAUQ1FB435B/XZ1Ubq+s4ngDwc/KMdQ0d46aJTzUHtO+eWOdLN21DPGw+
-# data VuKvVi1QrqR5EV3fPJRpakjn2tmcaTpzVl9+yRq/GtNPcnixz1R0idBQY9tJuq5xnIvjKBytP095
-# data daSYu67ELy02ZBLr0peBs513y2BUloiujmyjGL0PQdA++gw2Zo0xqPHA6WRw8xy5xxtrC00XT3Bz
-# data ZXvoEiDXsOl8NTFtL4IOG3OpbRkyygzUO5h2bILb0q9rkC5YuGLEDEIdWO16q02Y8vaaT1+g8qk1
-# data VaTrs6o65tdMOw8i3zIXZVnn3kw5p80n803n95v3beKeXcrV76WTXqFBAYFCSagwICgQ7NxQbThV
-# data R7WHi0pMu4sQSJoqufX8rHN0SBz+HdkN3DHmnCDv5AEUoCFdXildd+Gm6Mi7eB/tlB8xIry1TlpR
-# data mvfXmI9WARlUi7k16NyL8O6Gmt2G6o3EdHCPOT1Pv3HftAB/K1bTqWnAhnWyGm1d0NO5IDopdalA
-# data n3XSnFlCo13o5i5uTrWmjluL51zxLuu0D2dnZw6YDxVTWi5wsYrffNWCt8F5Qx3S/YnW0jt9HcrV
-# data RcBj2niBW9suNdBFbtyDxqAfTlOo/XGTfJROgBwoQUxHrGtfNLo6ss061U5MZ88aiss4KKbX3GQZ
-# data jevKKzlYp/u1qEsDWltjCuqI9m+lM4CVXDxoaijVZ22CJ+Nmdq34icyZCyut63eZNA8tP6jP3mH1
-# data 18XGE7U0CSzWWDcGcPBH90QgtTKePGCNA4GblPfWeQRz5nbDuWOGaivWbuU2kljzROt8qXFfGfQV
-# data taHQ5sxTlMQNB61r6lQNuDq4jzjRGucfKrCWD557mx82NnA6v2E7laZ1PgHgvn7j2zNUsOI8nUDY
-# data WGXcSz3Su4uh1veM3P4bbpnIcLracJaza3P+fi5SaKzNts5z5pXStTUMDdEnbhgPbcWvNS4EXkct
-# data U+G3I15MRxi6lW6eAFxnHbdOwlFML7pkOljyz9onHSIX31kVGdyHmtPa+i3pXMSur9isP3zSOiNs
-# data 3WdA15sNW/Zbt6hwe12Q2uTTYAU6bjq+g4qkoBDhCn1m3L7POq6LpVxd4+kdHE8QJqFcvAWYQGty
-# data a4NIu6zzKty7e3egXzpHtEd/gWb5HPyfsvqDfQf0J44bj3LvHU7HQ9Nxbl/S/mPGI/XI8t/NA/wz
-# data NwojgSp0rEPvKeYiJCrcbaVQFWuggNi9kHsZ/Tc2HETuR3Xj+CZuO8l+/HLtAFbhS7h9IXjZGvRS
-# data Lq7bbzpO3z1RBnwynCvi1vk0hhy6T+rUNqQF3LhNFTAKc00D8lCaK3Bs4tZd3+KucLiQCEeOFNK+
-# data Erjx1dA8An2lE5pJICkHH9cjL9pBDFs2Iw7ZTW2K7m+ga56Ezhbps07RdVicT9J1ZTJZNV+onJe4
-# data ZMkn7nNVK1csXJzkTrf7Erire5qMx/Xpj+v339Pgb+Hj+qJ7mo33NJvuaXLvabY/rqcbEa6cv6fR
-# data PK7f8pdm51+aY3CPcIB/afL/0hTc06CBLZDdSX3GdrrT6dRJ6/4l624lugFpb5X5UIn5ZLmxoN6U
-# data ftGwrshUWmo6UWVMP6w/ckhfvMOcvtVQkGE6fNB0eJtZU6DXbDJnrDPv3mTeU2wuuGhcd9Cw/px5
-# data 13lDSYY+47x5d57p2CZT+mnTni3mukzD0TxT/inzpS2mgv2m8o16zXZTSb6ptNKYUWs8e8xYeVC/
-# data u9x8rMyUvUFficzwtPFMlr7usLnotHlvsWl7jgF0ntzZWJth3HXSmLPedKxUX7nJfDDfnH7AUHnY
-# data eB7CKTJv1Bh2nzdeOmE6VmveXGE+uM1ct09fccyUvdGcXmDYcN5wCrTl6Ys36bPhlQ6ZyvP0WSfM
-# data hXX6S5sNp3INJTWmuo3m3ZBP/THD3kpqLacKrPu9rLu7EExbbYAucuM3t4zaYMUZU8VeQ80lujxY
-# data dIqa5J5z1PQ3bOb2v5QibaahSVa1Ob+argI2rOemAnIb64+Y95yBs9IfrqQeFIq176Q+i8b1+m1I
-# data XvOBVYBmUyWMphahpLFco9+yi5tE3ApV1p9Op+tZNQ10imovXjmnv7ij8WJeY02VcWcdcK+x9rS+
-# data og7xLuIxpMpIc2EP5rxzht2nGmtyYADIGWBpdLGqfJ9hz3FEbnQ+det6w9F6mC6d/T1WZypHynWE
-# data Gk/uVkPZccOB7aaLx+hmQfXSpYuWTBw5kurmCLohlNsDPEJJ9w0nMIHkKQlk3EkXpjczm9GQnkTF
-# data xBAvspaxEFfiSV6R7iSeGUOmEU9mMGHJSRLDdGXmwYqimRdkFRNOhpNysoYJZCaTacwapoRkk8fk
-# data OtlMRMwltL+SmcksZtJICDlGWoiJtBI1GYz7X6LGU7Q8i5EwQvRbS84SR+Y5aqmYNMaTBBNvXO0l
-# data arz7lMxkNhIFegxFzU8YltlOssgCtCIky8h3RIKnk5iT5G/iSEIZG/wkMB/i7zESSBYwOSQK43En
-# data OWQDscVIzpPeZA568MGoI4iYmYyazzGeSaQCLbri3e/IZRLLrGJc0W8GSSc2TBiRgorteD4TFERg
-# data NOF4nsSsJZ+Byi7MNGY4qOvNDOBap3xwJMnkZ2KHNj9kRoOP0UREKIf8wKt1ePNjZjE41JdRob8I
-# data so5Rkd/IZOZnomT8Qc02cp8cAQ226D2YaMgEJgt9e5JMspIZQgpICVpcg1a+hVyS8GQ2cwYcWcH0
-# data BX8LSX9yG5SvAD86k3FEDBluJdlMK95SMt7orQSScADdT4kU/XtBoidwLwNjioD0DCSc8IgLSSVO
-# data RMhMIevJGLSVAIo3kAFkN9mCOs8xtkxmBnOBLIGEX6KFdFDpAj48hATWMZPAt/VMI2R1moThrbmE
-# data 9moPHo+hH7slf5GPiYAMIR9A+rOYMuhCT4wwAxzwZtZB7zaSSOiTI3MUo5/JqJlkJowZSpYxYmYO
-# data ySNXyUwyhfFkYphPyHTUdWTeEBvwoZLMYg7hnEpkTHfIKxs8z2JiQUt/SE1INpEbJI4w4NIc5iJa
-# data uULsoVFbwa1UaHIy8y/o+jSMvjtJI0Mx7mLo53HcETOn0MtTksEMhZb5Q6YZZCy0/jeMORT1I8DP
-# data XLKG+IIvYcwURoARQk/JQjIf/PMnUzgNsoCHmXgynZExK0kK2qyEdsaREbjXizESMzjUFf2koH4+
-# data 5DwAo/oAupMH7s1F+7PR5sdMCHMAvaSAgo+ZJ7BcDd51xEj7YZQR0OJH0INW0O5K1qK/EvIGOpgE
-# data LZrJ1JJTGMsa5g/YwWvSB89yoGOLoUmO0IurJIr5ghwlEaDxO2hOKOOAOiqO+w5kDMYVBQojoBcr
-# data oReesIdUSKqYzGbmEhnZi/5eo7/O0AtP0OfK9IOlfIa+V6IlJ2hfJuRZS35AX47Qyp5kKbONVJMk
-# data phpjmQHNmgY9ukjk0CANaQcWbMF7OeQldEcM2y4Bb6Ih776QXQlZQSaQZGhODLMeHPKG9nhCG15D
-# data Tl2YXmizHziVxAxkQmGnQtzvD7oiwGEvJoDsgV1mQ4JTcLUSOreMsQFK5JFRsCtPvNUDMv8U7Y0G
-# data evijnQjcTyBxsFYNypOhIytAwRT0vpizumimBtZVTvwYOSMDd/4mkdDFWdD6haB7FxkMK1uJZzMZ
-# data D2jnSEh/BXgazWBUwMF4cPR7lBOYSaQR7TphXPPJC9zRgcYkZjWTTEaDN4uJFghyH1iSRv4F+lOZ
-# data 2ZBGKu5vhuwiyGpwMxmoUQUJ/wbq55DFaPMUtP9LaPlKJg5cTSBzmTzglZgJB+cS6H8AiPaWQ6/8
-# data GTkswgAcZYCyxRjTRBLMuKDuSqAJ1bvb5FuiYBLIPdgs1ZzvoaHBzHLwoCcQWIm2Y5iRjA9hMMYx
-# data sP+Z4MoRMpKZz6zG2+Gwp/6Q7ADgYwna+YARYRzLmJ3AkN4MnS/4mIyFfgyDJrlCogdgF3rSnVnL
-# data 3IK2BJLD6GsI9H0zRqhEOz9A5w9Ai1eAxwHAEjlzD17oM/S9GJoYCfoWM9dIE65VwB86fxQOXGFA
-# data Tx6ZSLoyg6AJnqB5AwmC3gwhn+LJAkjuFqxhC3SEgZwFqOMFtH5K+sB6HoH7ydCFGlhIEOlEEpkr
-# data oPYBrMmDbEQbZeh7CfkQthfP+MLfrEdr1eBWDt4XAwUodq9HG53hUxyhX59iNB9gVGsJDzr8b/xM
-# data Y15BbhkYhRTa8gOZyswC15KZfbC9acx5aEMymQ+9S4IdqoBVb/D3JVmNO/2YOeBJAnRmLriXAJpX
-# data MMWwm6fg/ErGDtopJc5kNOx6FfzMLkg0A6USaOlMoFI6NH4fyiImFigmgv26Apm/g0UMIQPJSHIA
-# data OlWFsciYaRh7DLRBzoQQFSgLIDtJb+ixCPpSAHzS4p4SvKuFXveC7kXh7AlUmU9+Aa090e4k+JWV
-# data 4MV9UNaNyYcvmAkOPcAYnnPtBkCiDsQPXi6GCSLH4aEHE2/GBxrVGeMbj1ELIa06YKSQUUJzvoOl
-# data nCSfMhHMN7A4+B9ox2Lwlgdu2zAacCYPPKQxiDcsKwJYtRdyCoAuzIacVOhxLfRhPDMKFhQHP7EI
-# data 9H4C+gog8dmwg1LwNwb2ex0aHAZt2oBrZ7S3Dto6D35LRPpCT+6QP1AjA9R+SoYwjkABFn1HkBrQ
-# data QMehQds55Br5HfSpwGcp+K6CrH6G1U4kDZCTBfzOAs0bIGNPeIdpTC+mGW+twzizYEcJsN5+oDYL
-# data T/yh0dEMH/fPQl4l0NxpzH9gj1tgy37Qtavowx9+8jWHnD3gIbqg3c/R90ZyCHorRL1JsM8IpgF9
-# data J4N+V/AkEXxVYdTd0JOYQ4ZHkLY72vcDBwaQH8k34PUsYEIv5iZaqSEDQc0G6PRuRGhZzHgyAiN2
-# data wiiC4UUcMOZkcCUEVnUWeiEEKmfhuSPs+SrwyQejXwIe9Gd4ZCgix+XAqE8QL6SCI4GgOAEexxMe
-# data +EPIL5KhqLwaVCUBoxaAmmDEGoPguYsIIgnQqwFnrgDNIzCehRj936C1H7zKTFjlEhyryXjEC55M
-# data FHxxf8SrfcHXacwmtNOHCYZNZqC13kw0+JUE6yoD36OBqrGgQA6u7ICcclD/JlDXFRaeDT9HI6GZ
-# data oKuF+n9mKWwAcRJ8wSwc2bAaP8gvAbqiYobjbzRofA4pb4Vfeo34QwyeH6IxAWxMhfGEYzwVsI0U
-# data YOJXsJBp0LSLkHkULG4lfEwWSWPOQpYqRHDhsOYj5CC4PhQtfoy21wMVgqFnQ5lO8KnJJABoQNG+
-# data H+T7HFyiCDiU05wJoNYdnsoXbYsIjViHg99RQLAk4EIrKE/CqPohWtTQWBN+UYKnOdAcT/hrd3hT
-# data T4xwGqLmMbBgPZnIlIK+1Yg+VkLzJgF1ZjH2iLSB88Dv+RjDFXj2CMRFddBvGmuHItahKPMLIiwZ
-# data qFzNcXwO+KoBlrngKeJERAQzgQ2JaNMMbLkG7xKBvEEGasJhTTS2dAGXhMgBlLAmFag4DAkJyH5S
-# data hhgvFP5EDn7QCDQJPeUi2qCyuI2/LlwMDX1CjQiyHAjnB7quQCJp0NaNuApkXOCHXlBLBRfmQiur
-# data gcSfcajVC5Y5GS27kS7QvAd4k1qNCW0ORH0WWcs4tDEJiLeUZg/kDNAsAnpxkExFTD0LXFExa/A0
-# data DjxMY6bCV1Csl3JUTUFvNrDN0cw4/IxHfyxTD2Rahah3Jng0lCnEOFbCc/0CHJGC3lwg0ipELUNh
-# data y43Q3RHEA7xZBBT7A/qih8TSgG2l0PtJHH48AMeTkV+owU0LIs71wN4E5kfQ44laa6BRy8DTWIw1
-# data HXTBWpk7ZCmRQEengY4k0P8MeC8mlAO5pC+sWg0M3odYcxYyg4Vo6zPY/1D4pb0cxauhz78ikosE
-# data tn8F6TlBWzWgYQpiOi/wKRDY+zFGmcZxZhreFkEDe8FnOIG+XsiVUoHBEiYdPBOA86146zk4qGK+
-# data IpRj1B5iQcNxDpn3AgmSESs/x0g+RJT4HRnH1GEcuWhZCU3pCi/RChQYCoR4it69cZ4GXRFASy/D
-# data GssRRXyBVuNIApfzRcDT2EOfB3Ox6QvE0i9gXU8JzXIyccTAijYAOarJKEg8DT8l8LIjEWduAkKm
-# data Ybz9gW5uiEOiYOcTkXeKQMUe0LeS2Y8eu4HTvyM6Hkj48NARsAAx4qHBhH7B93q8gcyW+Yz5hJmO
-# data nHM5dNUMLdyD3PIFenKALF0heeopvwF2RSOD+wptrIHm9oel/QKfHYG2DRiVmuZAsGQRRpqNaMuI
-# data XmyBaFWgXYlc6TfEVwtAEfU9aZDyG+LBpDI7gP+fQy++h4WkgGIL7K0AOag/POlZcMQHWZMWtkGR
-# data SQMuM+DeBNg/zZ0nAc9nIqeaDN3IBB7agNN9gPtboJFH4CUyaMyCEZwitqAIMRl6/h40i4FJs8E1
-# data f/IElqWBh32GEcQD387BKgai1m7iC92bgLfGQ6dswXs1aJsMXUmFH6NzBQ7MBiYSkd/HQLEE+JZo
-# data ZKjDoAOb8XYA6sQjXj2EyEwIKZ8G9cMgU0fowgTIIwPxXjz8d1fmL+CbHWT2HPqBdmADfSENW/iF
-# data bqCkO5BwCfLej8H7lYg7voF8yoAE68lj6K4rcHMh2QT/PxBo1AruTiBrmV/QUjX5CJyIhVftxfQh
-# data NHL7G1K0Ra+Z0O4PiBE6NpfhMTlcPLgSehMFbiQxMUArKficDJS/Aol/hdEMAdplwWpdYPexpAsi
-# data xSwuJmpFvQhkGEtAqQwacAjZcRk0JpRZAU7k4L0IjBh5O1AByAML8gR+LUXedQa5RSSzEZqRzVRy
-# data eEnnOezA3c2gZT78QAS84gH0thC6Ugy0UzN8aM4+RFsDkJF8jndmoc3RzFyMJhGZQAPQaBnaV6H1
-# data n1FnNWISD1hnDnwtMBTeNx5tfIb2AqH3PQnNFgdhzBuBBy/xdy76PQmORDI0ahMyd6GD/4K+aKDh
-# data DtAWP8iEYmkU6v8bWPMauqJE/N4H3uZDaMBGJgXcc2IeYMyvIdcVzGFQ7QHr/wItTIPknGGdQmYN
-# data WqAZTjiyklSgVyxih17Q4BJglRsihy7QxiC8JQQ2TACWxyL2uUYWAaU2IHuLQ2Sph+UNhcZo4DNc
-# data 0YcUFK2AF3KGB56PUYzBu/MZOr8yGPYbDjnmwweu5OKYdLwzG96/OzThW/T9lDCMA/Kq2aB9Lqx2
-# data MfMbZN4PUsgAEl9HT5WwcRpXr8SzLpDdSobmfNXAn0PoxwOSK4HNBkNea2DHdA5pMXK6BMROZ0Hx
-# data MvB1LDzuNGQIPPxsgY3ChqD1q2FXm7nIcgXzCehoRe43l6yDZx4JnZoMrTyJfLaB2COyywKn+yDO
-# data o1waCfQPBR9DQWEForunZB7qrOc8zhj48B7IeY+D9mWI7sLAjwRIdSXuZUNng2BjFzDKeGjkh4hH
-# data fCCRUFiiN3T7OPkBOhTJ0P+EbQM8zivY2GngUgzGqYIfpJFWKGRqz2QDeeyh74uZEXj7Y1IJr+PD
-# data 2fJIcG4VpJQJf70GnEmDduQgCvEGZe6w3FnMMkgkEXazCdoSizGL0NpgILAE3PMGV+FToNd/I0o7
-# data Clt+CUTtB/15jpx8NTd31ghaZnGxXhHyVin6pzOJfcHTNHgjqtVPEZFN4jK7b8g4SGM8Sr2huTQm
-# data fgT/VcphGPIhDvMbyQzEJiJgajI31/gdeBCEPlwI/XHFcREy/w5WNxoj7YI3MmBbUaD0NXSCokM9
-# data JEDnX6fARoaD4xHQjpdocwH6poiYB896BnfUzCD8KGFHk0DtK6ATtcV+4MlT6P9CGhcgl0FkCNSY
-# data iQzsCihikSlpEIdMZ8JQKwwIlgBcSUbe9CEkMgs9fwfcvApO3IdeN0DX6ZyGdUY0DeMXMtQbQash
-# data rST0ugyothRoEIr+3yBXuUKOISqLJSEYpSc06jdolBl8fwoEWQMJRMJ/fQXPFwu6OyG7oHnpBWhB
-# data DyDRRmj3ZxhnLDJPDXB4FiS4Dk+ncdH7cnj0sYj2Ea2C96uBtf6cf6mEBT7HGOncaSbTFy1ocO9z
-# data aMptcGA5/Jg9LGQW3ogCzw+DmzR3W4A2G5C13oKd9QUtYmSUWxDff4w+aHReih5n4B0/0gnycSfd
-# data YUGp8KzR0PSFwKhMhs5LzgICPIVGjYEUtbDKMeDKUMYV8qGRjRzyXQW++oCaGGjNNcgsGV4kCzFw
-# data BpflfYifNaDmNTRkMfzYDGY6ODkNOBUJKSfhDQOonMpcJU14Iw06vRSxVBZaCwQu7yU0yolB78mo
-# data XQlsRcYBac3CWP6GVwpH/PM5+O4DjnnDS4i4DG4l/o5lPoI+zoPe0vm4OtjPGdjkWUK9ox/6eQR5
-# data VcO/lqCnPpD6IdCTgHr1kIYQdrcampiIsVMuGcH9aniFI3jXA5iyBlG2EGgzGJERMjBw5gHep+gp
-# data gNemdlJKhgOFu8ESPkU+GQVeRkFvEzHyMHiBVNy1gXS7kC8RoX0G/ZnPbEadObC2WGYT+hoJqjyA
-# data bNuhryvBrRegLhu9mxG5jYJ3XwNcFREaEw/BWIYgXpgEjYqFBh3BsxhgaijojIe3GgOPKoAUA0Fj
-# data OFpdCN1YiNFdhu05wTqyEMvF4A0G6BYJzmdAZh8AQSOg93SFwAHtd0ZM0wtthEEr7Rk6fy0Er9SI
-# data 1uqAErPwbhn6i4GU5yOXDIWmOQCdPgKa6qENDK4j4PdsEN3EMQPBzYdc3BeEchK07Xfg5bewySOw
-# data p++4uDYZeeFzxMazgC3J6K0EHA0CkmbgzR2wgzf4CQXW8oD7c0gNWlHDU/wOTXaCJc7mIlsV6v+G
-# data 3CAL2Nsf2jgb2lSIyEMF/KVItQWSlzPDgM0lwKCfEenNh2UPgH59QdyAgX0RPaVB9jLw4CLOYmj/
-# data CvTUAPRZiVFthMUIMDKMHJEmtdZIaJgKuUIgqN0MqqYjvglE/WncvADNnUUYiyMQJA/2/BXwawX8
-# data VQii3CTo3BrYfRwwyg768IpQqiqBg6XwXNmIONZx60v7uFWwMeB0OReX6UkbeDYbtqEFrYkYlzPT
-# data HSg4Fy0xsP6PyRi0E8nQHJDqbxT0sRcweDrinxRwn1qBHeEhYg4CplfA31NvsAIc6IRMxBW6PQm2
-# data PZ7phx8l4w7Looj2G820EBV8CA38AWMCMsNv0ygvFE82QDbUYioRuayATZ4DzaHgphe4QtcBpnIr
-# data J1R/dCQQaFgGT7QZvPgTlMaiXRvcoysCI6Cta6DvlIo80DUZrX0EXmjAu0hof3fIUgkpvEHtWKD0
-# data UnBrOmzSFe2sRPw9E1p8hFDOj2ZksBIXaNU0cOhjLgNZgShRhTEkwFt3Q348ncaRhEYt/ZmJyMNG
-# data I2q5wK3HLWHagQ5yYMEaSIpBrQT0IQJ+RmL8r2GjvoiKbGHBU0H5GpTjoXMMLDwQ+tsD9K8GPo+H
-# data vFXIk5sgiQR4Fj7nUTIInQmOgSUaofFfAH2/A08ikFOvpCtOuDsL968ikpsMjMxEZpYASazAnWQm
-# data CzyIhLVdwdiKoc3fIu6LgS9IQyTkB+oywI+NZBBqBIGG74CRG6DXQegvHjHfRbTpBb56IYb7F6z4
-# data EeKJL+CRW8EdXzKYyQQny7mZmtfQcW9oWQ7Qhs5RfsjQmGgCIgAGdzSQziz4wGLkWTXwqGsh7Uz0
-# data 7AodXYvsYhadOYKOA61A1RLQHgHOd0bU1QP6kwotLQFXJ0Pe3uCcFrpAZ3BnMUNAVyv81gygTSL4
-# data 0Y7xPABv/IGNDLDVCVlyIPjvhP4GQZODMLrOkPED1POD9PpBOr9Aa+xJV3jkCeDkcviPeZDkS4zI
-# data l64FYxSzgCVfkA/gu+l8Swm01BO+TsythUQgx1jJrIPfSgNPEPchUroC7zSBeYRRr2CmEDrW7uBL
-# data NTB/FupTD8xjaO5fAutcjFjdk5kCH9kd9rwKvV8DfVfQ6jfg9d+E6qwQUtSgtIGbl5jFUM99BuU+
-# data iHlskMutxFtexJuh2kl7pHl9PGTZHdTwmBD4jDa81YacczjJQF8WcLgzbL8VB2yAyYIVbQIOz0As
-# data nwfJT0e0oIL8VIhJSmCDS6EhFMdoHjwUljsDI6W+OpbQ+WAbHMuAlmncKksGNNEPulYCPfPEaJ0R
-# data Q2XhzgKGzsj2wPMqSEAManzBkzeQeTG1NFhTX+itC3GDZqrhDzwJndGMYQoxsjj41QzOMl9CBhoy
-# data jNmNOzRPXoCxiIDAk2nfsBMJNAe0IUt9CNvdC78dz2H8R6DHBVQdwvkBxvclkHsuOFaNsYhACewR
-# data iNsTNngQ7dPM9ChozIIXtsEbPVB7KfhkjSeyEF2vxpOT+OkFvnwMLVkPDnVBrkPnyNLQ1mj0OwZx
-# data YB+0NZ/ZDv35C1ezICFv2F0OOELXJldCg57ifiidU4fcPCEpFXwzzS4T4P8pEhZzc2nTwBMfbjUp
-# data jnyP3s7DI69Ea1J4MyFqx8K7RMDLZ0MDZ6HdVaCQzsR4Q0cS6H4CaLg9JJdP+PAdn5FE6D2NJ9dD
-# data uycj/wlGxBcObRnL0FVZuk5YgeMpeDcKnnseZDoNaNIfqO4F9HsDCpYiUjhD0sGNPHCdxnCH8OY1
-# data QmdQPJnZ4GtnOgfPxY1ncP0VpJVD6Kz5Clh6PGyhBNqcgdjnEXDlKKx3JPMtMDYUMUIv5lNQ9xwo
-# data sxr05TCR0IB21HgJH5aKuJ1FZHKB27eQjCc2wI5lyJBXMjRnpLj+KUYQi1ioAf1UoP9wXIsZgh42
-# data QCqzwHsl+qd7FYLoeijOFYSu3Lei7scY8xqGRhCLEYkJ8DSUzqTBR+wAui2nGRAJJgOY66CZZo4e
-# data QHA1vJEnMO0IWm+Ezm0D9SZgSDCQKB6aPRS9TEaft/C3Ap6sCrL7DXltKSKabGjpGPRD8cCbrqxh
-# data LA7MMfBxDaSyGqgcB8nFwjYHYLQUb2SwBSns+Ht4h52ICVSg7jnubkTE9yEk7w5d+BDyWg3/5YRe
-# data RjEmoMI6ZDHpkONKLlKTI6OmmTZdtd5I/gAHCzDKOXQXCu5mkTBkVw/JT+jvY1ILWgqRg8zD2LXQ
-# data 1tt0bws0k6K7GbGCiLkJaZRCO8dD0w5gxDGgktL5ArXWI84ZC7QWMj8QMekMWmnkGMHFUleRt3zE
-# data +CLfPYN+HSGtboh1x9D1L9BZDksdBl1IREzpx5Ry62EJTDf4mkFkHvTuFnRxJeqt4KwmDvwbivfo
-# data dV/8eEIXxiNnHIzYcDXOdA3DjiwC5+zQ0ipQ0RtyXgBNdSTU2oaDE7OAOJPAuS+g6V6I9ocC9RWw
-# data 8gwgKR1TH/CI+uzrQOJAeFQ6g9sHSEZnVOqhQa5cRrUS9D4Hlm1Aixog+FNwl+KIMzJqDWJCKVdH
-# data jbwkGhHHGNjGNCCLGFQM4Giic78MNHIU2qZ5Uh43R6SCBSUwdDeSC1C6F+MMe8jm1h+oR7kIDEmH
-# data fl5EP6OheUMg1SpC17bakAvJGQWHoKNBZT9Il86uruPyy37QLUfwbTIi0zd4R4ZR2zB0N8Ya2FE6
-# data 0MIFVvgZt/+DZlAyYG0it44ygpEztYRiFd1N4ALLmQL8KCE06/oAlDVwK3NJsNckzl+JQVUml016
-# data QpfFsJYkSJbOrdWDlxtJBreTYSusLoL+h4OMG0YyBZi8EFKJQu/JsBwZOJkNuT7lVthduNmvFnBv
-# data MnDiOpnI0ZbIZWOuiHlUjBh66cDFhxK6i4o8A3XTEA2nQX/SuZXovYhK6RyBH/AgF5a4DtZrQFT9
-# data BXyMPbQ+CjlTGvihIRLYOaIS5DVB0C1HYIkTRn0IT0qgBYnQ2QeE7v2JgPy+BKIthx6NQyT1C+h9
-# data AY9TCi+xB7rjAklFQYucETF8RjYiEl+PcajRqgbcPAp6PwVdCfDaqAlfIIUm0rlBR2YUE4/eeiM+
-# data EDN0JuIjINN88HEZOHsL0UoofNQVbva+mvwJi3oOWpBpQYvpGpgnWv+MrgogKprN9OeiNJp7OGOc
-# data rtCEXtDGT4Em84GREdCf6ejlFWS0GDKkSMjAr9Iory9D1+4no//BKH2LNmORF6xh9kOv5IgzVjJ0
-# data 7OlAChoj9aHzCeBAON2bQddpCY3g6HqWL2K2ldD/Kxj9AdBF12MngF665v8GWj8fWpEI6oXQ/1CG
-# data rjV1Bl1JoOkiznsxygBkFaeJD/TyMNB2FqzGC9L5G/hBI1VPWCudWR6DOOwC7N0do72IWu6cpT5A
-# data pLcGtPeis30cen0Bma5FXFCCFrfAol+TEOYOuC+D5YvBk2hmGbcnKIHpCYyis6pAIeIOFF4F3fob
-# data sUwycjgBbC4d3taM2DIcfDGiTycu6kMOAW04hUz0E6D2YPIEbakwGoL8oxT953MRzmy03RtIfQHj
-# data /xi6noJRL4ZOOKAVb8h0Iqj0hTd5Ds1bDr2SQEtycA8ZAOxwNPrJQFw0F1wF/qHOekh+FqIveBfU
-# data ew0ZredmPHtjRElo0ZvO7UEey3GvBPqjAh57og06Z01jcw3NM+juA6DZctgcD9j2FPpL13M1hGJI
-# data I6w2GjlaBOR8HnZLV6Sl6IXO8S+GdWajvcWwiRWgYjXioteIFSkXi6HrnhifJxcxDOZi55V0tgjR
-# data xVyuhzQmBuPrRz5H2xu4mapW/I2HDnyGmHEIItHNiAjWMBuYvyCvTOhSHpe5DUJL/hg9cJtG42jp
-# data Wy72p3MWobCreFgmXW+LhOSz4OdiQNkVeLtvgDLe0Ic4WATd9XUFHKO6nEG+hjQXofdD3F6YGKD7
-# data Ukg/GZH9dPDAk9AZKD9gzGrYrgrZPPWx/ZGDhMOivoEGuOKvE0UP8NwNkbAYMbs73l4JCx7NNHOR
-# data 0hogZTAodEZ7E5GZF0OLLtJ5YOjJQkjJuo5ZDtumvi8GtL1CiwfB7QguChdCpqMRY9wHDw8i7opA
-# data DNwZ/i0GOfynDPWisbCHvvDCizGmDfCTEZBELJcXZSOKoWsOWcwp2AtyVSYbEbgD8h6qTysZH0S8
-# data L+CP6MyMCJSYuTjEulOvBB4SkTIpgNTaYJfViPsz4DNccJeuRGhgRyfhub2IDzOKrMIbdO+TI/iw
-# data HqMS0T0BsKBh6CcbrT8kDszHeH8KYouneOMW7HQc6YRM25d8yM11z0J5PeTwEZCKzmqXw6aEiBFp
-# data zJME7ZqNEUxDRhkNHkbCMtdyeukEDU+GflRDB+nqdxp4V4Ko+yW4PYehO+fe4FkWtzp5EpjtBG7P
-# data ozPEdIYQXKD8vQ8Ln41ssRq1yoEMdC+bK5el0p9BsMJROJdxa20qzkrmI3ZKhKfPoXt9obsL8CbF
-# data iWkMnY+bADo2cWgRDP/TA6NfAKSn6/ad6OwF7Hwo9Gosjd6QlUfC4noiIvwEo37FeduPuXmMORgB
-# data 3Vc0H/FtOKSxGu1VQw7Uh1zg9ujMAuIPxxlZF+LnNdCbKRR7EMf7QJPjGAE4SUe0CXjjgnIorOYa
-# data xpWADF+JSLseci1G1CID1tnDguh6+EJowyuMvjsQ3gnUbIBV0X3TKuRjKxkatR/GyOg8mpqh6BcP
-# data y9gKXpTA09G9U/Oh94OgqdNhTWLgrQu3y8EdOtUDbVXAZychbnwFq74PiSVAT6GviKLU8IIi+NWF
-# data kKY3cP4IYsDJkJ8Y8cxg8CQLcUc+fPdRQlfl/gNr8IGPHUf2QefS0IIMHvINotwxiOd70sye2+Ed
-# data hWgjiaGZ/SqM4yTJ4fS+DXHuTFjPt+CUAD9OkDkkCb6sAG3LQGkZt9eLxpahsPbL5A6sPgbtjgIn
-# data Z8GmVoFjTojf7Qjl89/gAFCMbAcv15JPmN8R4ajwfhqOZEShedCBnjinIBf8DvxJR2aaxEyErVQA
-# data 7Z7TVQRogQ8Qn+5qm03oelgwagwGp+O5FezJyMj8wclcIO4aOpdLWMSbdN+tHPcTEAmmMd25vddC
-# data RAVjgH1yxBVrwIsoYMY4aOUuaNhIhmZQ3pBRPDQmnJlAzkEeUqYSERLwCXp3GFEt/Rz7C+gzXSu/
-# data CNSaCvr3US8M3zUS2psD+9+Ccd7HSAI56/4CtmRBGy8QGYjhQVvBnxnEC9rCAMEa4Mtl+PsNLDOB
-# data 0BX2W8h0K0GDPehN78gM6tA6nc3zg1+h+E3nVel60UwOmz9C277o8yj0ppTOgeEdCbTqMvEAAsaA
-# data c9OZEaQTxX/gQQYi6u14thi8m4snPsxX8LAh4NNijGQz5HCYfnoAUTnN2z/nNJX61NdkP7LRxch2
-# data 2qGHNNOZCfnORHbhBMqkiIfk0JANoHAd8I0AMZ04BKlGRD4IVnQaY1wH7sRAb1xoFg9E8MZo1aDq
-# data PrR/JKRbAbsXM3T+ZRqscQ0sWA6u7OV2pLqjNAs+EPE5MwI8/gHUIMNg6M4smiHCC0D/vMEpf1gH
-# data zStDQH8J2qTRJd0rp4GUJ4HG++D3WmiHDBpVTgYC3eQMA8qqoZmuwC4aBdAfESSzA7h0FXqWAOsI
-# data YegukFggBQ/nVnhJut/KAb12pusC0PlpQN6FhM5ajIWnkeNMVxkC0eJCSGQwaIhgAumcPVDeDlHD
-# data ItBZDQp7ELrylQ7uJjJ5kGAz8WUWctcfg/traSwGTtWBoq7wrUJgbjP0OxxydkXvXoj1uuBHBksZ
-# data we2o7gVfqgQNNMoYgyxyFuhSIX4KBU0ZqOUAXUxggpHnSGAX3WkuCEpuIOYQwx/3A8cRfUNelbAD
-# data Gg10gT/5N7LDvbAOCXBNiqiS7oKMQpuv8fYZeGdP4sl98mADLEvE/EEjPwYYj5pZsMYLQJ+HXPQc
-# data w2wldP4nD3LshXsrkdvOBBpXQpt6cfPKYzDC1ZCWBJz6BBrlB2xbAG+QALzMQzZzmtBdg0HQh3iM
-# data eh/scAJiAwaRpwbe9Q10uBv8wSm6WkHoHs29GJcNeNzA7Ts8Cf82DXR/g2d057oUz+hutmpoqwN6
-# data GYU36E52+omNLPCD7p9TgvJSyJh+YmMCMw+6Q3dEv4TkNkCL9pEB3OdEfoHmbUQNOn8WgJyffmaD
-# data 7pzrTLphfNSvpwIPj4HmEKYruPoVNHYuxkx9UAki6M10xyXQvRF+E5Rg9HRPQDQTy3E5GVz1BOYH
-# data I3oMhz6eRWTqCIq2oG8qPTEQaiZs8xrhQRMfwAOk4T711g3Q/jhuNj0RHq8S2JFFNnOalwjvkAok
-# data oxn7VvixK9yqX19QVIse6e7XbxARrEFPQlD4C1kCGX0DT+sN/KWfV3kNHpRAEr24PcEUE77i6AxE
-# data XpoMW6YrGWGoOxMaSHHoFexgMUP3NA/h4q8KcJzKbieoGYUeZzB0tScTuJTCAELEjJgvthPbix3E
-# data jmInsbO4k9hF3FncRdxN3F3cQ9xT7CbuJe4t7iPuK/5Q3E/sLh4oHiQeIvYUe4m9xcPEw8U+4tHi
-# data seKPxOPFE8QTxZPEn4iniKeK/cWB4mni6eIg8UzxLPFssVgsEQeLQ8VSsUwcLo4UR4ljxXHieHGC
-# data WC5OFCeLU8WLxJ+Kl4g/F68XZ4tzxJvEm8VbxFvF28TbxTvEeeKd4l3ifHGhuEi8X3xAfFB8SHxE
-# data fFR8THxcXCI+IT4pLhOfEpeLT4urxWfFteI6cYP4svgL8RXxVfE18Zfir8T/En8j/lb8nfi6+Aex
-# data Tvyj+Cfxz+JfxP8R3xTfEt8W/yG+I/5TfE/cKNaLTeL74ibxA3Gz+In4qfi5+IW4Vdwmfi1uh5o6
-# data SBwlnSQuEldJZ0kXyQcSN0kvSW9JH0k/SX+JUOIuGSgZJBksGSLxknhLRkp8JKMlYyUfScZLJkom
-# data Sz6R+EtYyWyJWCKRBEtCJFJJmCRCEimJkkRLYiSxkjhJvCRBIpcoJUkSlSRFkiqZJ1koWSRZIlkq
-# data WS5ZLVkj+VyyVpIpWSfJluRINkm2SLZJtkt2SvZIiiR7JQckhyVHJcckxyUlkhOSUkmZpFxSITkr
-# data aZBclVyTfCn5VvKD5N8SrUQn+Y/kpuRXye+S25I/JHckf0ruSQwSk8QsuS95KHkkeSxpkTyVWCQv
-# data JW8kzsGdgl2DuwZ3D3YL7hXcO7hvcP/gAcGDggcHewYPDfYKHhY8PHhE8MTgycFTgv2DpwVPD54V
-# data LA6WBIcFRwfHBquC5wUvD14RvDr48+C1wZrgrODs4C3Bh4OPBh8PLgk+EVwWfDq4Nrgu+N/BvwT/
-# data GmwINgY/CH4Y/Cj4afDz4LZg2xC7EKeQriEDQqaG+Ib4hfiHBIQEhrAh00OCQmaGzA4JCZGFhIWE
-# data h0SHxIYoQlQh6pC5IfNC5ocsCFkU8mnIkpClIctCloesCEkLWRmyOmRNyGchmpD0kIyQrJDskJyQ
-# data zSFbQnaE7ArZHbInpCCkKKQ45EDIoZAjIUdDToaUhVSEVIZUhZwOqQ45G3Iu5HxIXUh9yMWQyyHX
-# data Qr4K+VfINyHfhXwf8u8QXchvIbdD7ob8GdIY0hTyMORxSHPI05DnIS9CLCF/h7wMaQt5FfI6pD0E
-# data YW0oL5QfahtqF2of6hjaKdQltEto19CeoR+EuoX2Cu0d2if0w1Bh6MBQz9Chod6hw0NHhPqEjgn9
-# data KPTj0PGhE0Inhk4K/SR0aqhvqF+oKNQ/dEborNDZocGhIaGy0PDQ2ND40MRQVWhKaGronNCFoYtD
-# data PwtdG5oemhGaHZobmhdaFLo3dF/o/tADoQdDD4UeDi0JPRFaGnoytCz0VGhV6OnQ6tBLoQ2hV0P/
-# data FfpN6Heh2tAbob+E3gy9E9oY2hz6d+jL0Deh7aFEaiO1ldpLO0ldpZ2lPaQ9pR9Ie0l7Sz+UCqUD
-# data pB7SwVIv6QjpBOlE6STpFOlUqZ/UXxoonSadLg2SzpCKpRJpiDRUKpWGScOlEdJoaaw0XpoglUsT
-# data pQqpUpokTZamSFOlc6ULpAuli6SfSpdIl0qXSVdI06SrpGulGdJ10izpemmOdJN0s3SLdJc0X1oo
-# data 3SvdLz0kPSw9Kj0mLZGekJZLz0nrpA3SL6RXpF9Lv5F+K/1O+r30ulQn/Un6i/Q/0pvSW9LfpHek
-# data d6X3pI1SvdQgNUnN0vvSJukD6UPpI+ljabO0RfpE+lT6XPpC2iq1SP+WtklfSV9LGRlfJpDZyuxl
-# data DjJHmbOsk8xF5irrLOsi6yrrJush6yn7QNZH9qGsn6y/TCgbIPOQDZYNkXnKhsq8ZcNkw2UjZCNl
-# data o2SjZWNl42TjZRNkk2STZVNkvjJ/GSubLpshmykLloXKpDKZLEwWLouQRcqiZDGyWJlCliRLlqll
-# data n8oWy5bIlsmWy1bI0mSrZWtkn8k0sgzZOtl62SbZZtlW2TZZrmyHbKdsl2y3rEBWKCuS7ZUdlh2R
-# data HZMdl5XITshKZSdlZbJTsgpZlaxadkZ2QVYnuyhrkF2WfSG7Irsm+0r2L9nXsm9k38uuy36Q/Vum
-# data lelkN2Q/yn6S/Sz7j+yW7FfZ77Lbsj9kd2R6mUFmlJlkZtl92UPZI9kT2VPZS9kr2WtZu4wJsw2z
-# data C3MIcw3rHNYlrHtYnzBhmHuYR9jAsCFhXmHDwkaEjQzzCRsVNibs47DJYVPCpob5hfmHBYSxYUFh
-# data M8KCw8LCwsNiwxLDksJUYclhKWFzwuaFzQ9bELYsbHnYirC0sNVha8I+D9OEpYdlhGWGrQvbEJYd
-# data lhO2MWxT2Law7WE7w/LDCsKKw/aG7Q87HlYVVh12Nux8WE1YXdjFsEth18K+DPsm7Puw62G6sBth
-# data P4b9FPZL2O9ht8PuhP0Zdi+sMUwfZggzhd0Pawp7EPY47EnY07DnYa1hr8PehCEMCLcPdwh3DncJ
-# data dw13C+8T3i+8f7hH+MDwIeHDwoeHjwofHT42/KPwCeGTwqeGzwqfHS4Ol4VHhEeGR4XHhivCk8LV
-# data 4anhc8Lnhs8L/zR8efjq8DXhWeHrw7eGbwvPCz8cXhF+Prw+/Nvwn8L/E/5r+G/ht8P/CL8Tfjf8
-# data z/C/whvDm8IfhjeHt4Q/C38e/nf4y/DX4W/C28P5EYII2wj7CIcIx4i+Ef0jPCI8I4ZGeEUMixge
-# data MSJiZIRPxJiICRETIyZFTInwjRBFTIuYETErYnaEOEISERwREhERER0RExEbERcRH5EQIY9IjEiK
-# data SI5QR6RGzImYGzE/YmHEkojlESsiVkesiciIyIxYF5EVsT5iU8TmiB0ReRFFEQciDkYcijgccSTi
-# data WMTxiBMRJyNORZRHnI44E3Eh4krE1YjvIn6I+HfEjYifIn6OuBlxK+LXiNsRdyLuRjRGPIx4HPEs
-# data whLxd8TLiNcRJJIXaRtpF+kU2SmyS2SPyF6R/SKFkQMiB0Z6RfpEjosMiJwVOTsyJFIWGRkZH6mK
-# data nBs5L/LzSE1kemRmZFZkTuSOyLzIgsjCyH2R+yNLIk9E1kd+EfllpC7y58jGyKbIB5GPIpsjn0a+
-# data iPw7khcliLKL6hTlGtU9qkdUz6heUb2j+kb1jxoYNShqSNTQKK8o76jhUSOiRkaNihob9XHU+KgJ
-# data UROjJkf5RYmiAqKmRU2PCoqaGSWOkkSFRMmiwqLCoyKiIqOio+RRiihV1JKopVHLo9KiVkZ9FpUe
-# data lRGVGbUuan3UhqjsqI1RW6J2ROVF7Y7aE1UQtS/qcNSRqKNRJVEnokqjTkaVR1VEnY6qiaqLuhT1
-# data VdS3Ud9FaaN0UTeifoz6Keo/UTejfo36Pep21L0ofZQp6kHU31FtUe1RTDQ/WhBtE20bbRdtH+0Q
-# data 7RzdJbpbtFt03+j+0cJoj+hB0UOjR0WPjh4b/VH05GjfaDY6KHpGdFh0dLQiOiV6TvTS6GXRy6NX
-# data RK+KXhu9I7owuii6NPp0dHX02egL0Zeiv4i+Ev1N9PfRN6J/iv4l+mb079F3o/+MvhdtiDZHN0W3
-# data RDvE9Iz5IGZ0zNiYj2N8Y4JjQmKkMbKYsJiImMiYqJjomJiY2Ji4mIQYRYwyJilGFZMckxozJ2Ze
-# data zKKYT2OWxCyLWRXzWYwmJj0mM2ZdTFbMhpjsmJyYTTGbY7bF5MXsitkTkx9TEFMYUxRTHLM3Zl/M
-# data gZiDMYdiDscciTkacyymNOZkTGVMdcyZmLMx52IuxNTEXIy5FNMQcyXmWsyXMV/F/Cvm+xhtzI2Y
-# data H2Nux/wRcyfmz5jGGH2MKeZRTHOMJebvmJcxbTGvYtpjmFhBrG2sQ6xjrGtsl9jusT1ie8a6xfaO
-# data 7Rv7Yax77MDYQbFDYofFjoodGzs+dkLsxNhJsZNjP4mdEjs11jfWL1YUGxg7PTYodkbszFhxrCQ2
-# data ODYkNiw2KjY+Vh6bGKuMVcUmxy6IXRj7aezK2FWxa2PTYzNis2M3x26JzY3dHrszdnfsntj82ILY
-# data wtii2OLYQ7GHY0/Enowtiz0VWxVbHXs29nzshdiLsQ2xX8Rei/0u9kbsrdg/Yxtj9bGGWFPs/diH
-# data sc2xbbG8OH6cbZxdnEtc97iecX3i+sUNjBscNyRuaNzwuBFxY+M+iZsSNy1uRtzMuFlxkXExcXFx
-# data qXFz4+bFLYxbGpcRVxC3N+583Jdx1+N+i7sd90fcn3F/xenjDHHGOFOcOa4p7lHc47iWuCdxT+Oe
-# data xbXGvY57E8fE8+L58TbxtvH28c7xrvGd47vEd4/vEd8z3i2+V3zv+D7xfeM/jB8cPyR+ePyI+FHx
-# data H8ePj58UPzn+k3hRfEB8YPyseFl8WHxMfHx8YrwifnH8kvil8cvj0+JXxa+OXxP/WfzaeE38uvj1
-# data 8RviN8Zvit8Wnxu/PT4vfmf8rvjd8XviC+IL44vj98Xvjz8QfzT+WPzx+FPx1fFn48/Fn4+/EF8T
-# data fyn+m/hv43XxN+J/jP8l/rd4U/z9+GfxL+Jb41/Gv4lvj6cLK7wEfoIgwT7BMcEpwTWhS0K3hB4J
-# data HyS4JfRJ6J8gTBiUMDhhSMLQBK+E4QkjE0YlTEiYmDA5wTchOCE0QZoQlhCeEJEQmRCXkJigSEhK
-# data SE5ITZiTMC9hfsKihE8TliSsSFiZsDphTYImIT0hI2FdQlbChoTshJyEjQmbEjYn5CbsSNiVsCch
-# data P6EgoTjhYEJJQmnCqYTyhLMJ5xPqEy4mXE24lvBlwlcJ3yR8n3A94d8J2gRdwo2EXxL+k3Az4VbC
-# data 7YS7CX8mNCYYE+4nNCU8THiU0JLwPMGS0JbwOuFNQnsCkTNynpwvF8ht5LZyR3knuYvcVd5V3l3e
-# data Q95T3kveR95X/qFcKB8gHyQfLB8i95QPlXvJveUj5ePkk+ST5VPlfnKR3F8+Uz5bHiwPlYfJo+TR
-# data 8ji5Qq6UJ8lT5Gp5qnyOfK58nny+fKF8kXyJfLk8Tb5Svkq+Wr5G/pl8rTxTvk6eI98s3yLfId8p
-# data 3y0vlBfJ98r3yw/ID8uPyUvkJ+Vl8lPyCnmV/LT8jPyCvE5eL/9S/pX8W/l3cp38Z/lN+a/y3+W3
-# data 5Xfkd+UGuVFukpvlTfIH8ofyR/LH8mb5U/kz+Qv53/KXcroAa5ton+iQ2CnRJdE1sUdi78T+icJE
-# data j8SBiYMThyR6J05NnJ44I3FWojgxJDEsMS5RkZiSqE5clLgscUXipsStiTsT9yYeTyxJPJFYlng+
-# data 8VLilcSvE79N/C5Rl3gj8adEQ+LzxPZEW4W9wlHhpHBWdFK4KFwVnRVdFF0VPRQ9FR8o3BS9FX0U
-# data /RUDFO6KgYpBCi/FMMUIxRjFWMXHik8UUxRTFb4KP4W/YppiuiJIMVMxSzFbIVaEKEIVUoVMEamI
-# data USgVyYoURapijmKuYp5ivmKBYqFikWKJYrlipWKN4nPFWoVGsU6Ro9io2K7YochT7FLsVuxR5CsK
-# data FUWK/YoDioOKQ4ojiqOKEsVJRZmiSnFWUaOoU9QrLioaFFcU1xRfKr5S/EvxteIbxbeK7xXXFT8o
-# data tIobih8VPyl+UfxHcVNxS/Gr4jfF74o7ir8U9xR6hUFhVJgUZsUDxUPFI8VjRYviqeKZ4oWiVfFK
-# data 8VrxRtGuYJQ8pZ3SXumgdFF2UfZU9lb2UX6o7KfsrxQqByjdlR7KgcpBSk+ll9JbOVI5WjlBOVH5
-# data iVKk9FcGKlllkHKmcpZytlKslCiDlWHKeGWCMlGpUCqVKcpU5XzlAuWnyuXKFcpVytVKjTJDuUGZ
-# data rcxRblRuVm5VblPmKncodyvzlQeUh5SHlUeVx5UlyhPKUmWZ8pSyXFmprFaeUZ5XXlDWKuuVl5TX
-# data lF8pv1FeV/6g/LdSq7yh/EX5h/Ku8k/lPaVZeV/5UPlE+Uz5QmlRvla2K+nHKXlJNklOSc5Jrkmd
-# data k7oldU/qk9Q3qV+SMGlA0uAkr6RhScOTxiZNTPokaWqSX1JAUmASmzQtaXrSjKTQJFlSZFJ8UkpS
-# data atL8pLSklUmrkjKS1iVlJW1I2p60I2lX0u6kgqR9SUeSTiSVJZ1KKk+qTDqbdD7pQlJtUn3S5aQr
-# data SV8mXU/6IUmbdCPpP0k3k/5I+iupMcmQRFQOqq4qN9UglbdqhGqkaqxqnOoj1XjVBNUk1RTVVFWg
-# data aroqSDVLJVGFqMJU4aooVYwqThWvUqiUqmTVXNU81SLVYtVS1QrVBtUm1WZVrmq7Kk+1R1WgKlIV
-# data q/arDqqOqI6qjqtOqE6qTqkqVJWqGlW96qLqC9VV1TXVl6qvVN+pvlf9oPq36obqF9V/VHdVf6n0
-# data KoPKqDKpzKoHqoeqR6rHqmZVi+qFqlX1UkWSecn8ZNtkx2TnZJdk1+Ruyd2TeyT3Sv4wuX+yMHlQ
-# data 8pBkz+ThySOTRyWPTR6X/FHy5OQpyX7J/skzk2clS5JDk6XJsuSw5PDkiOTo5ITkxOSk5ORkdfKC
-# data 5IXJi5KXJi9PXpG8Kvnz5Izkdckbkjcnb0/enbwneW/y8eSS5PLkM8k1yZeSbyX/lvx78u1kQ7I5
-# data uTn5SfLT5GfJrcl/J79KfpPcnkxS7FMcUhxTnFI6pXRO6Z7SI+WDlD4pH6b0Txmc4pnileKdMixl
-# data eMrIlFEpY1PGpUxM+STFN0WU4p/CpkxPCUqZlSJOkaQEp4SkSFPCU2JT4lMSUuQpiSmqFHVKasqc
-# data lPkpC1MWpSxOWZKyLGVFypqUz1PWpqSnrEvZkJKTsiklN2VXyp6U/JTClOKUvSn7Ug6lHE45mnI8
-# data pSSlNOVkyqmUipTKlOqUsynnUs6nXEj5IuVqyrWUf6doU3QpN1J+TPkp5WbKrZRfU35PuZ3yR8rd
-# data lL9S9CnmlAcpj1OaU1pSnqY8S3md0p5C1DZqO7W92kHtqHZSO6td1K7qLupu6p7qD9Qfqgeoh6q9
-# data 1KPVY9Qfq8erJ6gnqz9RT1H7qv3UIrW/OkAdqGbV09VB6hnqWWqxOlgdopaqZeowtVydqFaoleok
-# data tUqdrE5Rq9Wp6rnqperl6hXqdHWmOku9Xr1Nnafeoz6kPqY+ri5Rn1JXqCvV1eqz6svqK+pv1N+p
-# data r6tvqH9W31T/qr6rvqd+pG5Wt6ifq/9Wv1S/UjOpNqlOqZ1SXVI7p3ZN7Z8qTB2YOjzVJ3Vs6oTU
-# data T1KnpopSZakRqdGpcanxqfJUZWpy6tzUBamfpq5ITUtdmbomVZOakboudX3qhtTs1JzULak7U3el
-# data 5qcWpRanHk8tST2Zeiq1KvVM6vnUutQvUr9N/T71h1Rt6k+pv6XeSb2b+jD1Serr1PZUxzkfzHGb
-# data 03/OgDmec7zmjJwzas64OZ/MmTInYM60OcFzIudEzYmZkzhHNefTOSvnrPn/2Hvz8Caq/u8/ZRMr
-# data CArKIkooS8vShb3soCigRVBRkb20gZbMTJLJTPYmk8lOMskEMkmahpRV9h1lERQQFLEgKCjcIqBS
-# data FkFBQQVF+H3SDFiQ+7nv3x/f7/Vc13Ne1/XqOzNz5pw5Z2bOzPzVWcws+yz/LH5WcFZk1vxZy2et
-# data nLVqllTeTp4hby/vIM+U95D3lfeT95cPlj8nf0E+Qj5KXiB/Sz5dXiQvlsvkM+Qz5bPkerlRbpJb
-# data 5azcJrfLnXKX3COfLffKOfkc+Vx5WB6TV8gXyFfIN8o3yd+Rb5Z/IN8l3y3fK/9UfkD+mfxz+Rfy
-# data I/Kj8i/lX8mPy7+Wfyv/QX5Rfll+Vf6r/Ib8L3l9rAH2ENYYa4I1xR7DmmHNsSewJ7GWWCusNfYU
-# data 1hZrh2VgHbBOWCaWhXXGumA5WC6Wh/XAemG9sXxsEDYUG4Y9i72AjcBGYS9iY7Fx2OvYm9hEbBI2
-# data GZuCTcWmYYVYMVaClWKzMCVGYhSmwfRYGWbGrBiL2TAH5sTcmAfzYQGMx+ZiIawcq8AqsQXYImwx
-# data tgR7G1uKLcdWYCux1dgabD22AduIbcG2Yu9h27Ed2PvYB9gebC/2CbYfq8IOYV9gR7Cj2JfYV9jX
-# data 2EnsNPYt9h32PVaNncd+wC5iP2GXsSvYz9hV7FfsN+x37Dr2B/YndhP7C7uFpeH18IfwR/BG+KP4
-# data 43gLvBXeGn8KfwbviGfiXfCueA7eHe+B98R74/3wAfhAfBA+GB+GP4c/j7+Aj8BH4i/iL+Gj8Zfx
-# data Mfgr+Kv4a/g4/C18Aj4Jn4JPw4vwGXgpPgsncAVO4Vpch5twFnfgbtyD+3A/HsTn4iFcwCvweXgC
-# data r8Tn4wvwRfhi/G18Kb4MX46vwFfia/C1+Ab8HXwL/gG+E9+D78U/wj/GP8Wr8MP4l/gx/Dj+DX4S
-# data P41/i5/Bz+IX8Uv4T/jP+FX8d/wG/id+E69PpBONiMbEo0RT4jGiOfEk0YJoTTxNSIl2RHuiA9GR
-# data 6Ex0JbKJXKIH0YvIJ/oTzxHDidHEy8RrxDjiDWI8MZGYSsgJgjATFsJGOAgn4SECBE9EiThRSSwk
-# data lhBLiRXEWmI9sYHYRLxLbCa2Ee8RO4hdxG7iY+JT4jPiMPEFcYQ4SnxF/Is4SZwiThPfEt8RZ4hq
-# data 4ixxnrhAXCNuEHUUDRQPK5oomimaK55QSBUdFJ0VXRRdFdmKXEV3RU9FH8VgxQuKEYqXFKMV4xWT
-# data FFMU0xUzFLiCUJAKSqFTGBQmhV3hVngUPgWn8CviigWKpYqNincVWxU7FbsVnygOKz5XnFScVnyr
-# data +ElxWfGYsrXyKWV7ZW9lP2WBcoxyilKuxJS4UqFUKmmlRqlTmpRmpUXJKB1Kj3K20q+cowwpBWVY
-# data Wa6MK+cpVypXKVcr1yjXKtcrNyo3K7cotyrfU25X7lDuVO5S7lZ+qNyn3K88pjyu/Fp5SnlGeVZ5
-# data TnleeUF5UXlJ+aPysvJ35Q3lX8qHVemqpqpmqidUT6paqlqpWqs6qXJVearuqj6q51UvqgpUL6sm
-# data qaaoilUzVDNVJSpCRarUKp3KoCpT2VWzVQFVSBVVlasqVfNVy1SrVBtV76i2qj5UHVQdUR1VnVZV
-# data q86pflLdUDUgnyazyC5kNzKP7E72JvuQfcl8sh85gBxEDiFHkCPJAnI0+Sr5BvkWOZGcTE4lC8np
-# data 5AxyJllKEqSCJEma1JMG0kxaSIa0knZyNuklOTJAziEryVXkanItuY7cRL5Lbia3kFvJXeRu8kNy
-# data D7mPPEAeJA+Rn5NfkcfJk+Rp8lvyPHmBvET+SP5EXiavkD+Tv5BXyWvk7+R18g/yT/Immaauq05X
-# data P6pupn5C/aS6hfopdRv10+pn1O3UGeqO6s7qLuqu6m7qHHV3dS91X3W+up96sHqIerR6rPpV9Zvq
-# data aWpMjasVarParnapPWqv2q8OqsPqCnWleqF6uXqleo16rXqdeoN6o3qzepv6PfVO9W71PvUn6v3q
-# data A+rP1IfUh9XH1SfVp9XV6nPqC+of1b+o61L1qQbUw1Q61YRqSrWmnqIyqI5UJyqL6kJ1o3KoPKon
-# data 1YvqTfWhBlLDqNepN6m3qAnURGoSNYWaSuGUktJQWspMMZSVslEuykv5KZ6KUwlqKbWMWk5toz6n
-# data TlAnqdPUd9T31BnqLPUTdZm6Rv1G/U7dpurRjekm9GN0M7ol3YpuTbeh29Id6Sy6M92V7kZn07l0
-# data Ht2d7kH3pHvTfel8uj89gB5MD6Wfp0fSL9EF9Mv0GHoc/RY9gZ5IT6Jl9Ax6Fk3SFK2j9bSFttFO
-# data 2ksH6CA9hw7RYTpCl9Mxeh5dSc+nF9CL6MX0EnolvYpeQ6+l19Hr6Q30RnoT/Q69hd5Kb6d30O/T
-# data u+kP6T30Xvpjeh/9Cb2fPkB/Th+hj9Jf0sfor+mT9Hf09/QZ+ix9jj5P/0BfpK/QP9PX6Bv0Tfo2
-# data LdGkaepq6mvSNY00TTVPaFpoWmpaaZ7StNVINRmaDpqOmk6azpoumq6abE2epqeml6a3Jl8zUDNY
-# data M0QzVPOcpkAzWjNO84ZmkmaKpkgj1yg0Oo1RU6Yxa1iNXePUuDRujVfj1wQ1czVhTblmsWaNZr1m
-# data g2aT5gPNbs1ezUeafZr9mgOag5rPNIc0hzWfa45ovtR8pTmm+VpzSlOt+UlzWfOz5hfNNc11zQ3N
-# data Tc0tTZq2nvYhbUPtw9pHtI21rbSttW21Um2GtpM2S9tZm63N1fbW9tH21eZr+2sHaodqh2mf047Q
-# data jtW+op2gnagt1E7XFmll2hnaEq1ci2n12jKtWWvRMlq71qH1aTmtXxvUztFWaudrF2qXaJdql2tX
-# data aFdp12k3at/Rvqfdof1Ae0D7lfZr7Qntd9rvtdXac9oL2ovaS9oftT9pr2p/017X/qW9pb2tlejS
-# data dHV0D+sa6RrrHtM9rmuue1LXQtdS11rXRve0rq2uva6jrpMuU9dZ102XrcvT9dL11eXr+un66wbo
-# data BuoG64bqnteN0BXoXtaN1b2qe133hu5N3WTdLJ1ch+lwHaHT6kw6l86j8+k4nV8X1M3VRXRRXUxX
-# data oYvrKnULdIt0S3RLdet063UbdBt1m3Rbde/rdun26j7R7dd9qjukO6I7qjuuO6+7pPtFd033u+4P
-# data XZq+vr6Z/hl9B30vfX/9AP1A/WD9UP0w/Qv6kfpR+tf0b+jf1E/QT9RP0k/WT9FP1U/TT9fL9DP1
-# data JXpcr9Br9Tq9Qc/orXq73qGfrQ/oY/ql+o36rfpt+vf0O/Tv63fqd+k/1H+k/0T/qf6A/rD+c/1R
-# data /TH9Kf33+jP6s/pz+gv6i/of9Zf1V/TX9X/q/9JLDHUMdQ0NDI8YGhseNTQ3tDC0NjxjkBraG3oa
-# data +hr6GQYYBhoGGYYYXjC8YnjToDRQBo1Ba9AZ9AaDwWJgDFaDzWA3OA1uA2cIGuYYBEPYEDFEDXHD
-# data PEOlYb5hieFtwzLDKsNqw0bDB4ZPDV8ajhtOGk4ZThu+N1Qbzhp+NFw23DD8YfjLcNtQ11jP2MDY
-# data 0JhufMTYxPiYsbnxCWMr41PGZ4xSYwdjR2MnY5axi7GrsZsxx9jd2NOYb+xvHGgcbHzeOMI4yviS
-# data scA4xjjW+IrxVeM44xvG8cYJxonGycZpxulGwqgykkbaqDXqjUaj2cgYHUbOyBtDRsEYMcaN84wL
-# data jAuNbxuXGpcZlxtXGFcaVxlXG9cbNxm3GHcZPzJ+bKwyHjZ+YTxu/JfxG+O3xmrjWeMPxp+MPxt/
-# data N9403jI+ZHrE1MjUxPSkqa2pkynT1MWUbxpiGmoaZhptUpsok9FkMpWZPKagaY5JMEVMUVPcNM+U
-# data MFWaFpoWm5aYVpjWmNabNpg2mraatpt2mN437TLtNX1s2mfab6oyHTAdNX1p+sp03HTCdMp02nTe
-# data dNl03fSnKb1MWpZRllnWtSy3jCjTlr1dtqZsgHmYeYSZNVeYK83zzQvMC82LzIvNS8xvm5eal5mX
-# data m1eYV5pXmVeb15rXmdebN5g3mt8xv2vebN5i3mreZt5hft/8gXmneZd5t/lD8x7zXvNH5o/N+8yf
-# data mPebPzVXmQ+YD5o/Mx8yHzZ/bv7CfMR81PyV+Zj5uPlf5q/NJ8zfmE+aT5lPm781f2f+3lxtPms+
-# data Zz5vvmD+wXzR/KP5J/Nl8xXzz+ZfzFfN18y/mn8z/26+bv7D/Kf5pvkv8y3zbbPEkmapY6lrqWep
-# data b2lgecjS0PKw5RFLI0tjy6OWJpbHLI9bmlmaW56wPGlpYWlpaWVpbXnK0sbytKWtRWppZ8mwtLd0
-# data sHS0dLJkWrIsnS1dLF0t3SzZlhxLriXP0t3Sw9LT0svS29LHkm/pb3nWMtzyvGWs5RXLOMvrljct
-# data 4y0TLFMthZbplhJLqWWWhbCoLKSFsugtZovVMtvis/gtIUvMMs+SsFRaFlgWW5Za1lrWWTZYtli2
-# data WrZbdlg+sOyy7LXst1RZDlqOWI5ajllOWU5bvrVUW85aLlh+slyx/Gy5avnTctMiYdKYukw9pj7T
-# data gHmEacQ0ZpoyjzPNmSeYJ5kWTEumFdOGkTIZTEemE5PJZDGdmS5Md6Yn05vpw/Rl8pkBzCBmCPMs
-# data 8xzzAvMi8xJTwIxmXmXGMeOZCUwpM4tRMRaGYWyMnXEyLsbDeBkfM5cJM1EmxlQwcWYeU8nMZxYw
-# data C5nFzBJmObOCWcmsZtYwa5n1zAZmE7OZ2cZsZ3Yw7zMfMDuZXcxu5kNmD/MRU8UcYA4yXzJfMceZ
-# data fzFfMyeYb5iTzLfMGaaaOcecZy4wPzAXmUvMj8xl5grzM/MLc5W5xvzGXGf+YG4yfzF1rA2sD1vT
-# data rY2tj1qbWJtaH7M+bm1mbW590trS2tr6jLWbNdfa3drD2seabx1sfcE60vqi9SVrgXWs9RXra9Zx
-# data 1tetb1knWKdZZdaZ1lIrbiWsSqvKSln1VoPVaDVZy6xmq8XKWFmr2zrbGrAGrVFrhTVunWddZH3b
-# data usy6wrrRus36nnWndZd1t/VD60fW/dYq6/fWc9YfrJesP1qvWq9Z/7TetN6yStg0tg5bj63PNmAb
-# data sY3ZpuzjbHP2KbYN+wzblm3HZrDt2Sy2C9uV7cZms7lsHtud7cn2Ynuzfdi+bD7bjx3ADmaHsyPY
-# data UexL7Bh2PDuBncqWsASrYJUsyapZitWzBraMNbMWlmXtrJudzXpZjvWzATbIzmEjbJQtZ+PsPLaS
-# data XcAuZpewb7PL2OXsCnYlu4pdza5h17Lr2PXsRnYTu5ndwm5ld7Dvs7vYPezH7D52P/spW8UeYA+y
-# data n7GH2c/ZL9gj7FH2K/YY+zV7gj3JnmJPs9+y37Nn2Gr2LHuRvcz+zF5jf2dvsH+yabY6trq2erb6
-# data tga2h2wNbQ/bGtketTWxPWZrbnvC1sLW2vaUrY0t05Zl62rrZsu25dq623raetl62/rY8m39bP1t
-# data A21Dbc/ZXrCNsI2yjbGNtb1ie9U2zjbBNtE2yTbFNtU2zVZoK7IV22S2GbaZthJbqW2WTW7DbLiN
-# data sClsWpvOZrSZbGU2h81p89j8tjm2ubaorcIWtyVs823LbMttK2wrbets620bbBttm2zv2jbbtti2
-# data 2rbZttt22Hbadtn22j627bdV2T6zHbF9aTtmO2H7xnbKdtr2ra3adsH2g+2K7WfbL7brthu2v2xp
-# data 9rr2evYG9kfsjeyN7Y/am9gfs7e0t7E/be9g72jvZM+0Z9m72/PtA+2D7C/YX7G/aX/LPsE+0T7J
-# data Xmgvspfa5XbMjttVdrWdtmvsOrvBztpddrfdY/fafXa/PWIvt8ftC+xr7Rvsm+xb7Fvt2+w77B/Y
-# data d9n32D+x77cfsB+yH7Z/Yf/S/o39lP20/Xt7tf2s/ZL9iv2m/ba9keMxRzNHC0drR1tHO0dXRzdH
-# data X0e+o5+jv2OAY6BjkOM5x0jHKMeLjjccbzmmOIodJQ7SQTn0DoPD6DA77A6Hw+UIOCocccdixzLH
-# data Cscax1rHOsdmx1bHLscnjs8chxxfOI46TjjOOC44/nTcdtR3PuZ80pnp7OzMdw50jna+7BzjHOt8
-# data xTnOOcE5xTndKXdiTsKpcuqdBqfRaXKWOc1Oi5NxWp2sc7bT6/Q5Oedcp+CMO+c5FzkXO5c6lzmX
-# data O1c4VznXOtc51zs3Od9xvuvc5tzp3OP8yPmx8xPnfuenzoPOz5yHnIedR5zHnMedXztPOk85zzgv
-# data OH90/uS84vzZ+YvzqvOa87rzhvOWU+Kq46rresjV0PWwK93V2PW4q5nrCVcLV0tXa1cb1zOudq4M
-# data V3tXR1dnV46ru6uXq69rgGuwa4hrhGuka5SrwPWy6zXXm663XNNcRa5il8xFuJQuyqVxGV0mV5nL
-# data 7GJdNpfD5XZ5XZxrriviqnQtc610rXKtdq11bXS949rm2uHa6frItd/1qeuw63PXF66vXadd1a4f
-# data XD+5brhuueq6093N3E+4n3Q/5W7nznD3cPdzD3QPdQ93P+8ucI92j3O/6X7LXeie7i5yF7tl7hJ3
-# data qVvuxtyEW+km3Vp3mdvstritbtZtdzvcbrfXzbnnuMPuuHuhe7F7pXu1e717s3u7e5d7t3uv+yP3
-# data J+6D7s/dR9xH3cfcx92n3N+5v3efcVe7z7uvuH92X3Vfc19333DfdN9y1/Gke5p6Hvc087TytPY8
-# data 5Wnn6ejp4unqyfP08vTxDPMM90zxTPXM8Bg9Fo/VY/M4Pbs8uz17PHs9H3k+9uzzfOLZ7/nUU+U5
-# data 6PnMc8hz2PO550vPvzwnPCc933uqPWc9Fz2XPVc9ktkPzR48e+Rs/WzP7Nmz585+yNvJO8OLeed7
-# data F3gXehd5F3uXeN/2LvUu8y73rvCu9K72rvGu9a7zbvBu9G7yvuN917vZu8W71bvNu927w/u+9wPv
-# data Tu8u727vh9493r3ej7z7vJ9493s/9VZ5D3gPej/zHvZ+7v3Ce8R71Pul9yvvMe9x77+8X3tPeL/x
-# data nvSe8p72fuv9zvu994y32nvWe8573nvBe9F7yfuj9yfvZe8V78/eX7xXvde8v3p/8/7uve694f3D
-# data +6f3pvcv7y3vba/El+ar46vrq+er72vge8jX0Jfue8TXyNfY96ivia+p7zHf475mvua+J3xP+lr4
-# data Wvpa+Vr7nvK18T3ta+uT+tr5MnztfR18HX2dfJm+LF9nXxdfV183X7Yvx5fry/N19/Xw9fT18vX2
-# data 9fH19Q3zveAb4RvlK/C97pvgK/RN983yyX1qn86n9xl8rM/h8/hm+3y+kC/qe5p7hmvLteMyuPZc
-# data B64j14nL5LK4zlwXrivXjcvmcrhcLo/rzvXgenK9uN5cH64vl8/14/pzA7iB3CBuMDeEG8oN457l
-# data nuOGc89zL3AjuJHcKO5F7iWugBvNvcyN4cZyr3HjuNe5N7jx3FvcBG4iN4mbzE3hpnGF3HSuiCvm
-# data ZnAzOTmHc0pOzVEczWk4LWfl7JyDm815uSAX4iq5Rdx6biO3iXuH28Jt47Zz73MfcB9ye7iPuE+5
-# data Ku4g9xl3mPuS+4r7F/c19w13kjvFfc+d4c5zP3AXuUvcZe4q9yv3O3edu8H9wf3J/cXV9z/sT/c3
-# data 8jfxN/c/7X/G39af4W/v7+zv4u/mz/Hn+rv7e/v7+fv7B/mH+of5n/UP94/wj/SP8r/of8n/iv9V
-# data /1v+Gf5SP+bH/Qq/0k/6Kb/Gb/Jb/Fa/w+/yB/y8P+SP+xP+lf5V/rX+Df5t/oP+GYGZgZJAaUAe
-# data wAJ4gAgoAsqAKkAG1AEqQAc0AW1AF9AHDAFjwBQoC5gDloA1wAZsAXvAEXAGXAF3wBOYHfAGuIA/
-# data EAjwgWBgbiAUEALhQCQQDZQHYoGKQDyQCFQGFgWWBZYHVgbWBdYH3g1sDewIvB/YFdgd2BPYG/g4
-# data sC9wMHAocDjwReBI4GjgWOB44OvAicA3gZOBU4HvAmcC1YGzgfOBC4EfAhcDPwZ+ClwJXA38Hrge
-# data uBH4KyDh0/g6fF2+Hl+fb8A/zKfzj/CN+SZ8U/4x/nG+Of8k34JvzT/FP80/w7flpXw7PoPvxGfz
-# data OXwu35vvw+fzA/iB/GB+GP8sP5wfwY/mx/Bj+Vf4V/nX+Df58fxEfjpfxMv4Eh7nCZ7iab6Mt/AM
-# data z/I23s17+SA/lxf4CF/OV/Dz+AX8Qn4R/za/gl/Fr+HX8uv49fxGfhP/Dv8uv4Xfym/j3+Pf53fx
-# data e/i9/Mf8fv4g/xl/iD/Mf8F/xX/Nn+C/4b/lv+PP8uf48/xF/kf+Mn+Nv87/xd/i6wTrBVsFnwlm
-# data BNsHc4Pdg/2CzwVfCI4Kvhh8KVgQHB18OTgmODb4avDN4ITg5OCUYGFwerAoWByUBUuDs4JYkAgq
-# data gsqgKkgGqSAd1AS1QV1QHywLmoOWoCPoCnqC3qAvyAX5YDA4JxgLVgQXBhcFVwRXB9cE1wY3Bd8J
-# data bgt+HPwkuD9YFTwQPBj8LHg4eCJIzfHPWTNn35zBc2fNDczdP/fLuYND8pAj5Ay5Qu6QJzQ75A35
-# data QlzIHwqE+NCc0NxQKCSEIqHyUCxUEYqH5oUSocrQ/NCC0MLQotDi0JLQ26GloWWh5aEVoZWhVaHV
-# data oTWhtaF1ofWhDaGNoU2hd0LvhjaHtoS2hraF3gttD+0IvR/6ILQztCu0O/RhaE9ob+ij0L7QJ6H9
-# data oU9DVaEDoYOhQ6HDoc9DR0Nfhr4KHQsdD30dOhH6JnQydCp0OvRt6LvQ96EzoerQudD50IXQD6GL
-# data oUuhH0M/hS6HroR+Dv0Suhq6Fvo19Fvo99D10I3QH6Gbob9Ct0K3QxIhTagj1BXqCfWFBsJDQkPh
-# data YSFdeERoJDQWHhWaCE2Fx4THhWZCc+EJ4UmhhdBSaCW0Fp4SnhaeEdoK7YQMob3QQegodBKyhM5C
-# data F6Gr0E3IFnKEXCFP6C70EHoJvYU+Ql8hX+gn9BcGCAOFwcIQYagwTHhWGC48L7wgjBBGCS8KBcJo
-# data 4WVhjDBWeEV4VXhNGCe8IbwpjBfeEiYKk4TJwhRhqlAoTBeKhGJBJswQZgolQqkwS5ALmIALCkEp
-# data qARSUAsawSKcFy4IPwgXhR+Fn4TLwhXhZ+EX4apwTfhV+E34Xbgu3BD+EP4Ubgp/CbcESTgtXCdc
-# data N1wvXD/cINww/HA4PfxIuFG4cfjRcJNw0/Bj4cfDzcNPhJ8Mtwi3CrcOtwk/HW4bbhfOCHcJ54S7
-# data h3uEe4Z7hXuH+4QHhAeGB4WHhIeGnw0PDz8ffiE8IjwyPCr8UrggPDo8Njwu/Hp4YnhquDA8PVwc
-# data nhkuCZeGZ4WxMBmmwnRYE9aGHWFn2B32hrlwIMyHQ+FIOBouD8fDS8PrwhvD74a3hreHd4TfD+8M
-# data 7wrvCe8NfxT+OPxJuCp8IHww/Fn48/DR8Onw+fCF8A/hy+Gr4d/Cv4dvhG+FJZG0SL1Ig8hDkYaR
-# data hyONI49GmkSaRZ6MtIk8E+kSyY7kRXpE8iP9IoMjr0Zei7wReSsyMTIlMi1SGJkekUVKI+oIFdFE
-# data TBFHxBvhIsHInEgoEo3MjyyKrIysjqyNbIhsipyNnItciPwQuRi5FPkxcjXya+S3CB3VRLVRXVQf
-# data NUSNUVO0LGqOWqJM1Bplo7aoPeqIOqOuqDvqic6O+qJcNBDlo8Ho3GgoGo5GotFoLFoRjUfnRRPR
-# data yuj86ILowuji6JLo29Gl0YPRw9HPo19Ej0aPRY9H/xU9GT0VPRc9H21c3rQ8p3xc+evlReWy8pnl
-# data JeWl5bPK5eVYOV5OlCvKleWqcrKcKqfLNeXackO5qbys3FLOlFvL7eWOcme5q9xdPrvcW86VB8r5
-# data 8mD5nPK55aFyoTxcHimPlpeXLylfVo7F8BgRU8SUMVVMHaNidEwT08Z0MX3MEDPGTLGymDlmiTEx
-# data a4yN2WOOmDPmirljs2PemC8WiPGxYGxObG4sHIvEorFYrCIWj82LJWKVsfmxBbGFsUWxxbElsaWx
-# data ZbF1sfWxd2ObY1ti22LbYztju2K7Y3tjn8aqYodjX8SOxU7Fvo2djV2M/Ri7HLsR+zNWt6JhRZOK
-# data ZhVtK9pX5Fb0qBhQMbBiWMWzFc9VDK94vmJExciKURWjK8ZUvFIxrsIUt8StcTbuiDvjrrg77o1z
-# data cX+cjwfjc+KhuBCPxSvi8XgiXhmfH18QXxhfFF8cXxJ/O740viy+PL4yvjq+Jr4uvj6+Ib4xvin+
-# data Tvzd+Ob4lvi2+Hvx7fEd8Q/je+J74x/FP47vj38ar4ofiB+MfxY/FP8ifiR+NP5l/Kv4sfjx+In4
-# data N/GT8VPx7+JtE9JEu0RGon2iY6JTIivROdEl0TXRLZGdyE10T/RI9Ez0TvRJ9E3kJ/ol+icGJQYn
-# data hiSGJZ5NPJcYnng+8UJiRGJkYlTixcRLiYLEy4kxiVcSryfeTIxPTEhMTExKTEkUJYoTMxIzEyWJ
-# data 0sSshDyBJfCEMqFKqBPmhCXBJlwJd8KbmJOYm5iXqEy8ndiU2JJ4L7Ej8X5iT+KTxIHEwcRnicOJ
-# data I4ljia8TJxLfJE4lTie+S1QnziUuJH5IXE7cSPyZuJm4lXiksnHlo5VNK5tVtqhsVSmtzKjsVplb
-# data 2beyX+WAykGVgyuHV46tfKXSUslU2irtlY5KZ6Wr0l3pqZxd6a30VZZXxiorKisr51dKJIMkEslQ
-# data 8BExm4rZSczeYtYVs4GYzcV8VMzGYnYU83Exs8SsI2ZLMR8WM13MOzR/+rYlTfxdTzye5PKIl1+v
-# data WVdXrOvO9mLQ3PrW/heGj5EYMyi9UpbRP6NYNj2jW4ZCnfpZWkjAElGIJzcVkQq1OptSKLCiksJS
-# data Int6oVoGWzUyUl2qIKBA376wWEgWlZRSsqLkv2qFdYV4cZ9eGWUSBAKBQCAQCAQCgUAgEAgEAoFA
-# data IBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAg
-# data EAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQ
-# data CAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIP6H
-# data 6JgvkVT3lUhGWiWSa6skkuEJieQ65E1QsloiqQc2BBuBTVenyh2CbUfAY+AJ8DR4BjwPXgKvgDoo
-# data N9wN5cECcCzYEGwEjgOngRioA+0gD8bBZeAmcCdYBR4Dz4BXwJvJOjwSSXNQCm5xwrG6YD0ogW31
-# data arXRNJk22AZl6sH2pmAbsAPYDewFDgSHgwXgeLAYxEAK1IEMeMSZ8rSYEltKnyOVl5wp7YmU42wp
-# data rzhTSoWU15wpG9pSXhd/l8A4TQPHgzehzp2r/nO/9kCZqlX/7F83GJNenr/7OBB+DwcLwHHgJLAY
-# data xEAKNIFukAejnlSf50Ou8qSujebQlhTsBuaDzaG9NuBAcCR4Itl/cKg9tW445BbYdw94Caw3WyJp
-# data CWaJ2UvMgWKOAyeJiYEMyIOLwZ3gPvA8eB1s6IV9QCnYC9SBbpAHl4HbwT3gEfA0eBNs6IN9QCnY
-# data C5wELgZXgVXgMfA8eAWUcDCeYBbYCxwHFoMUaALtIM+lrr045DJwE7gTrAKPgCfAM+A1MZv6oW0w
-# data T8wCcDxYDNpBHlwFbgH3gFXgCfAS2DQAYw1mgb3EHAgOB8eCxaAykLqXGDF9YsbFXCzmPjGPiHlF
-# data zIZ8KgeKOVLM8WJOE5MS0ySmT8zFYq4Ss0rMI2JeEVMSTGU9MZuL2UHMkWJOE9Mkpl3MxWJuF3MP
-# data 5Hmw3hy4DkAejIOLxVwl5hZwD1gFngEvgTfBpnOhj+A0UAnqQDvIg3vmpq6XE5BnwOtg81BqbpKK
-# data 2U3MgWIWiDkJshhUggzoBneCVeBp8BJYD+aC5mAHsBc4HCwGF4ObwD3gkeR8AdYLwzUAZoEF4Hgx
-# data p4lZAlIgA7rBEBgHN4FV4BHwNHgJvAk2jEDfwTZgFpgHDgRHguPBYjFNYDSSGodVkJvAhnDse8Q8
-# data LeZ1MVtGU5kv5lgxKTF9Yi4Wc6eYx8S8KWaj8lR2gBwLTgIxkAJ5MA6uAreDVeAJ8BJ4DWwag36B
-# data 3cB8MQtAJagTkwFDYBxcDK6LpZ4pO8U8JmbzilRKxcwTc5qYJjH3iCmJp7KNmHliDhVzpJhjxaTE
-# data tEPy4CrwCCiZB2MJjgfng9vBRonU+nzIkeB4sBjEQB3oBs8ky1RCWbA5KAUHgiPFxCpTz1pezPli
-# data rhJzu5jJ6yCZe2D5EHgCvATeBPPmQ13zUzlczAJwHDhJzGIxKTEZMX1gdH5qvBdDrpqfynXgFnCP
-# data mEfA0+AlULoAziE4ECwAS0AK5ME4uBOsEvMIeAI8D0oWwjUENl2Yuu+lkHlgATgexEAKjC9MzfPJ
-# data XAXuBA+Bl8CbYKNFMJZgNzBfzJHgWNANLgbXgVvAneAJ8LyYV0DJYqgDlIJZYuaBA8GRYo4FS0BK
-# data TAbkwSi4DNwkZnIc9kBWLU5lcvkI5GnwCng9uW4JHOeSVI4Ex4LjxcTEdINRcL6Y68TcKeYR8Dx4
-# data DWz4Nhzv26ksAUNgHFwFbgGPgGfAa6BkKYw3KAUHLk09l0ZCjgOLk8ugCXSDUXAxuArcDu4DD4Gn
-# data wUvgTbDhMpgDwDwx88UcKWaxmBhoAt1gFFwGbgF3inlMzNNiXgGvg5LlsD+YB+aDQ8UcK+Y0ULk8
-# data db+ZIO0gD84H14E7wUPgafA6WG8FXCugVMwsMXuJmQ8OBQvA8eA0sARUgibQLSYPbgK3g1XgETFP
-# data iHkJvA7WWwlzDdhtZerdeaSYY8WcBqkETaAPDIFxcDG4CtwC7gMPgWfAK+BNsCG8U7YEO4jZTcyB
-# data ye8CcCw4DcRABvSBITAOLgZXgZtWpcYtDYZ5JvxpBDk8QyJpDBllJJJWkFt+qSN5CrIe2BrcDstt
-# data xOVfb91WbIL96sPvKljRIJmwnA55FPIRyKbgE+L3S13xbx34OxK2N4d8DGwB3pSmfg9/SCJ5PNku
-# data NN4MsiH45+3biuTPW5D1YPttyOQxX4FcCI3+Adm97n//HdX0dp27v8dm/N/vg9B3+Pv3IRjTfcnv
-# data H/A0eCn5LcLCtQq5Dr5VtoA8/I4mvxnAZcn14HZX6jtmvPhdUyJ+10yCLAYxcGBaXUln+O7kZsB5
-# data Hp1q73Yt/qe/eWu387/RHgKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAI
-# data BAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgE
-# data AoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQC
-# data gUAgEAgEAoFAIBD/m4x47rn+0qzhsumlhYS0e4+cXjl52b07i78kw3pAkUJZ4fRSSVoW/KzfN3uY
-# data pEH6Q8Mapj1cJ73e4/WapTVPeyKtRd2Waa3SWtdpk5aRJslRl6gpkiqcLskhFJQsZyZB50ynS7Hi
-# data 7NJiSU4pQclIpaRmbUmhukSSU6wn1Ho8lRSZ2qKRkepSBXHPwlTYRsqwZLnUDyVGJesrhb+UTAd/
-# data Z8ACbFIUF1KFkpxhr47OkelKi3WSHFnJ1BlkIS4Tj2jYs6OyqcKZ4pKysEheOFOWqmpqIUkW6lNV
-# data 3fmdrK6mQVJRc5SFeGkRHJmCSm2S5ExXqyU5RQoclxFUqt1CiiJLp9OUTP3/51w8Aj4E1gGptJQd
-# data am2vJ+YzYJpYLpqWslWtcmlidgJ/u31bkSy3KS1ly1r11BPNE9tOlqtKSympC2c7FTVlmoL54nJN
-# data uXopj6b9s92h4G2x3YUNUk6r1W4d0dHgLbFcvYdSJvetL9Z1p/wk8GFxn+EPpdzS6t5+NARlYrln
-# data wZvSlCPTUttb1CpHiPU3SNaXkbLRA8a5tFa5sRkps+rcWy4pVaucrkNK6aS/yzUU01CrXJRJ2fAB
-# data 7TK1zu98JqWu/J/l3KlyShayZeu0GpP1Nbqv3Nxa9UmhTNJ6D2h3Xq3rrwOUSSp9QLmVtcoNhzJJ
-# data qQeU2wo+Kl4zW36pA/6z3aR7wSZiue1Qbvu/KXdY7Eey3E4otxPKjW30z3ZPimOcLNf0dh0wTXJF
-# data vK5qXy/natV358quekC7l2qVq4K/VVAuf9c/2/1FrLfmntldF6wjGT6+7j/K/S7Wl3dnPZR75r77
-# data N038AXsr76zPgHI9H3Cf/92HFK9DuaYPuC/vB1PMLCVguv6ffL7kAX17965J4L7s3r1v3x531onr
-# data +/bs00sizfvfePjRaqqQlEr/X332t2+XO72UyFWXpLeXvjZ2+PjsgtIiGaGWZY8qhidZ6YxSGdlf
-# data OmzE2ILsnvBWoCAwfbpaRkmzZXQ6jReq5dK8vn3TpxeqZYNKKEqp7p+bqyxUq5UKksqZXoqVJk0+
-# data FnN1d9dn11xyuVrZ9FwVWaQolqUXFhUpaIJSD8pNPktzMV1en1ycVpcWZd/Zkl5EymqOpxAb1OHO
-# data ytw7DaTPKCzFsjpLjVIlCe8WM6SZxgxcplbDEz2jf0ZHdUbZJCJTmtGhe8YAKbwNUNLuA6Rl6dA1
-# data rPievTqqU6WkJukstYKYUYrBewp0FVb2yEjukq4kZcpCUjZVPISpakpBypJ1pEuBGQpSmtxMUNJS
-# data QlrTGdjVeOd4O+Z2KYNqihU1hZNMlGYXQ4nUPhnSydJOnWBdO2l2wT/XZo+5Z53JJCVlFE3CC9vd
-# data 6pQyEi9VJ9+T1IM6ZBU8N3VYQcGg56SYWpqN1Wqn8wN3LoJzmCzzdx0ZyV4MSaLtYhoiou3S+e6+
-# data A2A41YVFNVUUKwhZzY/SGakuJCu70/P7u1Zr/QApVSIj7h4FLi8uhSHHpX3z8u4p2GNwbrFMk0vQ
-# data GJY8fHHkajdwf6dmlKbXGuP/4lBqjfP/qd7/NMp39/3nOP+bMS4mtbrsGiZJYXhhWOFvUQmuKP7H
-# data MNSqsfbo1wx6zZD/faOIxz4x1c971t836FBkxj92rT1ID9hSM0z/aOxBJ0Bcl5f+7+6f5I7JO1ia
-# data eX7T29WBzdWro9XssrPzbBfK+TNbuLOrF51bsOZ7hs1M1ypIOYw5LqdkuDJ5XnMpXFkzX2Qn54Fs
-# data FZkzvoaaoU/d6unqQo2seFA6RRYqpZkknuprsqbcEllhMXxXwD1J4snLLrUaFlPDScCKmp3vjpj0
-# data zu6p1QOgi5nS58ePGifWnmoxUzry9bHSUS+Pk457/tXR6aRMRcvUFMwSWTXj0V76qmyWrIiSKmo+
-# data agyyYhgimBlh0lVLZRpoRZtsCtqTqmUklIF7S6YmMilpYTEsUaVwDRVKkzvm1NRHY6U4NAvH1adX
-# data 6gIVpzOaxKSDpMn57870BxNbLq0ma2b8ouTmbNUM9WvS7GwlqaAU0szUHJ4JKwgFrNLppZldMqWT
-# data 7l4o2dlFCoKAY8+mSnGZgqakPWEdXqirWZb2FRdg4pQlj0/as0ffPvm19x8mzRytMJRiWGFu75y8
-# data zOQl+39+bEizh99/tlJHMaN0pjQ7vXN6cpKFS0IcZCibfBblzpQRMrKQkqXuwdTFdTYy/+xG4fwH
-# data ibP+JdVzQ9Vzl6f+nvWsPDffejbOVc9eUHOVTYRasmqeDvAjWX+GNHNoTvJJlZmsrX/nDBjWvNQF
-# data n6r6nuriK85/EKquSJzZ5jv33iaouqZSGO1BD6i15rsStok1p8tl+n9bLPW0nApF7pQW5xNYUzOP
-# data ZGaaukxsV5htGJY9IS+739TsyTCPiJ2v6WS1a/VZbk1yIAR38qjuTCHJHhvbQzVlMLqYDL7882t3
-# data 78E732kdjj7Zes1JzrxzNsUb/N6TWdL7zvrs5E+aKslVFxUS2fAqMCSzS8bf/RtU06WaqbCm2vu7
-# data EV9XPY+p3Y30Wt2A4xG70bt7jwd0476d7+uGFEZwYv+ZcDuX9J88+T82nBq/e18gamoySe8+GWbC
-# data pCfNfl4lzZxy3/BMujs+k/7TAE0aMhHOKpxbOLE5uf2HDOo0tWNXc/bkrh0y/8sedupghCNr32XS
-# data kLJOqZ5mdLpvyDtl3H38/Dfdbi99PjnzwJNfOh0OuhhmspeHv/jamJdhQitSkMU50lEzpIWEVEYk
-# data WyGlM0gFnlxWYMmlUgLevGEmoOA5CFWlHhNqmNrwQgzepHCoDd6n/p4kS3F4n+tWMy8mR0ZBlhpq
-# data 9pVipYRcqqZgVpEmJwp1TrqKhJvo75OSmv7E05KcB2tmBSh059yryLtXcOkbz455VZv30oiZii6d
-# data 705cKnJqaqIxqsiOHQd1Kbv/tUkscOcKunuquuYmryFoqvbT+p79UrsMSj7xU6ugifZ/V1iWurMH
-# data ZZoyBw3KvHN2/q7w/npT94CKTN4CM2XSHr3uPLD/Xg13Ro+8Xvl/b8jKSm2TdpT26gyzW7ZMdWd+
-# data q2nozj2YWqhpruYdfio8I3Aldff99+/HZrJb979l/Jt3825w39/5lTyT972xi5WlTl9NXTJMLfvP
-# data lT64qruVwLtJ2T2dgJePtZvPhZbVnsqlw5RKaeoWuLzdV7313er4srMe79n4tjNbZsM7yfk1i2vu
-# data L0KhrfmOKIIHYjZc9dkzuktzodqiXFqZfDAmPx1kRPGg5EBnQeHO0q7S7n17d+6cjhWqqUH5fbrn
-# data dU/XlsBTM3U6kkWS5yn5OIP9aoZS/GpQYzKYTHqmXrkf+OhTKjBsyP1Tac0FD09NqpSgZel3rpP/
-# data 9iF3z45w01Kyf/uMqlVB7Tfemp3u3mNJajp9d4JPrcnrl9e55sCSw5Js/+6ONYdx7w19zymv3rzh
-# data 7nmC8/jA85RRlnlvaz3z70xzdx/VUM/5D1xn45Wpei64uLPhdefK36veIYgPmjv75/09OaRe6sYW
-# data ktDV5AcyHKhCUwpTXDa85NMwc70mo7KfUyjkpfC2k3qJyZG+LKt5sytVK7FCffJGwXPuqbCopnzy
-# data C6NQK5dm3rNNKqUUmEIrI7M6wICZpblT4JM8O7VH/4kT+6uVhUWy5NMrV7wxa6Omp2flTpk4pf/k
-# data LveW7ZaR0XmAFI6nlIJ6uym7ZQyoWZEsP4nskNtNmpHRTaqc2H1y5wH/qBVufdgpeSwThxdPnjhG
-# data MXniaHzyxGGFkyeOKp088WVi8qDc5HRT+8DbQekBtQ+hWIEXlhKDJuUMueexmDVxwCTy72KmDp1z
-# data O0sJmY568GEkj7BmUF57/rXXhg8bN2zQ30/OjlO7DcrpOik3+dyESv4/dr49Lqrr2n/vOfM4M7yG
-# data hwqIOMyggggMIwq+EmaYOTqiYnykaEzNCKNQeWUYLca2gknTvNo8sImKSUxj2zSPBny0koRimsSb
-# data 9saGSdoUo9Y0UUcZTWZQMyMoc9c+5wBHYm7v/f0+937uH/vrZ7nXOnuttffZe+3XnHOAHXfDPKL/
-# data LzxZ4ZizEjbjduu8u8CLYLypquKWtj8cJduWWGFuIP5IcaQRwDJzKJphhpqjIzMWuTqNr9EoD1NG
-# data b4BvjjxxxhXjRX/zhoeMAYhpYQxATJ/pfPBsx4Gzj7ed2//CuT0PCxvVs4+/fqbrWTh1eXc/IMS6
-# data sNXj5zZpUf+fp7ebopA/lA0f5UaOuLn8lkj4jUg8zH1zEy9Wl6+r95HfnWtqvkVdpVuy4da5bfhI
-# data B/1Qs1l6mht1nv3vFykeNG9di29OWZKFRnB77qEnzj7yvDBT3eSFP1YaxclneLXn1w5hgtTwv74I
-# data 1fW+9vDZP/xYmA3P/+7H55753a3nMo3w+9+9ruz62g3/s78x/qe//5qMppkF+aN//zXOMNHff/83
-# data sM22iMN45OkAgzL4ZwWXVAjlk+dumH94pshHOqSBvBQ0nn/elGBCaIhY8ZnH0LMS8twlX0JFWKCh
-# data fEbyzHLouWWSmIdv8azioEkghfgkg+TvGSSEeaqGC41YKJfkk2dS+wYJYZ5CIIfEeg0/r8M3P19N
-# data l+QR0plGaAcSaCjvjrPuilu1pVJ8RroM8qX1q4AyKvDI/ZE0QWyH+UtWourZkwtOfPi3h6fbPtnc
-# data d/+Z39euPDYrFxbA3OqKbNjHbmrMdrhqKtfnNNTlTJc+G8L/hf5NVwz1q0by5JXI49ADEr04oLsk
-# data sh7oOYlMBshto/TxKPl7o+Spo+TFo2TXKPmNUeUZR+WvGCWPlcixQAWj8tlRMjdK/0+jytOO0k8Z
-# data JaP166s3NVSi+k3u8kqHCznW1bncqMFdUVWL1q51NMAOwb2WzMJo/QanuwFyXNXOWlTjrIH9GZHK
-# data G+priX7dJje5Wl6/hb9a6QLz8kbH2vVVtY5qOOySzBo4+cJlCIPytWSKcq8lmyPkclQ1OBG5SsJh
-# data Jpq/yG4pXmvKyUdr7SsWr4UNgnNDVYPb6VqxuLgaVoUVjnXVxM+Gmrpa0c9aQfWWisMxIuPH0ci/
-# data W0lkJD4iabeEqqooYrtDlEnsk2fue8U0FMbiM3gZn54BeQwMhvMkhTi9SNJIhPwkjUHoCkmh4a+T
-# data NB6hlyAdC4PmVZKCXRtJYdAdJCl5H4Ck0OlvkVSN0BGSQti/S9IIhN4nKfj/gKRQ026SRiP0V5LC
-# data TfSQFALjJElhgH5G0jEQR0XZF95CyMc2dZ6Xf5Z9Vv7Z82ejP3v8M9b/h7Nr+mEUHH3884l/fuzz
-# data Nf1vnR3iV0j4RRLeKuHnSvh8CT9NwqdL+BQJnyDhIyW8XMJfvzbCX5HwF4HPvuAvLerDaadD77bf
-# data W/La1z+YN2CNeS2DuyvEGJMrw8GDX+k6sC4Krnee9z/+PXsGt8UaDj79VdYaTVafpzj1wFW07cuP
-# data ovpOFitaUHq0YdqKUn/Y9MRvjl3ApgwOGxS7mR2oBfuTbqCMT7sVO6MC09TI/8x1FIhRoACriXz5
-# data EnsH18Qt4Dam/CmEilQtxy5EWn8aKixC/sxrWu4ODvknXcOG3sSHQ6xRNqAJqgIRMuVT+6821e3v
-# data ibr61frSK2+5DtSH07a+EdW3rd7UNJu7/8q24mD9gaa63nGGA/eGg5u/ms7puRW22z5mZiA92FSU
-# data +ps0ryGLbbZHNanUj1icnmt93VLaY+1lzf4k5L8YMi5g0xqtyD/rWu6CKL2dI7z9WvYC5e48ni++
-# data lrUA6WN5ft61zJKt1rsqI9qR/5OQRhcOWr6aVEJaMBFaUPlVcUqZpcy8xqvahfM/vTfC2uFFaYqd
-# data xy6wcdi/s/8UpGXtERMUvo8R41cxU/uZywkhdGRaL8MYVuC8h2znPapWbJpg/ZW3/u7SrwP34hk6
-# data K/ZXDkZyrE+O+Ct+x+BD3LNe1PWza5ifH4+mIXQaJrOTQH8D+gvQ+yGMyiAP7jgCKFr21vc4+UF8
-# data 8HQoca/ixd1WuMawB+ULVsMiGQ7+8ctw8MyXDwQx/85NgvH5swm6588yxsc/k+lavLC6fZEazsWr
-# data wuHeatBZSta9BaoS1cJG61brfdb7LUy3ouTjMqY9cX79fNT1BugcBloItIjMyQvUJY1W9cKt1vHJ
-# data 91mPx2Dfi9iuvdnmCdB9DCgFiLwzxB7SlGgWEu/jGzd2qEHT0M5Cy5NWXgC17QorS7B+qzW5nu1c
-# data DTYXv8ZoAZnvgZ8N9C60DzOBCeEJas39ln5P/fzQoVSwX105oRFPzTu+plE2Nbf7ucbk0lfYbLzN
-# data qvAbFbbehDGhNeHg6i8b7w4H7/wyge9pnPVw1z40Tyf3z5Vbe59OeKir8G5Sh2g+V5YVfTyyROm/
-# data XbnVuhOuz/1SU4KgXqvvCXXCBmPyX7zzdJehLtHk/mDD8Q+o5xFSV+B/BWn9ITnHLrEl/sj6Swvy
-# data 1He6KhNCePzylIZ7mKz2FVc84eCL4QDYu0E3eEjJRXH49ViukEvgwsHHw/K0cPAf8L8RpE/DKe1p
-# data XAZwfwufDlmPID2MzunyfPm8HRa253hxIeRs5i3eCzNt/k5m6o6u9jW/WVNSxKYVX4aVfRbqjURN
-# data vcuZoAebzkCZuvsPX6qHMlWTkO4dtblfcUXux3I87x3fOzLGt50p7S2SJQwor5zY/9H++3tlzP29
-# data cqZn/4WP6jtDh3CGnIvmUrtVadg/7oZuGgrIVCiAFTHdKp8VVaEihI3Yr7lRhPYhTT7KVpxUGqbX
-# data F3KhzmTdVa97JZ6XngztNuWqt/0qKmUP5XyEMyI9GsOq4sQSWd4LA0x8GdsGOS91wV0a2U5ZoTIj
-# data ruf0eeSXx2piY7WRKMLADGA/NhZpe73vo/PeKF4+43VAHBX1OUysnV2w1brF2ghzXPUl4uWEN1F3
-# data HO77lZdffvkT2AyFYTPwzAQSiyWpU7I0xyeWlF75oWuifSLYjZkuWC69lFSiysOFpEbj1aqMCUId
-# data NCnalJTJY8cuvM8q893P7Pwe25kg8mUbQ944kU+s7vNqRb6n+qI3GkrY5oqyRw+XcMyLdJ9BnQJ+
-# data v/85qNN7UKfnYXy7ga8EWiO+nzYXqBzyBoC0mfWHZD3GfnxF3R1T8oY+xq4Ff2Vijb++iGctSiGx
-# data NqFSBzp8n876UnupWOFXKV4t+vnd04p3rEypxPkp9/R6L8LcEg8+24EKDxWnKjjSEilQz5dd4+0p
-# data 4Hej6PfPF2GOl+MMNCC/Ig/I5aW98oRYof+vJxlkRmU2GmAuvxjQMEJawOzzMfL3u9Ln7gt0Mweu
-# data nitVH1eD39+6WLt62O9HXh1X2Im6dkA93hyP0LNQj7nAlwO/na+TvHFfYIxiTzbT85gFH99h0fRE
-# data Q/9GmaL5VmwSa/eDi7IBeSye9IEW+1UY5yv6cUB2t6Hd0ouZE/uZlYWdeuD6vV9D204A33eDb1gv
-# data 56u4h7gnuVQOpR+0RJ6AdfEnW5LwDHYnNiyD8XQkvNj29Qmc7/eiSTA/a4JeSyX2mbH20JMWzaeJ
-# data UI+/6BPtiVCPJ8V6FF5EU9NO3V/ZYkn1vF0p81mYXZYkD1PVYhnrKYb/4z24cgdqqmr3bY+JOLHd
-# data 8kEXMmDDAxb25JOWg11Ih3WJVm0nMlz1IgPShby1UN+fJyNkEOpb+hOkCsQqftwWyTVzsPIMKPp0
-# data XBSsvSrTR1psCgfP+bK4SfVYj9KUOrQjHPxpeCqs3Mo0xEsPhtUGlJbMsZwqoFaQKz+EKyxoZ3BE
-# data 2hxmDWp9Jido14XvgLU8HGQH2wKInXKyI6CMiT6lLFAaGLAo5C3uDjMGpX6WaHFnWNFG9hbJIYVW
-# data YUgOKVEyJ5uFdsgKYUYN4xkv2dTdKOcrz922S56gF01mA+E5M7g+L57ZZvvwFJr0XVuft/CQgouo
-# data jOSYjjHWRH0ap5sAo9A36Z7CzsJDTKaCi+Q0x7XQ8vY4Ie5fFVv+Pl84+NxgpF2WWurPRFush7tU
-# data JojV2Ezrk9eOoCevVeRpBxj/Ed/niMTblVSExsMBtQPa9iTw2kNM44uBMfI905ieRyHOWiwRPREQ
-# data rWZXhD0CSmGuyhqEcjifbICJRb5/IhJpRY2sGfkxgj7r+hn4OZCI0GXwqz0ob3zMooB4ZY7fHZKX
-# data IMOucyStn88eKusgERzQC/MA05dkEDwn+1Dj3sAYZg+MQDKHXdYLc9iQxiUv25kPZayCMlRQ7zjg
-# data C4C/kkRiI1iqmvoQN47DT0Qcn01mQP0s+2zeOkv039vLcqdDPXvDwc4w2Tc0c/j2f7fJTjB8n6HJ
-# data Mzi8czWXCT3eGPZ3KHMVMNep/Br91NyZ5vlI4YuQnykmswnzWQT8/wAQ0S4C/XvCD/Qihkgn9hM5
-# data fRDP+K71N7ZPPBEBHPGBVzOguHIwsPL2x7pQOk7/wkt8aWAeueL95YAmvrR3o1zuWy7/0Ksk3mG1
-# data w/6CgQ8skV04HaV/4BWu5Aw8lvQH3lKQJw9EWn/n/SvM39fg4BED7UHmdRgjZlXmGC7iuBXaQKkv
-# data tlv5NpghtkFlrxnWdcbXhLpDVlNRX8FSc+87WGOI5NbF4TloQNa3vdcqD3msvc3pD1x5iXvQH6c8
-# data E6/pzidzjj7fni/x9ncv1y+/rOcYP2ZYGEE4Pxz89Q3ltMueo5eb4lV6cg1i8oY6ndUfvXwkPpZf
-# data vZ++cfQygjGn4nMfv0F8vBuIxrwXveDlgRsx0/o8wE8JB72Dcm5r6j/HkzwO9pO4gGiGg64b6tw+
-# data j2rKvwVimM/Hk7JIrpBXcQPf3ufZF2BlZN/OpkH/mled7YY55CocsCMgXo6kCPPrr0H+R6Iwt+yG
-# data Ff2ZNhX3bOgh46nQE234KXlLfUdV++lQ+qy/6OH/JCA1GQtjxLFw5MIbARQjP6Vr3W3DJzOyIk+d
-# data DslnfQi6ctCVS3TPe3Erk8X0pLXi6WzWxuOnQ+cLu0HvfCIQO6L3V+/p0MnCor5TJohUyOsheX2b
-# data +PY+6u0JyY2yFtnunlCkcT/sDqI+Ph06DNqfg/ZB0D4o0X7de0DU2AcaX4DGXtDYK9F4DvwhdAen
-# data aAkHbwwoWrUZUVCvJtA+C9o/AO0fSLR/4sV62a7tRU9aJn4qN7IBLZtolVsPQhnjPlUHsDr6M00A
-# data a/CupdCrL99gnojpQDk7PTDO1PO4w9wibonteQ/TetD3TgzLt5fXg3SPQvnj+NGHp8hbS9pnccT6
-# data 0RsY9I7E9HTN4XALLpDn+j2lvY/IUFqsqYyLen1Z8dBs/+V5ZNjJRbW02WI8Ua0vWgq6T4c+KOiD
-# data dv1gHJBqpF0zvHO41VxGpTyN1CgcPDWQUXkHlNU8AGVATiXsuz8e8FWW2JiTbACz2hl/9b5cWdp7
-# data gcFp3WvqetUMOc+s5sidJprncGxROPjmwDmvcL+mG+8hUmPS/2UFX0P5ZVB+maT88+cyx8/h5Jmr
-# data uZe65LAahYN7BqJ2Id1qrsRC5lHivaxrlWUOZ+flcPCxgajWMlUm3FFCwXXwqAWPWonHrnM67gH/
-# data DTm5LxZ2vW7Qf8Vy5YQmEJ4+JSuGRNjM0is7XKdDZ8YCKUlPbud78hfnLqafhzj76/pMPW5dyv3I
-# data CjP6umXWp2CNeOrakaUyiIctA3iXnO+Nd69vTJ2QpXiCadGAz31jlX1PGyCOlEV9G+KIt63npsJK
-# data HP0SOXuGg5PPM614ctn0jVYmpKuOfp20dmFjHt9usAb2L7apQjii6PKfts9pLCsCPvIr76kLSliV
-# data dRyast/S04WnT+V2QbnofPQr6pYO2+yTJg5WD9uqk4pWR1JfooEzPB8PPg6veNQi2ymzBj3vW/FM
-# data WesBy6cnV/E19g2Q/xMH5KmwBuaXAf/edTT5jFbF2VK/QEwLyi46+TvfuzH3QduenFHU9x1o3Z4x
-# data QArSutP41tWeSwypdDrO0KjZtbyI2c22DAZ/9hXTCvcj+3wF0penylvgtBsf8dROOFGdvCbfHRfC
-# data t8ufKivS1kfsxqafW746iQueh3OyYecui7xLuWtZcmKI0eLpzStkuzTWp73K7FI/VrNdikkKH4ku
-# data GSNvUQfChfNhJpHNe9Ur3/1ruI6msl07uWMhtom07y99LJbtLuMUT0JLX3+og2lV7DpgiTpl2H1Z
-# data W8Z9vKavWOZXyfDMeLNstzATnu4/DDOUrJu0/4deKJE96S2DE084OOe6nDs68ZDlSN/vm+r8jELu
-# data U6h/3Hu2kZ38ku9so9qnYGQtRwNyJkGPsg533WUpth3uKub0MMceV8X+7WhApepNmcWVccxTsEO6
-# data zux+YTxpaea6bDe5Gg4ODuDb/vERnqHI/tgT/cpSLokjcbXumioVXW5regP2UhmnVnKRBvPXk+7t
-# data hbUH82uPTRHy2Ho1M15PKPK/3AQzOLsvEKFUQEvlcSXcbPBco4VY7zeBRMrBM8PBmv422E/hAmXu
-# data eY+BH4+9/WSeLfI/0oz0dX5UfOyCzCDbvYoz7BSi9PzAau7UBQyjbMP1Ms4KFgcHogKFagVns205
-# data SWIWJHaxDV1+swlNUQTCs0ptR/puAH8b12lBlyc0w84zUOdXowTDgmJmQIlQxuGuIgtrxYXIHzOI
-# data C9UZRX1JzZ/DqvmO/p/2z/lV8+/86PviDIwX2JGSNtL2ZxJeX8bJZoSD6v4C6CEoyx8uXNXLMrLW
-# data Mm713bvuhn2AARkWWs1WMjOFg1evHQ7IYi55SJ92AHfOg2e8btHAzvI0zLCvWE56voa95dbUGRzT
-# data EoC95e8t24LzX2da0aTnLH7vEdjVXXN12Y/wdfoDX6ddZ9DkFH0Btx9G8gJuMGj50sIJvXi5f6kt
-# data zYNnKnLGe5h8XNBpCXjImqfoNnJo8lTODjq/6p8N6eEkoXbP98/id8291zLgRIqsK71fnML5//QS
-# data XXKOf7yf2Cs9mbzW30UtoTw8ORx8o38792fvSH2KoD79l0gJpD6v/Iv6mEHnu1AfM9RHmHO+A/Uh
-# data e7JfiCXFD9fHzNdn/nB9iNbjopZQHqmPS6yPCla3PD4CYRfVL38az2wCKY+X7+lvskV75LuW8dIq
-# data kFSeZWLeMpDYLiZ/ie30CVzw6TkSgaR+JM/aj9rxTNJuNtsViODucxq+9GkleywRx8sget7Tl9nL
-# data JNED8/GbTOsqTrZ7j8Ww8w9dzA5ZaxqMq239Moh4WQubte3KI79Na1VlRRwvgZ5+zFViL1kg3bPs
-# data ezONHwnhoLMf70zbtRrqcaYf62afMXKyNFKXwaA7bLMpuduDE1/Tpcp2wSxqRJN7uCNa5PfdkLXe
-# data laxsKR6valG0RsAJtzxF03L72cOmKWg7nCt/PQahL2E/eifwW4E/AXwO8MuBT4Z9VhzwBcD/CK6f
-# data gT2rGvgEuP5H4L0JCCUBvwP4jgTh+iewVxuIR8hFfAK/FXg18HLgM4H/CPZvfwa9r+IQegn4NuBf
-# data AP4I8L8CvX+PRWgS8IugnHtjELoINofB96lohBYAHw00PQqhLtD7C9hdjgT/oOc/JOfkukfbYrgx
-# data cDpWPjEYzAqrn8BGBnYtGfURbf7OZ0OLjCaY03BaXKvyJdwS24pajl1gbNrWYxdU7nDwk36fV3vo
-# data wTZ2D1zNxwYY1fnHLuDijHRyUvy3fmWbFk50ZR2R0MsD+gh7JN/LXr6XB4M7LjKNuyzKj1os8uPh
-# data oPEaOWPBuU3X70VdGVDXxRHQLpHkt5uMdlyohbVnYwfWsZ3k3JRlGjo3DYjeqi8a56izfMeR7hLY
-# data f6pFKKxB6LUY8vtCYXvkYmvqD60JITyxCnxoP1ODj5kmNf8rBdMXM13wsfBiBoxE40WUccFT2LkD
-# data bJ8GP2+Cn6oYUo/B4O7B4hRtN/nVKuJjFcTeHS6VXcXH3sIGwUfGRZXxCMvCWXEZ2H4fbO+J4ffe
-# data ZgU3lpvIPcRd6FjdTn5XqDEJvyswV5eJtpqLct1gsBJOA5aUcZ440LnXFGePk+hc9MZyROdO0ClO
-# data udQ9ud0E46wQav2WT27I4N67gGa+d0Hmhv1mM3k2MgfKL4by+4DGAV8o1KWY1IX8wrCqYzbcxVqX
-# data eI68+h2xJkd9LPjc52sC71iHIDYmDKqgRI0nD2rVbDLa8yT657wo41hI3qQ49ccJCE5uH8H4esqH
-# data 0vBcliv1a9ioQKSaeRJaP/fljrx28usK84qJw3mDwUcHmdY3LZO7U8Hr06ZUe6rE65te4+yP96vh
-# data pJwMuY+akuzJktxXvTiPHUA6JvMjjyathDNBfSsGkQ7DTCZ/RfZ0/IUY9OPzMSiD43+vuB91PQb3
-# data 3q5G6AKMizXANwP/PvBK4LOA3wH8eaAo4B3RpJ3C85Vw2o6CVpoDNXjONMc+h48XlxgvJr6V4nxy
-# data Lo2T8a30yI0mri0Qvl3jMYHFi6Y8u0licRbaCe8QWqmQbyXkOx16dS+cmOe9wPVbmR1jIEJf6JjW
-# data zrwym1Py61T/Daa12JbVrYd+qnWl2fUSf53epaDR07u0YwKU9pppgn2CJPe33r0+DcqG2VatXtS+
-# data gCM+I/izwWDwwxuLuPe9OP0oaatnSFs9CG1l5OSkrX6CutbD/T/KIjQL5o184FcBvxf4KzAez0Cq
-# data BtkF6VEgnwqhuijhfEl+3X60bRy3E+r1YO927lRoxRPPhta01XeMbbVwxy6gFswlwOzBfAf2e23h
-# data 4KFQBH82Ku19WG7kYvMrilX5Z7TkfCwfbGu/A2IvHCwe3Gsx9UyFtUb5Uji4d3DYU1oCzEpDvnq8
-# data ZKVTD5aBlQysMsBq3LBVUvgL7y9sMT3T12StwMbttn6PXHcHP+e1XydznqwbZrRferxIV1h/yOs/
-# data BDsWGB8qXQIXlQplMUxLxKeTyVplmmyfzLfxT8UYMPZuy2Zejz4ZX8+mzeHI/JF2A9p0x0ibKmAm
-# data PXS1qVT9qSwtvonl5oBOzI05nJ6LTjvn1dp/aok7Gd/EpLXUK3UkD/N5EWkvxQ0GB64TXpP23mU1
-# data 8njJrPWxiRVnrZ+KMXC7JQatg375CWzRJkJffAbzpgL4Z4EWprJd9fOP+NObH7IU9Y1tjrUg/7jm
-# data tv6my+39zX2/8DHMO4GJjPwXMh8TT/b9z3Oo6/XLqKnN9/Y21GXxyWQZXXt9b9e3+ZolcjPIZols
-# data BhlLZAzy23US+3vAXiI3g2yWyGaQsUTGIL+9VmK/FOwlcjPIZolsBhlLZAzy26US+yKwl8jNIJsl
-# data shlkLJExyG/fLrE3gr1EbgbZLJHNIGOJjEF+O1dirwN7idwMslkim0HGEhmD/PZEib0W7CVyM8hm
-# data iWwGGUtkDPLbMRJ7BPYSuRlks0Q2g4wlMkZarn4+7Ml1SFc/n0TKHwMTZbp+mb9+PttOnrMgf0UH
-# data ygx1M4fCwWODneeVRbIBdPkFH4Pr5/MvEWQi/23NTb04ckGX3bIwFfknNjNoQVex5VGIw1Q+Dg3N
-# data B/rv7wPv/r1QLilBvhf5ZHEQh+gZMQ4P8HFY5IPDR9eLvrcbDvBxOCQ3g2yWyGaQsUTGIJM4HLYv
-# data P8DH4bA9yGaJbAYZS2QMMonDYfvlB/g4HLYH2SyRzSBjiYxBJnE4bF98gI/DYXuQzRLZDDKWyBhk
-# data EofD9tMP8HE4bA+yWSKbQcYSGYNM4nDY3nCAj8Nhe5DNEtkMMpbIGGQSh8P28Qf4OBy2B9kskc0g
-# data Y4mMQSZxOGzPHODjcNgeZLNENoOMJTJm3oJzywI4ddbP39M7xBV2IZ28q7T3Yn0R7BhH4pPoGiBG
-# data BS2U8X4XnIuLDndBPBUhf+RhlHmFj9eDo+JVdqjUz6IbwdCXsk7yzgh5X4S8KTNP/HsYEWKqFdPJ
-# data YjpDTBkxVYppgphGi2mUmE4S0zgxzRBTmZgmiqlaTDViOoQoDXp46ZL5UZpkDbIvsC5Ddqt5BbLb
-# data llhRbk2tO7c8l7zs3JC7aqXdnsu/0t+YS95Adruczgbhc8uGeqdjo9OVzb9+mi18WJzrNhVOzzYb
-# data C7Ndm2rJdw/ZDeWVzhpH7sbvi1biJz9OV66oIX7mPfTCfO69ruzqKrczd7OztqLOJX4fvsFZm1OO
-# data 1juqG5zIqJs7T1e7qcZS5eZfpR5i4WreTHIhY1NtQ9WGWmeFrrqudkPmZke17rbbhtXmzdMZ0bDX
-# data tXfali23ly5Zu9i+hHggb+SDC5KAdAs1cxkyGQtJpsvZsKnaTbRFDq6ZZs3ML0SmPMGY/wAS8kWO
-# data VLCggFzgb6GRcI26uRJF/voWwm0Zvo5qJc6m6qYL98+rg0tdvngvurR5uiUrFy1CGbe+t6m6fP6T
-# data k8xvq3rGLW92xE4oN6Oq1p3Jf/RPGnpYgJwCtI40L7R03gyhkRucGxqGqkXepa521v6L1q+pqr1T
-# data +Cs//LvZIxLJczRK80akb+2nkQo7y6uH60t4uD6dXMjO+1f3NBRsxZUO11C0CTxcty9ZkTdzpCi4
-# data /0XO2g3uSqI3InxTsbx8nRi7IseHLhJMSBOR72hg/FWQgB26PFe4XOyod5RXubdIsybpCoWG/U/u
-# data GLqRj8Rvj/uhpt38r9qVbzS4DFMB0Re5m9SX2WzWtctLF5UuBhurbT7IvGnV0N2Rak/VFY7EjPQO
-# data +I7gO2CWcOGWQ23GzELAIkT+6NNw9BvzTNPzZ8wsKJxlthRbbdz8BfaFJYsWLyldesey5StW3vmd
-# data slWrdemTpmZl5+TOFpzzXx+Q71JIelNn8X+94VYBLNQiZ6SPQSk7D1VUbSC3M1QXsXeEvCnGKXzX
-# data 871OuCmzpnzTz7yhKEJ8bYY8ffu9ONaVVzjXb6is+t7G6praunqYJ9ybNn+/cct9Iy2RlYtQuaO6
-# data fLlzA/nTVJah0pAYy8Xkqws+noR1IlJcb9TiehUlvkerFYmV6Dnq62GeJsYr6iyb1q93utAGp3vJ
-# data ppplju9bofkW11VsqnY2wFzgFliL8JUoWl8FiWups9ZR7d7C12Cpw+12umobRAfEuhjCCVadigYU
-# data VmliEpLjEhJTgZJTxyampKYAUlOTgaQIa7TJcYnauLFjQWtsYmJKSjIg5ZsIR42NA824sQmJKcmJ
-# data CalEM5V3NtpjbMpY7Vhwk5iSmAIeoWAoNDH1GwhjAhlATqAEqFhWrdZERkZGRcdoY+Pi4xPGjE1M
-# data CvNqoKJQKEi+JiIqWhsbG5cwZlxScsqEiWmGSZMzsrJz88KCnlLJsqwmUhsZq40bkzBuXNL4CXq9
-# data gagYp88onHOb2UoUiT9QjIjQauO08WOSkpL0qTrDpIypoDVz1tzbLdzCxXdsGN0PI2MWspaT9Qa6
-# data tHrLYpgBUYXL8X2uzlXjEKIDD38fIOwzRkyFr3vF+GowV2x21JaDb/C4og5We97aUVFhKy8311bY
-# data yZ9+q3Y6Njsh/p0Vy+uq62rqaovrauo3uZ3Wqs1VDXUuvuiR3ifSoqoNlW5uU205+eB3KKygBDGE
-# data lpfXuZw3342gJLlW1QBx5XRVld90zVxdX+mo/UaGdMTwgc03zkh+DWx+LFvIn3a7+do3iyBXv6UQ
-# data kmUrr0L/5/aHPX8Lb8OSv1elFd/1J98qSGNgKJ98DPGj5ME/c9ZStFXv3lJPvm+qcK7TT9PXNQhs
-# data laMWpFpHDckqd9U1NGS76+qqyysdVbXZ5LtVyBXXHlAoKADR4SqvhL1guXuTixg5aipm5ut/SP9a
-# data IwUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUF
-# data BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUF
-# data BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUF
-# data BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFxf8UzrII/RIIA/8IUCRQugKhKEjLpiCUBOme
-# data QYzGQyoHSgbaC3KKKF8dDNcdBGMwQdMYhJSQfgCyBtIvgCKAtEBjxPIY4i+MkQzSRqAEoFigcUCv
-# data ygV+DaRxkC4FigeC6qFUMR0Ih+vAPTsI6VzQCwsy8kOqBbkfUvl/4/73DeJh3qj4f6db4Zrkuhzu
-# data eH5x8WxdhtW5rspRq8sz5eTnGLNnZIocMptAzeF0rKtCOANYRUG2GSk1KjOL1TKNPE4ejxPwGDyO
-# data ScRJOFmWgvUY5TRUNrhdbsc6lFNb53bmbKjdlLNuU1V1RXZVBcqpqnU7XfWIv1rpaKhEORVbahu2
-# data 1Aip2yXkbHa6Gqrqam8S1kKey1lN9ASmvtpN/FXB/25nI/y/HgTIqqtwuB0ox7xscY6zsaqiEeU4
-# data K9eudzlqnGKNzBZ7ttuxQZTqHeUbHRucgqu1DpfLsUVwNcRDgY6aqnKoTB0UIjhf19CAcsrramqc
-# data tW6hKIfb7apat8ntbPgv9zOJQxUQiTs3FigdSftHAIkzLOrtxAIlSfSGomUy0NcQa0SPxD+hRIkf
-# data uUhGsWyZOC4I3SOOF0bUIeOjUJRl4jgi9MUtyi1CQswTPRLvhKZJypWJtBhoUNQj44SQDgnlYon+
-# data GiC1aEPGHaGlo+6DjDunqGcRxymhRjF/rESvVvSvFOcRQpG3aOcqid7QGHp/lB4ht0QvpBDonrQR
-# data PVZM75PokXmLEHuLcpsk/XvPFIEOar6p95CgV7+dzFEmgVg0ci9Dei0SfykmgeS3KPdZSfzpTCLd
-# data Qu8ViV6RSSD3LfQ6gKKH5lOYw/YMfrNcQu8BxYh6ZN7e+y16/9GulSzFkWRb6dUq6ivqB7otPDwi
-# data PCJ3SnDAmEyIYtw8AzHzxDzGCgSIRIhJQwEChESJQRMFUpVI5m/obW96kx4R+bZv07vu40kmiTJ4
-# data T6KsrK3NHqESlGHcE+7X7z3nXE/9JZm775Kc+Bq/9/dkvVysg78m95vi8eV/3LhRdwne3y783tlu
-# data bl56HiKJ+13i+3/g781L6+W/k3jq+bnfTPTqxf6Qf//nDKvjxnmf3rxBL+mj9NrOnir85Lubwd/7
-# data I57a5v9q/lNPF7gPtNz9557uvj9ex1U8pq4nvuPJ+E5MorPUz85+TohmaDd+UP8VJqO3u6em64cf
-# data /r96rGKnv7ktfjjq7424kVnFfzSB/5Tunt665nZFFocSLid5pl5k9vOmspBONUsnpo0/CtEITksh
-# data 38cOnvkjm4r3fk7MbmbGthTog6Sa1WshShFh25alaCZNRh4eeqOfFTE+IVanMyPDBiIrWUN7iNhU
-# data tXSLUUWjGZGz097hpj80lhls6TohraypNkSIYWu2oSJY174I9pYnvTenmZHFtxDZyapK5WstVdd0
-# data Q9EMOxl5/Mz9dVgROzPuTtQ/Xc4MLu3N4mHKO3hIhjCLqjJTmp7MlBh/LcZ3Ykcvxfq44i4Pefff
-# data uTtz7vxM/OfA9m/VYx0aq+4NEZ3o1LBUC1uwzCRSZEGc7ImpaUVMDceiI+LjcCZAEy1hYYvnshBl
-# data BrFVHJ1BsBZdImjfgtBT3VvgNPLikhBVceTUNCxC0mkUc1vYSnxpVEEBuQszmeFlRjYJF3DagwXo
-# data GtWRT2orVDfOw/F2MbyuiMiQmJgTG/fdtY1MkN6mij4zl+cbIc1UqW5RRlWmEHkeX4LEl7ZiBweZ
-# data 4Z2Fg3UO4Y2dKF2LEQ2JVOV5Xgh//VZEVhRv8didX8cC4g8eZ4KQW1lFTjfPKQnpuoZD0Qm1cKpE
-# data uwqImUWKHcY7+rAS20qUhqwsQpPHMbflrqA0NhT3xbvM2BI7r8Ws44NaCOVo6li+QRDL2PkC/vfY
-# data +pL8BpPy8ABiLZtoFjF1FBKzMt/rbR3GNxYzwwua0YWDLC8rZBgqUalFbEXTaOaLLw++U5RbgMTx
-# data hhA6yUQ126qGl2p6+t17u4r3dFWe/YdHgZQ1kSYnj+e2Iu/IFrZuWgzsoaff/n+FZ3UgvJ3ndpyF
-# data U2YiNBWOt39Y9Mafic1TRRwNic1Jd/x+7OBBIPUD2P8dZrWGqGGipRlDISN95CogbQONjU4rv1MX
-# data ogR8xFSGbKRAyAUQNzIXi07Fn5/4p+OB7XSzCqeYd2ElqqbZpkmJrik0xcLgJJmJ48fx/deKN/ke
-# data 7CZev4lFH7rLkQDHZbV2O728uhqZISY1Tc0wkVg1RS5HL92Rl2JjX/E/D7vzbzLDiwrz+02H3ykP
-# data UTvRDqpuX1zJV8Lv8Jx2p5kP1COlNtNtaiNSoYmelik9eumtbbqLW4oYm/Cej7o/7YvZuUyQ9nLQ
-# data YxurBjdpqi6rmSrE0s5X4E+ciIUJxXu3LvZ/DfSEDK5h2d2gaYtpBpXdROxU8Ib4MKsged7yamZk
-# data A0ekzpq6QpAVxjSV4hw1Kxl5MotTAMkr7i8zseiQ+2E9M94pBYPUsfqaEDFVQhkaGQA0DeBPrntz
-# data o4oX2YWeYvfe8pG3spQJc68aMMWMFgCG2OAj0AjqKbl9d37Mf/VILK3F9mfjC6vKmVbFR45jR8/F
-# data 8lZAaWQ2DNbHQxBoQ7dNakuCSKbDXZkW2/Pe0pLi/rQjHizKE5nfvKTdqjsAU80KC1AV2BgzwfUW
-# data yQSRG3s+Gjv8OXa4F/AZnei1GtbRFDJMC9m1iH5hUyvT/tTP7m9vFByogGouT8SiAb6vuA2IDpbb
-# data iEWY4HqwXZonvw2iqwcQ+cywQpBcE5XFSApCuwDhDk9eojfZdWV54WJeUBgCTchyNKkmk6lnruDy
-# data 8NLKwXInn5cUSLkilonlm3IDZurtW7HoC2/2k1Q7ZDIzvDEnuzNMeF8NFJcSk2ly3WC8pNq5L+Zj
-# data pw/B2AqKU0yNIAuxw3V4qEyc8sqmXPB2swW+gt7AOpAEb1tXxGkIt/aBwMurJM8QkKehUTOFo32J
-# data g0KPRccvada8wdYaJ5vXFUoQi1Ip3iRtyb4NpOz2QK7JeU4dEktU01ClFU2BXFyJO3oai067owEz
-# data xLr0Wqef1xswsiqqw0brAoFq34xQUNJLnHs8L1+qgEYssLgOM0zNzI1ABfzTBXfkk1jfDyyjAJ0/
-# data wGp6YAtNSZ+WtCL6lTDu3SElzgDvrJPCqKP1cboSJH0s7timPzslmxVa5O7ez0SoykOPlLLyMlAG
-# data IxAPJBV1ll5FEiAe9NclYYRqrPh2yEB/GNSU/aGnKmttOL6y6D/aV9yRsUs4psyxaVUFz6oLwQmD
-# data 9y3b1tXUPKF9Nby8Z4CZRbw1W1aBJrVLk7pnplhq7YkbXVHE3p6Y+TkztgbeySnhpFgmDQcIB0bP
-# data z/8rsY0NiOW88M5ZLLgVPXChdnZXY1FQ0Y4iHkyJp7vu2pj/cNffCeAYra15Ti4vTOg27JhJLR1m
-# data ODUUfDNOVT1pdu7wgi65HnA0fKGtp3AS6/FPZAnNirGAWhTlZ/U6Vby2I2GGbQxIOEL0dCqHHyMC
-# data Bih2/BJKI568jY8HTqGzoawtXM5LeyVHMvCcmXi7zb5AiK88dhcC+qnfcwbDzTzrFrwDetDGoGed
-# data E+RXYrMMkFAly8oJMc2ymGrDtJwbOW9kVcw/8T+PiSfrqJ5P2AB0CnOZmN0XkR2YOvHgfWAnvd09
-# data 5o+8vQb1xDSwG9QKmCS5Gm960l3cUeLjU1hUfHzam37nze0E9KYCy7rHeitCBjNMw9BQVTpLIyRp
-# data dvnAjUbdyEzy/4OTUmEhJ2Yfb+yA9MHuWlpy1ta+gBLbE2JjOxBLW2yzg5dJ2YQpsxjMPtJq0C9i
-# data /cldTHvup7eBabu5p81s4RXoDTmqqjhUZsLRpfKweCzd6eKx4v+y7g5Nx/YjMBJgqICF6CGFThHv
-# data qJV1qUF95QgNX5pkB2nmtifcl0fJ8pLHdDgEtEycAdrD6wf4vRo5hhMMjSbmxgvnco4DggNXiydD
-# data l9B1Z/GPLWYtrwZd21In4HVt5NNIHc3xvL81hE57D6coZiLuynosGhSvWtLqdPDiZtmxyIuK8zAU
-# data wtRk1X0TSJfd3Y8RrrsfZYahEW7CMPQUCPkeVtd99l5xF37B7ICvl9RGWT5qrIR1N4UI1eAqqCEH
-# data oaSC+pMz/sRBfGMrq6m+7e6g4s5/xvgh1kb800BSShq78zCOhyWDYgBhsO9SjCm7OtRAWRsxGzjD
-# data rjRbZzqmOx01R42z1Eioh9tyV2I2sJ/aYuzHYdm3oT8UPECpvNpQUxuamvCX1xQx9dC7vy9ORwJU
-# data 3my2hG/zjjJZHlAgajJVS98t+U9fieH1+NKY4h2s+RMf4+8W/L3V+IvJQDIs0h92eDfGOpwL9EC1
-# data DFmu7Io4dx1IYgtrqcVuDAtySiSLqEnLKWGWjhOkGp3wFk/E2Ad5Y3PwNBZ9662veBuBi5fCeuBV
-# data SEaR+ggLR1C3mpFe1dXg6mqR7DDseAi6hcUZWnqE939aiu1P+jsbinv0VMwtZMZqzRUtTgHPr8WY
-# data poOPpJu0U6T09fDqysqacDZv7ZEnhZFAZ9C8NKf521Eh3fzrN/GTRTH2Lj6yBTixfeo+C6jObdJK
-# data nB5eQWQnYkPEAl76MuEqUHf7WjudWzyrNWFrdVm50qWbqcoF1Ok8GAYZPjgjKPCVP/LIWxkC6YFz
-# data ROTdJea/wy4rD9fzqiKpi4apGpgdgGeb6RX+Htj+9sQNbH4LPJOBAU9ahiQo1vrrvjc94UbHEhoz
-# data 8RaWIdCnWmLWvGtJx4kTMFT7gmv1f/vNXX4vdncVd+yReLaO0VksBOZVvbKiHsarUF7DGaZm2WBR
-# data C4bDvgpIc1Z3rlnNjSwJYmuoJWZpqatA7fv40Ii/N+dvvxKRx3I3GATc96/c+x9jR68zoSpN5ERn
-# data OU0YlCA0NklcCiY75Asg97e9eDRgJfprcPCUtdshC8O7DqGUY02Sj+P3n8Six2J2ScrUmdz5vwRI
-# data vaYMEGWsOg8jfOJmy5JdqiY5KP54Nf5s3P28pPjbb+TRRMbjzy+7Js4Jw4618eKchB2zKLENXU8P
-# data BN+MU5tX7VQZPD8vpEnFBLEb0pjT5IAUXzgVSyf+qy15rSO3tTzhfnyFr97yqryliOyC5y9T9MGi
-# data HDObk8rEPK5TCqt5fglNfjfs3ba8Ehivwh+hHfBMko3kpWbqblvCbq8o/tCwF4niq9gIWAQuW7eK
-# data DdohW7V1ebGJSiLpVX0lvERyYh7TS0MWSfj4C/Y5vhgR68/80zF5s37JLJrTq98jRazBQENZGiww
-# data kR9OpC7fvhZd01BLnSzem4cpElwMAU58MKIGX75+HNsfgyXwNwPa23c7oTi3ShMToKrZ8vpIT6/A
-# data 3ZtzX23Ij3QgXWInwMtdLU31IFNrUN6+yeues1HWSCVw6TOUN3n75C1FY6ev/PG3Yi9wYXG7O3G7
-# data XNgSIugCMJ7NpE9Lwbx5H9tf/c+srpra2uYe2Ypi9xRVEpiJB3JKHJ07pVIlTOmLbDkUpIjzW2Gc
-# data hvYi2AK7GKTA0NHgA0tPU6WU75Fl72RaESdDsYNJMfPWHzkWSy/E3KcAP0h+6WcdxfLDGwz6qBGW
-# data npHSSPKjgjdH8ScBi2KUAuAuoxgKwHMWZgucsaZlxntHgaPRGxDZLUdzOD1Np5jRUNkpajscjZ+M
-# data ys+v4kuBya6xrrjfyeM/doawd3k1QjXZFampPhkbf/5UfIwG+iG7wzJzeL6NhoRyGTqD54YkJq3Q
-# data 9T9mu36un+vn+rl+rp/r5/r5N3n+CetbWRoAEAQA
+# data H4sIAAAAAAAC/+Tdf1xcxaHw/9kfwAKbBBWVKOryQ90EEleDBhsaV7I5EkMNKvaipWY1GDdKlUa0
+# data a0LNmhClLa1roN5NQEXltjRBBaVeEtHQlqelLfZZlHqxJc1ei2UTNskSl7Aakjwzyyc25bl/fP/5
+# data fv/5xtfhfeacOXPmzMyZH7v44v4NlRvul9uidfdV31f56IPi/4V/Nvlvqc0W0zbbpXlLli7NO3ts
+# data 5vi119qW3iAsNvH/wb/HH6u+b6O8vfj/578tK4s1nU73VdggrEKFDr0gRJ60+jcGIYwiLk9YRJI8
+# data d5lIV+erHJ/oxNnNJOOpzcgWL2auPbvZdTPb2fMyReHT/XObL2Y2dU7Hdu6/UXkPtcXFQrrY+dIB
+# data /Vdbz6Q88CdT7L7qvF7l54z+qy0qw1HydTYP1bp/btliZjOes5XI+53dGmW48Zxzt39WXfE/laVK
+# data P0Vud8jz5+avfYmIbWefT5lKOdxy213ib3fntF1Q1b9n2Hr4g/f+/o+Vuq9/artGvpbXVFYsqtzw
+# data yOPuRfdt/I5r/eLHHl28RJxTRrr/B/U7Wnm2XpNiDsfuqsJp4pFz4p2vnkv3r+Grzwlnyu3OWfEP
+# data nXPeIrfds84/Niu9ebPO62aFl8+Kf8+s8w/NOt846/wzs8KbZsWfnHVem3X+7Vnnb5h1fuCc8+fJ
+# data LTgrfsGssGlW+NiscOascNms+x2cdf6CWed/OKv8358V/9VZYeescPys9G6Y9XyPz4r/0azwd2dd
+# data v3NW+MFZ8X88K/2mWecvmxWeMys9x6zzV88Kx+n/tTwunHXeNitcPCss1q+vfPwxl3iseuO6qifF
+# data +kerHnhEBR5Z950qUfV49Tr14zGxdm2lWw4a1eK++x/dWC0jVGyIRat+tLJSWXX/xoeVj1WdPSzW
+# data P/iAvFAGKmWK33ngO489UB2LUb1RpvbAxo2PPLq28lE5Am94NHZa3U8m++jj1bGQysu6ykcfe2Am
+# data ucdlevLw2dytu++xB9QFa9euq36y6oG196uk1OUy3ZncfxVh/Uy+139v44bqB8T6jQ/cVyGPbnjs
+# data 0XU33rj2ifWPrbvvkfWxJF0bxXcfUw93NlH5EI9+74GNsaTlMfd9a9dveOS+yg2bHpDBmVRllr7z
+# data 6BMPfHWb+2KPOHNj2ZmtW6sG2uq137lPltZ6mbdHZe4eqdq44ZHq9TLGfQ/cd/+GtRsqNjzxnUdV
+# data ph78zqOPcMXar04/fva8Sk91hzeovQfXybRV6Fpxy4oVa5csvl7cUryqcMXa6xYv/Wrvuuu+2s0T
+# data a1eVfmOtLJ8HHtzwWPUDG0u/saLy0UceKL3v/soHZs79j2f4p+c/nexD9bP+kwPl/3Xsn/H/79j/
+# data cww1wnXpZsYS1Y7vuurJZDVq/Jr3Qd15N+fVv4s3bJgjW7/4A8e2Pv9CvOrhhwinxs7rxUGuV2PS
+# data xaq/wXJ0YgW6sBKrsBrdWIMerMU6rEcvNqIPm7EFW7EN27EDu7Abe7AX+7AfB9CPQziMIxjAUQxi
+# data CMMYwShOo/hgRiOa0IwpmIppmI4WzEYr5qIN8zAfC9CODizCYizBUizDcnRiBbqwEquwGt1Ygx6s
+# data xTqsRy82og+bsQVbsQ3bsQO7sBt7sBf7sB8H0I9DOIwjGMBRDGIIwxjBKE6j+BP1jyY0YwqmYhqm
+# data owWz0Yq5aMM8zMcCtKMDi7AYS7AUy7AcnViBLqzEKqxGN9agB2uxDuvRi43ow2ZswVZsw3bswC7s
+# data xh7sxT7sxwH04xAO4wgGMIghDGMEoziN4n9T72hCM6ZgKqZhOmajFXPRhnmYjwVoRwcWYTGWYCmW
+# data YTk6sQJdWIlVWI1urEEP1mId1qMXG9GHzdiCrdiG7diBXdiNPdiLfdiPA+jHIRzGEQzgKAYxhGGM
+# data YBSnUfipdzShGVMwFdMwHS2YjVbMRRvmYT4WoB0dWITFWIKlWIbl6MQKdGElVmE1urEGPViLdViP
+# data XmxEHzZjC7ZiG7ZjB3ZhN/ZgL/ZhPw6gH4dwGEcwgKMYxBCGMYJRnEYxSP2jCc2YgqmYhulowWy0
+# data Yi7aMA/zsQDt6MAiLMYSLMUyLEcnVqALK7EKq9GNNejBWqzDevRiI/qwGVuwFduwHTuwC7uxB3ux
+# data D/txAP04hMM4ggEcxSCGMIwRjOI0ig+pfzShGVMwFdMwHS2YjVbMRRvmYT4WoB0dWITFWIKlWIbl
+# data 6MQKdGElVmE1urEGPViLdViPXmxEHzZjC7ZiG7ZjB3ZhN/ZgL/ZhPw6gH4dwGEcwgKMYxBCGMYJR
+# data nEbxEfWPJjRjCqZiGqajBbPRirlowzzMxwK0owOLsBhLsBTLsBydWIEurMQqrEY31qAHa7EO69GL
+# data jejDZmzBVmzDduzALuzGHuzFPuzHAfTjEA7jCAZwFIMYwjBGMIrTKIaofzShGVMwFdMwHS2YjVbM
+# data RRvmYT4WoB0dWITFWIKlWIbl6MQKdGElVmE1urEGPViLdViPXmxEHzZjC7ZiG7ZjB3ZhN/ZgL/Zh
+# data Pw6gH4dwGEcwgKMYxBCGMYJRnEbxZ+ofTWjGFEzFNExHC2ajFXPRhnmYjwVoRwcWYTGWYCmWYTk6
+# data sQJdWIlVWI1urEEP1mId1qMXG9GHzdiCrdiG7diBXdiNPdiLfdiPA+jHIRzGEQzgKAYxhGGMYBSn
+# data UXxM/aMJzZiCqZiG6WjBbLRiLtowD/OxAO3owCIsxhIsxTIsRydWoAsrsQqr0Y016MFarMN69GIj
+# data +rAZW7AV27AdO7ALu7EHe7EP+3EA/TiEwziCARzFIIYwjBGM4jSK/6L+0YRmTMFUTMN0tGA2WjEX
+# data bZiH+ViAdnRgERZjCZZiGZajEyvQhZVYhdXoxhr0YC3WYT16sRF92Iwt2Ipt2I4d2IXd2IO92If9
+# data OIB+HMJhHMEAjmIQQxjGCEZxGsUw9Y8mNGMKpmIapqMFs9GKuWjDPMzHArSjA4uwGEuwFMuwHJ1Y
+# data gS6sxCqsRjfWoAdrsQ7r0YuN6MNmbMFWbMN27MAu7MYe7MU+7McB9OMQDuMIBjCEYYxgFKdRfEJ9
+# data ownNmIKpmIbpaMFstGIu2jAP87EA7ejAIizGEizFMixHJ1agCyuxCmvQg7VYh/XoxUb0YTO2YCu2
+# data YTt2YBd2Yw/2Yh/24wD6cQiHcQQDOIpBDGEYIxjFaRR/ob7RhGZMwVRMw3S0YDZaMRdtmIf5WIB2
+# data dGARFmMJlmIZlqMTK9CFlViF1ejGGvRgLdZhPXqxEX3YjC3Yim3Yjh3Yhd3Yg73Yh/04gH4cwmEc
+# data wQCOYhBDGMYIRnEaxV+pfzShGVMwFdMwHS2YjVbMRRvmYT4WoB0dWITFWIKlWIbl6MQKdGElVmE1
+# data urEGPViLdViPXmxEHzZjC7ZiG7ZjB3ZhN/ZgL/ZhPw6gH4dwGEcwgKMYxBCGMYJRnEYxQv2jCc2Y
+# data gqmYhulowWy0Yi7aMA/zsQDt6MAiLMYSLMUyLEcnVqALK7EKq9GNNejBWqzDevRiI/qwGVuwDdux
+# data A7uwG3uwF/uwHwfQj0M4jCMYwFEMYgjDGMEoTqM4QL2jCc2YgqmYhulowWy0Yi7aMA/zsQDt6MAi
+# data LMYSLMUyLEcnVqALK7EKq9GNHqzFOqxHLzaiD5uxBVuxDduxA7uwG3uwF/uwHwfQj0M4jCMYwFEM
+# data YgjDGMEoTqP4G/WOJjRjCqZiGqajBbPRirlowzzMxwK0owOLsBhLsBTLsBydWIEurMQqdGMNerAW
+# data 67AevdiIPmzGFmzFNmzHDuzCbuzBXuzDfhxAPw7hMI5gAEcxiCEMYwSjKA5S32hCM6ZgKqZhOlow
+# data G62YizbMw3y0owOLsBhLsBTLsBydWIEurMQqrEY31qAHa7EO69GLjejDZmzBVmzDduzALuzGXuzD
+# data fhxAPw7hMI5gAEcxiCEMYxSnUQSoZzRjCqZiGqajBbMxF22Yh/lYgHZ0YBGWYCmWYTk6sQJdWIlV
+# data WI016MFarMN69GIj+rAFW7EN27EDu7Abe7AX+3AA/TiEwziCARzFIIYwglGcRvHf1COa0IwpmIpp
+# data aMFstGIu2jAP89GODizCYizBUizDcnRiBbqwEquwGmvQg7VYh/XoxUZsxhZsxTZsxw7swm7swV7s
+# data wwH04xAO4wgGcBSDGMIIRnEaxafUJ5rQjCmYiulowWy0Yi7aMA/zsQDt6MBiLMFSLMNydGIFurAS
+# data q9GNNejBWqzDevRiI/qwGVuwDduxA7uwG3uwF/uwHwfQj0M4jCMYwFEMYgjDGMEoTqP4O/WLJjRj
+# data CqZiGqajBbPRirlowzzMxwK0owOLsBhLsBTL0IkV6MJKrMJqdGMNerAW67AevdiIPmzGFmzFNmzH
+# data DuzCbuzBPuzHAfTjEA7jCAZwFIMYwjBGMIrTKEapbzShGVMwFdMwHS2YjVa0YR7mYwHa0YFFWIwl
+# data WIplWI5OrEAXVmIVVmMNerAW67AevdiIPmzGFmzFNmzHLuzGHuzFPuzHAfTjEA7jCAZwFIMYwjBG
+# data MIrTKD6jntGEKZiKaZiOFsxGK+aiDfMwHwvQjg4swmIswVIsw3J0YgW6sBKrsBrd6MFarMN69GIj
+# data +rAZW7AV27AdO7ALu7EHe7EP+9GPQziMIxjAUQxiCMMYwShOo/gH9YwmNGMKpmIapqMFs9GKuZiH
+# data +ViAdnRgERZjCZZiGZajEyvQhZVYhdXoxhr0YC3WYT16sRGbsQVbsQ3bsQO7sBt7sBf7sB8H0I9D
+# data OIwjGMBRDGIIwxjFaRRj1DOa0IwpmIppmI4WzEYr5mIe5mMB2tGBRViMJViKZViOTqzASqzCanRj
+# data DXqwFuuwHr3ow2ZswVZsw3bswC7sxh7sxX4cQD8O4TCOYABHMYghjGAUp1EEqVc0oRlTMBXTMB0t
+# data aMVctGEe5mMB2tGBRViMJViKZViOTqxAF1ZiFVajG2vQg7VYh/XoxUb0YTO2YCu2YTt2YBd2Yw/2
+# data YT8OoB+HcBhHMICjGMQQhjGCUZxGcYj6RjOmYCqmYTpaMButmIs2zMN8LEA7OrAIS7AUy7AcnViB
+# data LqzEKqxGN9agB2uxDuvRi43ow2ZsxTZsxw7swm7swV7sw34cQD8O4TCOYABHMYghDGMEoziN4jD1
+# data jCY0YwqmYTpaMButmIs2zMN8LEA7OrAIi7EES7EMnViBLqzEKqxGN9agB2uxDuvRi43ow2ZswVZs
+# data xw7swm7swV7sw34cQD8O4TCOYABHMYghDGMEoziNYpz6RTOmYCqmYTpaMButmIs2zMN8LEA7OrAI
+# data i7EES7EMy9GJFejCSqzCanRjDXqwFuuwHr3YiD5sxhZsxTZsxw7swm7swV7sw34cwCEcxhEM4ChO
+# data owjxvqIJs9GKuViMJViK1ejGGvRgM7ZgK7ZhO3ZgF3ZjD/ZiH/bjAPpxCIdxBAMYxBCGMYJRnEZx
+# data hHJCE5oxBVMxDdPRgtloxVy0YR7mYwHasQiLsQRLsQzL0YkV6MJKrMJqdGMNerAW67AevdiIPmzG
+# data FmzFNmzHDuzCbuzBXuzDfhxAPw7hMI5gAEcxiCEMYwSjOI3iKPWOJjRjCqZiGqajBbPRirlowzzM
+# data xwK0owOLsBhLsBTLsBydWIEurMQqrEY31qAHa7EO69GLjejDZmzBVmzDduzALuzGHuzFPuzHAfTj
+# data EA7jCAZwFIMYwjBGMIrTKI5R/2hCM6ZgKqZhOlowG62YizbMw3wsQDs6sAiLsQRLsQzL0YkV6MJK
+# data rMJqdGMNerAW67AevdiIPmzGFmzFNmzHDuzCbuzBXuzDfhxAPw7hMI5gAEcxiCEMYwSjOI0iTP2j
+# data Cc2YgqmYhulowWy0Yi7aMA/zsQDt6MAiLMYSLMUyLEcnVqALK7EKq9GNNejBWqzDevRiI/qwGVuw
+# data FduwHTuwC7uxB3uxD/txAP04hMM4ggEcxSCGMIwRjOI0ignqH01oxhRMxTRMRwtmoxVz0YZ5mI8F
+# data aEcHFmExlmAplmE5OrECXViJVViNbqxBD9ZiHdajFxvRh83Ygq3Yhu3YgV3YjT3Yi33YjwPoxyEc
+# data xhEM4CgGMYRhjGAUp1Ecp/7RhGZMwVRMw3S0YDZaMRdtmIf5WIB2dGARFmMJlmIZlqMTK9CFlViF
+# data 1ejGGvRgLdZhPXqxEX3YjC3Yim3Yjh3Yhd3Yg73Yh/04gH4cwmEcwQCOYhBDGMYIRnEaxefUP5rQ
+# data jCmYimmYjhbMRivmog3zMB8L0I4OLMJiLMFSLMNydGIFurASq7Aa3ViDHqzFOqxHLzaiD5uxBVux
+# data DduxA7uwG3uwF/uwHwfQj0M4jCMYwFEMYgjDGMEoTqOIUP9oQjOmYCqmYTpaMButmIs2zMN8LEA7
+# data OrAIi7EES7EMy9GJFejCSqzCanRjDXqwFuuwHr3YiD5sxhZsxTZsxw7swm7swV7sw34cQD8O4TCO
+# data YABHMYghDGMEoziNYpL6RxOaMQVTMQ3T0YLZaMVctGEe5mMB2tGBRViMJViKZViOTqxAF1ZiFVaj
+# data G2vQg7VYh/XoxUb0YTO2YCu2YTt2YBd2Yw/2Yh/24wD6cQiHcQQDOIpBDGEYIxjFaRQnqH80oRlT
+# data MBXTMB0tmI1WzEUb5mE+FqAdHViExViCpViG5ejECnRhJVZhNbqxBj1Yi3VYj15sRB82Ywu2Yhu2
+# data Ywd2YTf2YC/2YT8OoB+HcBhHMICjGMQQhjGCUZxGMUX9ownNmIKpmIbpaMFstGIu2jAP87EA7ejA
+# data IizGEizFMixHJ1agCyuxCqvRjTXowVqsw3r0YiP6sBlbsBXbsB07sAu7sQd7sQ/7cQD9OITDOIIB
+# data HMUghjCMEYziNIoo9Y8mNGMKpmIapqMFs9GKuWjDPMzHArSjA4uwGEuwFMuwHJ1YgS6sxCqsRjfW
+# data oAdrsQ7r0YuN6MNmbMFWbMN27MAu7MYe7MU+7McB9OMQDuMIBnAUgxjCMEYwitMovqD+0YRmTMFU
+# data TMN0tGA2WjEXbZiH+ViAdnRgERZjCZZiGZajEyvQhZVYhdXoxhr0YC3WYT16sRF92Iwt2Ipt2I4d
+# data 2IXd2IO92If9OIB+HMJhHMEAjmIQQxjGCEZxGsWX1D+a0IwpmIppmI4WzEYr5qIN8zAfC9CODizC
+# data YizBUizDcnRiBbqwEquwGt1Ygx6sxTqsRy82og+bsQVbsQ3bsQO7sBt7sBf7sB8H0I9DOIwjGMBR
+# data DGIIwxjBKE6jOEn9ownNmIKpmIbpaMFstGIu2jAP87EA7ejAIizGEizFMixHJ1agCyuxCqvRjTXo
+# data wVqsw3r0YiP6sBlbsBXbsB07sAu7sQd7sQ/7cQD9OITDOIIBHMUghjCMEYziNIpp6h9NaMYUTMU0
+# data TEcLZqMVc9GGeZiPBWhHBxZhMZZgKZZhOTqxAl1YiVVYjW6sQQ/WYh3Woxcb0YfN2IKt2Ibt2IFd
+# data 2I092It92I8D6MchHMYRDOAoBjGEYYxgFKdRnKL+0YRmTMFUTMN0tGA2WjEXbZiH+ViAdnRgERZj
+# data CZZiGZajEyvQhZVYhdXoxhr0YC3WYT16sRF92Iwt2Ipt2I4d2IXd2IO92If9OIB+HMJhHMEAjmIQ
+# data QxjGCEZxGsVp6h9NaMYUTMU0TEcr5qIN8zAfC9CODizCYizBUizDcnRiBbqwEquwGt1Ygx6sxTqs
+# data Ry82og+bsQVbsQ3bsQO7sBt7sBf7sB8HcAiHcQQDOIpBDGEYIxjFaRRnaE/CMJMuBnAUgxjCMEYw
+# data itModDMa0YRmTMFUTMN0tGA2WjEXbZiH+ViAdnRgt8zXhXGyvJUJsryVF8nyVl4hy1uZrf6ekHSh
+# data LG+lTeZXepFB/c0OqVH9jSipTCdNGS/zqzSpvwkiTVR/s0qaJPOrTJb5VZrV37mRzlF/e0s6V+ZX
+# data OU/9fSJpisyv8nz193SkF8j2r0xVfw9HeqFs/0r5IKXKNNn+lfNl+1deov6OkPRS2f6V6bL9Ky+T
+# data 7V95uWz/Svmc1UqLbP/KDNn+lZmy/SuzZPtXXinbv/Iq2f6VV8v2r7Sqv+8kXSDbvzJHtn9lrmz/
+# data ykWy/SsXy/avvEa2f+W1sv0rr5PtX7lEtgf7okM/ShLjJs97QWNg0WfGwMufzQ08FzCF3/9MNOiF
+# data +O1zny74Q/2n4vOez9y3nBo7G44c7/ns7H7o+L+eC5xzbvicff85+/3n7Pees999zn7HOftt5+y3
+# data nLPvO2ffe85+3Tn7nln5qz7nXOWsc85Z4dJz4hafs+84Z79g1jW2c85Zz9m3nLOfNusa8znnjOfs
+# data T0/8cz9yzn7onP3Rc/ZHJv41Xf855/pnnes551zXOfvts+K1nHPOd86+95z9Orm/6FB4jcF6MOpZ
+# data 9vpk9bfjte0dmx1zNEODCF+zbcUVuhxx/LTnYLTiUpfrSceZqb8c9Wjy9Qzv3xa32B5eu+1gtIQz
+# data f+LMZduN8syD8kw+Z3qPJsgz9vCh2jVhnWnO5O0Pi+w9J4ayjIvTnYXh/VvTwrp5+vC7W4Mug1vk
+# data iHDeNsdxe0bv8Xm653Ybw9+JqlQXbrtKU1cfjAa/pssw7DoYHd19R9Tg/dKhy+w9rteXaJ9Ehe3M
+# data lPHYisuN2tuT4iZPOHObPCbOTHUfVXe/dNufoyZv94SYd3P4vzyPuOIyD0ZbL7FpKoeVx1L2xt2g
+# data 0t9zvG+dK1NkpGlnpvKPHXbpH1wTPnNd76FLNmx1imt04fM81g0ZmoxVsWcy635ZLl+bMxm8x/ng
+# data ZsfBaHlS0oQ5qS/qbnE7SpyyZJLcDq+0WOqXFknTnEbvnOPF67rbLnAmhp+PPh0rmQ+2/t11wcQD
+# data shQSPLoce/h/bc10iYUi/Kut928QC28O52+//1GxUB9O88g73z+0QeWkcHvDBhn385e3XqglB0o0
+# data Q7j9zPgjiRO6xKTJdzZdKkvSHs7aujijRHtlpef45VvPTHUcFRnCesjfMp5kMOd8NrhCxvnUnzTR
+# data Y9DZPjgkbLdrB6NtiUkTlxr+EnVmuGW5nD7y5zGjLH3z1gSZy3u3HozWz5+p04+PJHtF7NifD+m3
+# data /fmQ8ZY3Nqi6e3979m7zjot2x+1IkalVLLBkbJKxnzkqu/LwL7cfjJbOt8RK/J0jqlZvf9aimZuc
+# data mWnLEhvmyyf47JS4RoS/++zBqG1+fizeq7F4+c/ma8/tacmcr8U3GMIfnhKLRXidjJUyf6b+vLFY
+# data 1zxr07pjsZJkrP2nVF2LcM4zPtkyVN6ueuZgNJBmj13xwpGnY601XR7z56s6PBgdqFP1J1t/w8Fo
+# data X37UoVrq3MbNDlODyDI2yDh3pixJaLhVWxMR3y2R7eMZeddyf1KG2tcfNXWKLEPVnFho+shMKGHX
+# data +VFjgcgZ9Rtkq5Wt/nifUx84P6pbtq4zMefLwYQF/+W3RzMsumv1UV2xOi5yjsujA4OqHd6sjbgs
+# data MjXLkfxO+TalzZTcJfKuPYPGpjURb/WcXTLeA84M40lDtmmXbomxwaLdKa/405GHXaZdLRnGCads
+# data /789skeGjJOeKkuGfBuPGJvenvQ8umuwSJvbfGZq4Iiqm7dkOQxfPHOHYChlryyVW2ocGVqi78xU
+# data IGTUVL00yTg9F8/Uy8exOF3f2+KI992o7hiyrEjdr8sSWbK0ZO14ZFzfxTO10xuL633wKce1WpJM
+# data rzt0MFp7sbCamuJ8TzrS5FWmhjNTb4SE9f5B1S+otvttf/yLVpluyZF46799cjBadnF8vtWhUtsl
+# data 4902KN+qpZsdhhOpaQ5NHzgzNRqqe/s+l1Uz5YkFU/KsbalZM7642RH/8uXavIaEwAtRp+2CzjNT
+# data /lCwM37S+0R7YfyEU5evGSd0xrCMb7xFXB3/ov34zRfVOCIF+sB/FurCP9huHP+dwarplt7tOjPV
+# data Je/7uYwZuGHPCV+hyNjsOK+qIWgQ5qasaF56onlFNN9siF6Xrp5GltNF6tnOTBWGZOwVCZp8Jvm2
+# data OLerdpjxzNmnvDn8oOxbG4mbG1JxPNtlSysVGSl55ZkWzRE1phsLzkwdDxl3Jvp0WZmaMfzSFyre
+# data 7c/KHmjdzHs+r1a+WaSSFEsls/bsPezhy541Nan77vKovFwa62PbtifuOhtDhJu3xzfJ1O5LdIsF
+# data IuzdnuQTXlkm8XE7VS/w5fjB6PT1hl0flaXJchChFekfTYjEVeOGRGdgjUv2xBfOtImBcWPsnbpc
+# data 9v1DHPv1uLBuiYTaZS+hM2caw3d82fGl54s1h++eXxgYjBrl03dcOPNGvsHVgacPRls41jre9rYs
+# data H0LNMq0n/QejdYQbx3WxK47Jp3dz7IfjM2ON/2n19uquUs/YoaU5Px3VWxNk7ZVeONN/PSHTKvWv
+# data CesTi7Q5ctyL63gvGH5OlXyby5yXIfuij6IqnW9sk6NCYmgsbnFQXp3O1WXjaqw7OJi7Qb2fp8fN
+# data 1k/kWXGhPnPmDXLIOvDLI5HUlnQVLgolWfsH22Nvc3C8xfrr4WOufLn/qdzvGbbInnLAod62M1Np
+# data 8sq3BzM0dfZ8uf/6oO7qB0bbXLqMr3K5Ji685X1Znoa4hpwN8YuNcqSeI0vcK1MQ1p/71Rja6jfK
+# data Gn/Fr2r3JVli7lSVi/TxbTLXL/jV+37H9qxYzffLsitPncl16HBsZJdHSjgyeljW1uffSkyULdrO
+# data sb/EYv1CxrJxxB870iKPZHOkX10XqUiM86kzadtnxvXzZP9vjOWk+7DhcvXeJ8he9Q8PyfFwQ21Y
+# data Z1D9bHzDPbH+tUg+/8exdA21SRkqdMf42R5WhW49G5q8vaJV9pXqSf/bv3vCoJf97JWtk1mz+tmP
+# data /tnPlv+zn+0flDHXH1j1pKNDtuzKw3GyfN4fnHJ9smqm9VYcjo+1pi+3Jsry7PQnNN3Zqe4ePx63
+# data K3Fc6Io0ffiaU8La6pfpPGjcudmV1JAm39DnTwrrLv9NG1RPeH2tqsvQ4W1XzM9J9j43/BvSXj6+
+# data rFzkPDuYvEs+/4obtTRNd51Z9oOuwz1rtjjUE7SecC9pPTGUKUfajDkN9g3znYkZ5zn1brHwpkjl
+# data m6tPtFzbe3yObv1uQ/iv8n43Re5/c07Tpa65DZdot5743WO7CrdM3f1mss+zweDO6nxu97oMQ/h3
+# data J9P2yhSzEjMvcarx7INoXkvKkj9o8xp/paVr3VpyQ/zLuoBxsrf6vcK4CV2cLnxLbansgX5SGBk0
+# data 71St9y+HhPXoYL82qB2Q11rHYrO5q9Vb1q0t165wnpla/K5M+Xb5Fl07R5ZExRfxmk72z8sPW7Uu
+# data meYrcarHPfHXP3+2bdXMG/vWIfXG3hSZ2L30H7F3NnPPifwVcYtlCzem7V+pXeI07V+0QbWgmyI3
+# data vnH57jUnznzXEL4/9sTXvqHytFzWUsekWHvTiQVvfLszJxYz+w2rdsPuFPnM34jFTH9D5urfNqab
+# data l6p3S1wpy3y9urcpIDLmLdJVGUaWxfrKt7c9mL7Mna8lZSyTo0XaYdUnHRmct8j++dJtKl+XuHYX
+# data igOXOdNWyxQchl13rvm4bItDtdjrYm93zaGkDNVqn6/tniiZp1RHI4dElrCO+9dE3tloqNJlWDT9
+# data SdPGuPB/ybwFBk0TOtOBsX1evbioRa6ZXxEi6RW1phbi3oWJok8e23W7QXxbriOfLhPish/I9eCC
+# data RDHyshDH5Zb6ghDflC6Wm0luu2XY3GYUphflevenMm6zEPvk/ofSF6RvSB+SbpUub5JxpPdu0gv7
+# data z+Q10opdQrzUKMRF0vAOIQ7vmvk7wT+Uvi+3tp1yfb5rJqy2n8jtBrnZ5ZYmz1mkTuk3fUK887wQ
+# data l0jz5WaV2+U+9eGPXH/L80PPyfz+u1xLyzhl0pDM9+JVBiHr/cElsTosfN2mZgCHWqw3nSh4Xb1F
+# data t8b2b3j9YLSg3KZ937FAHvMcUiNM7usLYn2m+5DRq8LZry+Lja+dW0WmTa5m5FyxXj9xZpkuPHhG
+# data 9k0TqvVHHeYlqxLjGtomIiZD05qwSPqBFt+oeqrTTw9HRYpK7/7gTE82HDWW2LQF8n3fcEav+q7M
+# data 1E6xcEsk3P7uxMvzTMNxvgWaYYfMYdCwS7W30fZl7gtkDHu4dJuhYa+ciab7RzrlXCL8/JnuvYam
+# data BZpNEznm/ebMxEz5Xp52dRpjY/TGberOapy9Kqja0bPbdbJPTJrQJcm5yQWmCZNp10pd+Lpty9y7
+# data x1TL2hG8OX0wNhrrEneOHozmLtss36mv7zsYtSarsbtkX+WGz0fPziiaz5lR/CFo3HXgUGJKlhzr
+# data 7poukjPM6MIsOT9ric3Y24Mz85jgJXHNTzos2umpvx2zyzgjl6ge/vTUx8dUKX+05+wc4qbIB3vU
+# data nFX15yLjYLT71ubMEm2+s0aN08H4FzM0q0yj55gqm+49qhzmnFEpvLXn7JxEF/6jJ9GXIWO1HeuQ
+# data T5S2X428B6PVXxNXHYxW3aNWWFWbvu9I1+Y25GgfRNNbviH7oBTPFseBaFrLTi0xcLum5rvG8IdR
+# data lfL2PcZJb/WNWsdKES5+Vs1+dTecntokc3DcLxYF/as09VQbZfhTvyrJ9GDirgw5x9aHtS+FdXjw
+# data 4JgcrS7Jjz2t85iaQW2JdLarlN9o1131xajIUr2VUfbYa2Vpj6y68OUamZO8jgMyZ8YTqakfRPO9
+# data xsDpKd8xVY9dtfe5SmKz08lB1Y/Iec8GlXuz9pTjMndibH6a1Xl6ynNsZixVc1THSjVHLYnNUY/K
+# data 2YRnlWyjif+co3bKlvDfW43jvzeUaGrdd7dL5VQ+36DuqnlNqjf79TNikT38dO1te+c26XIsg7LP
+# data sp+e+tkxg1Ucb5frp7z5svTtIlu2mwVPOu7UjFWbHOZmw+8dci6bLWe18b5Es1HOaVsyTk+1Hptp
+# data Eab5ap4pW8DRmZrLf1eVzH/s/mdLeHt3fLOcFabNtJSOYwlaS+GWE227Vd3LeLKViKvKM6/V9kwO
+# data O38+bky83Hl6auuxxIkzS+7Nufn4fU+fbRE3RX6yW77R+9rk2+B5t0zW1hPH4neKBTdFrt8jZ4Fu
+# data 2apL5ErClWLbItuGJ/8pxz5tsyNOzh96NxrzfyDjVx67K2qsiZsYNP45Wp0RN2GZq967uAmbQa53
+# data b0vYK2tE9r2np354NG6y9/FfrRwbPDP1g3267IR/yLIxqfenr1uWTWxvj9yzxvY+kHuW2F6lrPn0
+# data fPXGOeVeqlW9OaX78uWdj+yXJeV6Soa3y7WP0b1F7j0k96ZvUW/EnXIvmqBSaJRphWN7r3brss9M
+# data rX9Xl5Uo29Qt76pZkRovdLJf05+M2xEX7o2165523fV75Zvee/FMPZx/VJWr/c0zU1N7v5ah7t1z
+# data 1BCbFz+27deXmhcmN2yJ3CXLq/FifeZMa44cVems3nN6qvFocpM/KgKb0hMmks26DDkzmrc8miJS
+# data wqZ5pv0io3Hl5OBMecvcFLae6JvbqOW7nnSZd+xztQcThMj8SdRsUTX1H3vuic1LXtmzNl3lofro
+# data PNlT75L3tVw8c9ffHlXznS0R7x65Xn9XPVnsue6PC5fGnmuFfC77aIJ89sl9cU3KiX0zZTGyL/Zp
+# data kfcK1065kn9MzsBOTzmOxmkJVtOwXKlfVBRL/4Wjxl3bC/X+X8l3+cJ952lFWlLmwWjbC6enfnLk
+# data YLT1BrldJVvMXZsd5us3OcqWfOHYpv06Klrm/XF7cJ6wahlaQvj3Zz6J1pR8Eq21XbYibsUng59E
+# data PbY1kW8X9h7/jv7uy58v9H/42niywX6i/Q6R073/W4UNhb8b6dPWhA1JiZP2kq9pbdqK4ynJiZO9
+# data K1Ycb477KNqe4o82235UmDiZcnP7fpGlyxqM9qQknzQ0VtxdX9i9X58l9yOJ40bD3Xff/bZYfHP4
+# data jad/WKj7PP9p42Rh6b23Z+ct1Yod12sfHDIu6NTWazcf1xnivZlui6a7Pt1xXadu6Uz79R5RZ/SL
+# data dCO6a44d6NKMu27T9skx48ChOO9/Dq7UAppYdFNk45uyDFjHnZ5KP1KY/uGEMBWN602qzDbvVSNP
+# data vGwjhvCWk6pG3mn/dWzk0Glq5JDjhtmiGQtOT7UfMe7K0hJ3xvsM4fwvVOsbb9dlmnbINfmVWVp8
+# data bAQ5PVV/5ODozNF8eTTR54wd9Rw5M/Va9wey52scVZ/P3BRZ8wubzM0/QurzmC2Rol8cjJqvj5fv
+# data cUJDuiYCy7WhqPM848Sl4nvp+vBHp017VU9nnHyn+paV4cEbtb0T+nlXHZD9r0NkyZ+tO7UaORt7
+# data 53uX5n3p8GnGnw5FV55nUW95nD7cddq+N+GkqaV14lKdan9tsh11hGR6+s6VKsXntbFB44s3y9WY
+# data L0+dl++M0SxzMmdy3pNuh7hKtrojqu/+IJrW8Zo256eXukwNPm211qldromshOYPojbvLu0Tbam2
+# data c+X6A/sm5s1bN6LmmeLKJi0uED/5zhOGcNFpYV02uHLltXL0UTPsz//6LS3hRdmvJxsnevT3asYd
+# data HxxK9PXtTm6I2/HNlQu0+AldvNUf12TRXpuwmQxh6+mntRs1o0/NKGyD+vD0dNxEj7hZi5t853F9
+# data eHI6vulm7TW5ZjjffV2neg/1obPr7T86Ph77lqZbop70jTE58vvenTDMS26aHAkVqafN0IwNbof+
+# data ZJJQs43TU9khY9NYLF5y09/H/ijHWpt3ufaDsE6nxuV98v6psofQybD6zOCKrfIZTJvH/nKr+iwt
+# data vkl9krZJ1sTW74oGOTo17ZV52RpSpVeeeaO250Sefc5ks/sK2fM/I4/2GZrV0UmzUx2pCf1+VUns
+# data nW4e71/9jRNh8/8+caZms2Pev1/QcOG/f3BoTo8a/VW7W9Ge0KTaQ1/67y7ZfPm9OfHDaky/IbTi
+# data 8jjtpZy4T/aumhmD3ONjY3N84qprtfLMFrmqajlRbXtVU+OOFkrY+TXNLq9qH5/jeyg9Q2s5Mbzk
+# data b3eperPJoy3jFzQZJu94WI3kb42rXnXT1m9Fjavtsr8QuRE5Kte99erqk44PDqVs2uxYq+3W3taM
+# data zXO1y7S5gXx3SawO7OM3atZOdY8dsRSe2J4w6f3ezwpnand8cP0e484Dh1KqL9FSGuyyJd2lPsuN
+# data 3qvN9OJz5Qzw/IYK2bqz39qlnXQkn0i9VOWmMpbWtVv/GjWm2LTkCVOyWKA+nzK+dad2XuOvtdSf
+# data nnQYm+doPjkzamJ2cUfsGuMzyZPezf9RmCxnF7ZYKzw6uELzq08hXlEtMfXFLx27JyJJpdqv5dXG
+# data gJp5Nq1UnxEax/9oUPfSJau5xkKZWnjwvGZ1bcESw6LEnb791mV2zXCNb3/qsvMaTk/1HT6vybY3
+# data fqcqyfflvtgbt2Turl2F+09c9+b5u5wZHxyae90NbXOaUna9Jmul9Bvfd6hx37S/ULtAWyiveWh8
+# data ibQlY2becv/4RWNGOXMuc+nDP/tC9RaPyfnBo/uSvaqUC8aTm/TaM6OqjV3mnpn/FG5V/d6P9uiu
+# data Wl48Z2I4scZhPDFSXRNYLNc3l2/Ui/QGIc6X2/0/FOLjH8l1kVyLPCTD1c1GcYl0Wq61CuSxPz2q
+# data F81NRlEhbZTrlvV1QrikjfK8X/qq3F5Lk2ssab/c3peb1yvEM3KrkZtXhp+RW43cNj43c23gx0Js
+# data +okQdTItq9zSt+hFz1N6EbrJEFtvWWrlOlBuf5HhFrn55PbLFULcKq1YbhAvyDw3PyuER9OLUulw
+# data g1E8JY899KBeFMp9ozS4RYjc9Xpxeur0IVXzc7bL1fylRZqahcqZS7Fs34fjZI9ZVSCP/8iuzXxi
+# data /sPtcmZw2KBZL7lZe7GwyBH+RM7+5fWhQV2WWLwl8vfdc3fpFsq17Xb15s7M1D7frdbDiTvV2Nx/
+# data SNW5ehP7Ynd9bOvBaNfDq2NjwFOO6+Txpw7H+7K06zQ1r3QfPjP14T45h++45UTn+b8/sfT+OS+q
+# data GeA3tTTXmuNrl/zmxCMrjA36k+K6PZNZzrgdqq+SLePwwWiFXOskyxmpU2puMDYlNojFyyO/eF19
+# data LnqJ+/y9pqYXCx8ZSY6t7Eq1OZOOJw0TPSZ59sE98h1P+qmxITFgbFoRXWhXPZ4uzzT5jvtnhZf7
+# data 1crxuH/964kT9UKt+G798rlf2LX45/XhlV/uke00fqdVu9R9qXyfSg+p1YN5p3q3b5P7I/6Px5Je
+# data 3Bcrxeu3Je7Sjs9Z13t8viHOJ++Yd7ucmb7jlmWxSbfccFJkbXHENaTJnnb6UGk0o6VQU89nOpkU
+# data +dl4UtKy+caG+TJV56FfTNiEyNCH3/vS2GQcN+lkjOM3OtJUv3LombEdGvPEar/sVYevU2OTcUdC
+# data 04GopcN40rTUeDL5+fzYG2sIJ5207f22nNHFntmjnlnNHjrkrFeV/r7YaOx6U5XTK2PrXCLnqUj/
+# data 7tNTW967U5v3j/W7U2Lf6EwvyNLUSF4q77/rUOdncvYa+w7m9NSfgjPfqHy6VbUiezh128HoMOd6
+# data 5Tm1whwg3B2c+d5LL+P0LFihnqEo7qebHHIElbk/GG1fIK66Uo6j6j7xO/QB3VI1ar1ZeOdf9k4k
+# data zCsZGYpWnLez8PNBOS/Qqx4rQbWKJ9QIKkfPx007khuuDJRFc0osWvzJuMmk8TidbHPBqrfjmow7
+# data 17pUb/FE0NsZv1PtbQy6OuPkjCDBd7vM2UNB2145oupMsVBFsKVTld0nK/9rUI6EjyfLean6xuq1
+# data E326m6MLqlS9THyhRqCEpnY1Vj7+ycrkpp+PjI/pluRq8Tk7B09P3dcjFonwhOfsuyLC4x71rqj+
+# data aP0/1DdNciva7FDrRsOJ1ItkXXgORLO9NY6lWvILiYFcOT+waTfLMWG97POeisxvNy19yqU+Wbzh
+# data abFowp/w0yu1AteC2GrWHFwlRw2LJnL+7j89dU9QWA/6T7tMS8XiI4PJL8k7eA9Gy/NFdocm+/QL
+# data Nztem4gkJPz7Mu1qrVhT97xc0y1dpaV3qhlZgSyJKlf8TkN4Yey+B/aYbniz8OigWnWJXDGRImTJ
+# data 616Rs99mfer+1Zohyx41ppu1hJc1bU5DgleufIOydSyd+6IcueVbGlqa3LjZkdJQeHzeY+aGawLz
+# data dsbJNfmpqbeO2d6Om3Ca5MgXNpwR76qZzTx/jvuvnSnyPTs19eqxjk712UGxXJ8vSFOfHDzxpatz
+# data zq7VcqZ5s3w7D3ypvzzugLlpl5ylf6tWrvVrdXlxk97HjU2vFQ7IXs4tV1wXB05NDR1TLe7nW5dp
+# data udotclz7Zwo9pNBQKD6/dJv6NN10w8dRo2emN2zcqnI05l+hXal1a1doebGyPjX1zWOJO/WqrBf6
+# data B2+RaY6OqTX2lsgjbYkvWjJUzqPHjFqbXPk+0Bb7dLZN9R2t43GJujyRUZ65R85B5ssZSHwwy32V
+# data psuz5HzpVz3pbW17J9bOu+nErW23td8qZ9nqXvcek73Gz1SvJTK/dCRN3vGQIZpoMcqncsU+L3hp
+# data 2z1R47cs2gI5z1dzkvqfye2FLx1fOOYFdsk1052dJTKV6aO3y3mISu+22FVvbEua9G4yNq3SXi5M
+# data mNAlHBq0aOvbjTtFVqYslYenVa4T2r73952y9JftT37pF9pB2V7zL4p/8UmHer6Bo3JtfMMHUbtH
+# data td4Uj2pNcr0nj+R1bHbMbVD3eNejXdqX/picm+mGf+NeotbCF6k52ampN44eHZNt6Vuqd06eSEm+
+# data Xc7NyrTVUWO76tFOTW06dp18niJ5n78dndP02vG+dYZofMtcNRt7yCCfPCRXsev88rkfLtKu1cTi
+# data ycE9E0b9EvmmJOzQh80y9/3+lJf0MubHR+1vf9clVwE3qO8GD0QLWuZqCbJc1DeCp6b6j/Z3qnLQ
+# data VibJ+ZAlNicLD6pcqU9adIG3Vrb6E8b/YLBoqse826Vyrr4JVO+rLI0L5Vy0I6HpSYf5xYNR25UX
+# data RI0Fht+rT/ZWa3fK/mtlNN8cF81Ld2Yk+tSnQ6emxDFVA6NHM7TC9HifrNujp6c+26vynhDrYcPZ
+# data S2I97Kmpw0dfGjsYHc2bk2lo1mXI1Y1xTdic+Pcyt+NSmYtN8rpX9p3vPTN1fN9te1ZEjXtU/r65
+# data 8ovBV7Vfjap7nZ56V5Z3e6rR96QcaU5NRY7ENQnr1yMH5Dqw3jFfU+ubpMwszdDsdqwJz5Epq3Rv
+# data k+k+vu9gtKbiKYcpsHcibp7q35ZPnfqFTVNpJMle9nbtlZXqtwyO/fX01IS8R2m26hWWaa/IfJtt
+# data 4oVTU/VHl7n1st3c/N763fdqKdq7WsrL39JSdjjlc1iz79LOa1ZPuOnomSmv+gwlb2YFUiJXW6em
+# data vEd1AV145ZkS7eeF6i6yRmXrnPyrep74Xbdo85r7tYSFM99ALJ8a270m0vt4ss/cZMkw5pu9etnj
+# data J/s+v9Xq2OSQPVJlss8q03QcNTfFTWSLNMfcziNrtjiO3LZMS4nNRk5N3XD0Os38UtxEnkhqeiXD
+# data 5vjz9aemco+qb5Wq5s98g3rG8+nqzY5Pb30lo/XEULbKefrR+J3JPnnnxzJdhpM6w1zfbw59W786
+# data PV7Oel/ap/r3+J23xvoJzxHV8+uWyjfWuUy7OKrLsSz80r9oYdQvFi6P/OCND2Irpg9um1kxtWSU
+# data aE854ifvWC/r/4h6w92x3234wvPNqHGzRa79xDWRwV+v+c1tyS9ucTzlmBtY5r5TrjJOTc09ciNv
+# data 972xKxKfVqsMY9O1cg6n5viH1ad/G4yyPxFZt8r3e/OX/xVYIesh9UW/XP1fsU/1Xssjk6+LxTdF
+# data Lthzeir8XnyzyLWH3/aoT6aXRzb/4udFHx0SGW759MdDaw77n5Rj294pl3yrrtkSqX79Fq1ltbjq
+# data G5p68xOajMuMss+v3qFWhTWuLxz6QPfEefOW+O+W88/Yetx0aqpdfaPu190Q+2R76UuF/xhMaLog
+# data 9vsSyyM/a0tuUjOQV9vqb9s9YTQmNLXI2rJoxmXXxZ4w/kXV252a2iHTWB55rm1mNql6pZIjp6d+
+# data 1L2oM9+VuPPU1LA8/8HgnF05sq/PkGPHb88I6/+Sfb2vMOmvvxo0ymOnpqpknHf9yU26JckN/zmW
+# data pZm9c9XvTsh3c+ERkZXc8PrYak2MrVDfNexLkOvrtCtk7x+a+dxj5qp/jCb4VmjmHS0Z999qzFft
+# data wxy78i+j6hlWv67ag6qZwyGD9akTK14/OxfYElm/e2xUfbJw9XvqDZQzo25VJ6pG/m1vya2qxpbF
+# data egPVD34a2sM3ncsj33l91arVmvlFXeaTjqJi044ah+H3mdq5vc2pqT+E4n13apmyXE5N9YVOT935
+# data 3vJZKe4L/XlMXHVqqvS9lXLkeCpy7I014STTr9Tnd91zn9CL+KeE6LrRIIxyfXEi3yDsNUK45eb7
+# data vlxXbBPiEamQ7rhPL2xyrXK59J5NQpTLY//YKuN+Xa5FfmQUoadlPJnW0L168WGBXvTK695yC5H2
+# data PSH+9oT6fVIhLvEIEZXrlVG5/U3GfVVu048LccsNQuyS5slr3NIWebxQGqwW4oUb9eL+Z43CLI/1
+# data y3xly2N9+Xrxh8eEyJSbf6MQ+fLYG9Kn5JZbFNBU+1Xr8PdPuN/4lSyDM/utt65vz4mViaojW0iN
+# data 0zOlXNe+RMu4NfM2WWoPxr+4Sb5vLRn5mvipfP9D6jMtXaYzw7RDtcjU0LKvWuBcWdYP91woU73z
+# data q1SNoY/Gzrad/HHVdtr3zLSdM1M/f/ds60mk9RwdV63nzNSud8V+vyzPh74rxG+fFKJImiq30Sqh
+# data Zl/Jcpur73lIM3bpug5G01riXtsle3JhMHUZi+6JCnFqqm781JQ+FHLphV/9vrDt5c9SLS9/ZrA9
+# data F9BbGsaEuOPvl5+5RvebyTOHh2ScPhknvihhdcKtbsdm2X9uKzT441Z/VGboTLul6hax/7cLDaJP
+# data bm/JuD3q95KLEle7HYm3bnZceskmxyfzdOOv6Val/Os1zTK+T2618pohdc0vk1Yn3apSv9T98N5E
+# data GTOr0yR71zQ59rwl14L7z8Sv1mVudlxSZXpvvbyuVF7XLa/L3KAXmrr/mNivk/HLyqtuWa9PFAa3
+# data IRzWBxYaBwvd+nCvzrNA5xeWqlueduvCvcJjjQ6mGXbo9JGa+3Xhm3Set1JWmFa0TDaveHuydY11
+# data v4op9otf3nLcUSjnxoGiEx+u8xWm7fcWnnYUndjwmCxNvWl/mnbziYczEgL68TsNy6MX9NauzNt/
+# data T/p87UeXPF8YGb75xENZuwqTh9VTLImeb9tWGDcYP7Mvvh01nlwTPmP7csybrBPlcnN/rP7/05pr
+# data B6M1GQ2FhkHjtUabHG/2+S6pumXRoegaoxbnFovW+leviZcjdO7Ta8JXJckx83n1HYe1MyrndCdl
+# data b5qad6V7e2dq5o2xMcYsW9SkPy7z5ljIOJ6/94En4/LEoqODImtJ1XvB6HNxmati504cTtsblxcf
+# data 1e3521h85t2xY6HDlr1XZ8Wro8s+Grt2VVzmzAwtEDsei73sd2O5q+I5PnS4rHPhKiOhPx2u2luQ
+# data ZYzF6hrLJJ03x+K1s/e2fBW3+7CzM8v9ac5c/7Gc9MF17ndz5g++5t6fc9GgIe+FseWk8vzY/W7P
+# data QpP/05zxQbUXHHzVXb/wiH907FX3jxYe8h8f27Iobf8Vi9T3YnX75RXfcss2UfGREJ9Wyn5Bbkfl
+# data tkNuW+VWI7cyuaX80ijHx4tWqXxUHTJ16iwp712waiZfLrl2PzF4HiGnDB0bnEvoHhkKDpoJ3SFD
+# data /z2YSKj4kMhP269SEvuHH5b1Krc/yK1Pbr+WW8/DZ+87P3bfPO57Edfnxu6bSig7dt+zubg8dt95
+# data hC6K3fdsLlJk6C+DSYRMX+WiUd7PK7efyK1OblvlViO3J2blIxz813wEg+fmIxA8Nx9/CZ6bjw+D
+# data 5+ZjIHhuPvqCZ/NRLO/nkNvX5GaT20K5Zcvtcrnl/9KsJbru7ozT9IHSqPGKaztVn/kzmdKUX2fJ
+# data f8+k5b9X9ct4LeEb33fkXmG/XhdoL0zwq5hq/rlD5VTGq3rvJzY55vxyjratQ1hv9BvdtVrX260T
+# data 6wx/fevinAuH1W8FP63/i/38sE6fPFiZWyZ7h3s6H8lK1cSEzqzL/LFcFRkCK9yunOV+2bVoP0rT
+# data BRIWzvcborrVL2jpUd0a3XUid3JQP2Ey6Bc+7DBETcVzhudO6PUqty8EDR2290RWTtWMP44m2D66
+# data 7GHHBVGT+UGrzq+7bnxMXilcjpRoUvEjuScGU6LJZhE+adxgTdt/X65R9jsyRfOw/9CYzIldTOjN
+# data tW5dpsjdO6iXuflxVGf/w9j63LdkrsXCN/2uf8n3z8cWHQqvMLpbJ2xxa7/cPt0zkTjvnk9E7l1+
+# data zS0W3+HfLvuPu/1xE1XmnsWm/cdyzft1V4ur135ZH4tZv19cnRDWJYhr7OFPPH/Pvd3vjYrenolD
+# data cq37gufRb+iyv++Im3DMrbw+IXBX1PjoUnfPyjy/Li8p9zz/vYSPD37PrbvBG9V5uleGBp91P+H+
+# data z8LgoLhad+UdgZ6J4LxSf8/EZ/PK/SrVBYOOdLt7pzV+0Onuturl3eOzdVfKUre8FwxvE9lz5KIr
+# data 1ZnuVCGrFhn7Z8p9pNw7ODjmWbxnsNb9bG7bYIGmu/KKgEr/Gpn+P+atlD/H5hXLn6OxO34276rY
+# data /t1+lZM/xu7utf5O3r3d2jeou7rweEr11zWz02C52HmZs2fM4X4rNyTTfjtX5U0v8/bZ4LGxle7n
+# data Fi3yr3T/eFGhX6XwY+vPZArbrK/JFNZENskUDsgrm3LlDO7NWvc70vvfFFd3yOt0th8t8g7a3e9b
+# data fyzjfl37/djM8z8jr3/fuk0eq8j+uvb+2Hb3tkXqjgZ5xz8MviNTey/3Qr/D/W7uRbE7dlu3RL7z
+# data ptP9rHTDm6/K+E8v2jso52tX/8eE1/h17cWxWndH7j8GP5a+nPvZ4FuyD7zoGr18v+ZobYX6j74W
+# data aCu8yG/UdLYstyUn6l94qX6h7sDfZd/7H4WmT7I0XeDFwiv96doFsRVJ1G+R712uFh4zuD05RwZX
+# data uL05csWwKpD+pGN6aliueNP2by/8708MtpxL9Dl/OmBw/z3njzKWJ6d/cJv7+Zz/NTgxlqupNIza
+# data J2O1Dwqh/r+CpwsTtB90mDX9cEKgpzDOn6mlRnVfV7lJlWPb0NaowzTREW+aaEwUV+oCnSsvj60P
+# data 8rXpqZdid3y2MC/2O8W1hY37RZYhrDOInHF/W2Fu7LtUsci0f0XsWNr+OK1zZWDw+53vFdqPL3s6
+# data Rz7du4Uf+uWz5ZZfPl/L0iwLT/jNsi565PlDnn9fvVzev3zHZoeu4YXVX8iRteytzQ59w09Xn5Tz
+# data HkNDoxy9jbGfcQ0N8md87GdCgz7QVSjC/+m5XtPd8GZhjvu1CYvh7S+3fb7m8J0XyLlElsg56u8q
+# data rNu/RDMMHxprlnEPeHyU8JS/ddyUtG9CN2/kgF6Oxnb5lJGjzr2mCb1BxXzB44vqbZYcEX7ec2m8
+# data mPiJZ9+EYd5vDxjlKK3i/u2oWtVtk0eN897163bGZaqjH8qjbv8+uUrv9Ot3xseO9ctjj8hjCfMS
+# data DqxfZcpUv2c3PfV+7PMSA3G+dlT97rqRUJ4M3eWPI5QrQ7f54wldJUO3+BMIXa7+XwqZtmle6oGS
+# data VYmknXq04+1vfBUyH3W/vfqrUPxR+9tFq+IJnT5ielv7KhQ94u9c8VUofMTXefP/YetN4KIst8fx
+# data 511mGGBYFNRRSAdGbWBAR3FLvYnD8AiupGWmVqBWY3WT0rqTLY5LReXtolixqbiU5gKMS1dEhdTb
+# data tcXuvGqG25UyHWBAZxB4XwHhf847L9bvfv98OPO859mX85znnGdNT6bqWMQamjKdhyyrWtLLhtCX
+# data B8bTPhIzcQjVmzTCcRgPEENbtGkDaroRxZr6XouU2ATWe52dER/rCjCFXhuWfnNQQKxRjv1k0zin
+# data Kb0HO9pEnENoGfSTgNoyoEw5fpky+1AjDZR3A5fQIW6gVznGufEXhS8Gov877uOWX/9P+uejvgX6
+# data L7hFqvYlgLz6PCFfAhwC2AJQDXAS4DTAtwBnAGqfI+QIwNcAhwAOAOwD+BKgBGAewOznsB9Js7RA
+# data rXUluaAVhne1W2PoahoE/aZbnNEVMFhFSzyBAUG+xiC+dq7Eh3WKXzfxoPWl0V0W7tIIW6dobTpy
+# data cG6qV8D22910xPKw67pUXNJuDfJ5VUGtZ1YOo8xgCBmF7g2N5oonpMHl8+B7I/gNcDETvec0o/ek
+# data egTk2NI/xtOnIO5O+RyCV2AUu8myXXgT7ntm9C3ubdYZqTlVU2nkpQj7BsqMfBb6qN60w5fIwWgU
+# data Q2IYU37VZC/DxDj3WJqEDZQ8XOb+Asqxz22Pg3EdgMTrqkgcll5TRQbPcxVQzq6iWtqX3jA97tpn
+# data QZ6y7394yvuzdnpUGiZ2lTUAyhXQevFvfO18uU4Smli608MGW1LnUXXNZYmEd4pHGrFHved4Esaw
+# data GDqV4nmDtG7c8blMuGvnxuhNnNBXYibpTR0uo+kt10j7nfgnhNfsx+JnCwfsOfGzhJfSuTFvWs1Q
+# data ctrIULNzKsUdi0O7edwhOFhPsW6QR+4CHplr2ilkpiPtmRtxx6uuap2l6FJd9FSK5ye03R3Ru539
+# data aRDlRmyDsoXbbxjNru2WwHO9QE5aD/xhsyOI9pKYYD3ISZssA10PUS5ph2VS28qyePuN+FUtb5S9
+# data CLLyqpbXyvbYN4D5SlmTm5iOuTB3pY1T6QidSs7dL108PePsyV2G3WH8Qci1bzCeEardC6EWYuR6
+# data ON3Fy7ty3yqrd49KZ6CUH7uxhXMg7+9ZNlxiaTrFmPtCHX4kND891rrdl8CxXpHRx0HZTZtkvr0g
+# data vodDfyvciFcJb0FdsEKlfb3phGsCjCAq4U27I44VKuy5cYdBJ0D8mIznxO133ZnAQ4jjE/iqSnvx
+# data hLeRHkzbXb3SOXkfU6eY24i7rEMf4DmAb3QFP8Adjf69m+PdsfQ59+NGlmTuImTMIuhXXxHyWRYh
+# data HwG8C+CnNeLd5cBRaxBV0fP2f8C45YpGGgh/QAPEW+Dg7HdMb8DId8y0HFo1x5QtPJX+r2g/V7HK
+# data ZxiW4Ah7DsegHZZ3oZ16RtiMaY1Ag6qgXymMLqVhP6yvCyMw3lViX7vqcVAWepaRulK5mk7xRdDo
+# data XnfNTL0t7LNoL81o63r1P23dIww0mjITkCfpx587MCCeXkJ6P+JTh2kuPZKunujX0DrF6R7k4Bpf
+# data d9Jw00M1cTRphoWOo++AyzhP+GhiCJA0Zm5fiG+UJuxs2LcIn9Zx5H0AlLNx/P1vQ06lNVUUwmRO
+# data aIK22iS8BK23QdgLlPyJoE/3l/j7Bj8l51T9K3qte3I723wu4NCFzZY9QgItd2dPGULXuvumpyr1
+# data c0jeT72qZVnZOTfmfL+bGCZk+9NItX5h+VypNdWfau1d9xD6Nsg2874A3WE+S3IygZc+xZIXnwWd
+# data ZpdfzlDRUPpeOYxqHm5QsYk0n3V8kx5A/WmubPCfK/nUsQ96UbWjchbv4zSrIDWHd/FqEmOiH9Ig
+# data fZ5ESnZ6uNA9PjO7iZ47EBifX8Uk6S6d8LFhF6pILBN71HcnDKgkFs/lbXPMBy6QDH2y0L7dl6vN
+# data HokhSPOnDi5pYQPDMj6GId6PHCqgqQ8cpCPwux2Ws+eTvasdm6eSIZunTW87O/PHth9nrrSyrfxr
+# data Z+tZO8qUe2k53Uj/RlEqSYN+CCNiw490SeqHlDTXOCbTSnld9TcHY9RUsYmMj9NG4h7ZUJwFclp0
+# data VTPhu5aekFetrjiYIs7jIMkvl0uk1mHPyd4GJvA9wtg/piQu2furY1cHH8mMDvLxQXzirIYL/Gnh
+# data JL0GeVlW+7rSulfr/e21qGzg8Fjca+cM1F+Xqldvpx1WyRrcWvOmprXGztXOk8YTrOkJAz6wqDwc
+# data H3DpKWl8uB5KcFLeAVAirzYf9WnD6mEU8Z+1Ad7VYi9bHDW1ba/++7Y9+pIOTq8HbY31ZLCFA4JS
+# data GgSQ0H410grK5HVZUUcJ9SUHwMhRGxT3iOtJiR/OjNgIrXYhtU3YKDElzEjQGsrPp94RciW2ZLZ9
+# data Y2qDwJlLLL+eZ4pm0Tg6APiV2sMFwfhYn0z3eNTqTjG2QUWR2gc2mHQDrTwtGVZWwwI/zgC7nfUv
+# data Rk+mQR4eSralntHvcKNuoZW1jX6ynlEA2tnf4z8T1tjXxucJZ9yItQK2Or5Z+MZNU5GnyLuYg9PB
+# data rSB+NbidAM78btkB93VpXXWn9Ri0SbHEVsdInCcHzF5ubKFaCm1W7bDjDB+0WnVOdpw72PN98BXp
+# data 0Ktk+KSWZ8quS2kOybr5VhbVAhXccsu1GAu1GMt1sM0HfE9MmtQ2rWydex30ke3PgFxhYMlnABnw
+# data 3RzLEi/AOoC2BYSMAhkj+3Ao5em58r9S3FE/twv7dAKN22+W8ZmAa6tGUFz37BQv4454b3Lg7PLs
+# data 49j31LQf/Ud5NP0IqMoOkoV3dYhPExri02nPSnw1Svgva/42A3XKcVza6LAfPgGu9ykAcj/UQdc6
+# data XhuY1rxlcXUzwxUCHxlHZ9fgGvEWC2ne5niYQs94HfMBfWYa9JlpneKSetwHjbsuD1uG1+DqbJqA
+# data fQJla/8ZxF3QG/zjTqprnqQ3c2OZQl3ObCleX2QPAMntYYnTRtgLKDE9IuztUA0J8nWPP+rrnjSr
+# data 4WdViCuUxsljm7n+sOU/l45ZmlxKOwbWucdF4fwqznL08K3rEv/nEtdiia2a99w1OMMwdkDOgxQT
+# data 9rmZovm2CPucgxE53NiN2L6B4JYAbhMr3eapSTQ8Jmj3Suh3t+uIJ5mE+B5m9dbeMPpwo0osnM+R
+# data ssNn5uZJBnN/iJWHWAdLXDTO8XHZjP6f7kKsoxSooxQB+OEXHdzoJk2Be3LzU8vPNv8z4ssOzgC6
+# data 72sLgtmOiOchFv2N6F45G+3bs2Mc8m4+V6+pK61o099RmP2+c9dDX7euXFXVMqkMS4Ll+M1Rmc37
+# data AgNGuwPAZ737y1dPAV/+Xs8S+gRLagaxpHY+IblPEbLoKaQpLe0DMtuBcmJ6zWXB0mofBikw1tTP
+# data dcM0w/WbiREc8U+5tL4zDGNeatXi/IZ0ZuJ85zHf6TCNK4Ja7H7/boExk/g2AXxyr9AQD6clBi34
+# data 3Az50oOPQJAbQE4bHgijuD7+nizxjKrLdxJf90QSe8j6rY/h+NoIjzZsvcToA1zRElN/whcI3PyE
+# data Tx/W7IqAmkfaxpo3140EunbEHxRW298Y8d0BVVzIpf/NYakb55bbmfw4n3DSfiqaxDtdOhpBv3QX
+# data 033uF6HsAw6C3JrSh0bYbzgDaDjNoR1i450SY58aqMvcCtDgwq8i3YZf2zZ0IlV3BL7BgGYZ6MI1
+# data rW2jOkTjHZyPA/lsbfaUbfpAyH8cPYOnmDsCcUY1pUPMqYK+NzmE8vZOp5r2qu0QS+8MPsDZkqRI
+# data c1SA+ucOsfAOZ5sjDTarJGYCM2aUfaEzVu35mfd6uVpToIsZA/bTRtlJwl0B57GAklcvl/c9HYTf
+# data O67BU1nDKPtKa9+RTO0UU2+Xa6Gg45LWWSQhza72MaGfSUw1M2IdaBXl9nR7jqVR4Mb86O6XzhpI
+# data bHKzYeCb1mdGcLXcSC7ptdRQVy+Jqz6jWwKcOhfDmf9mfwFC/tOebP8AQh5s3bAKdWZenkHnWk8u
+# data j7AOyOFGF9lVqPNBz3EBnXmPga4E8C6A9zBP15Z3iKPuxNqxzL3NUSr2AtFz5d7jTJmKBsXiSmmH
+# data uPE2s4WnSfbxJi/I7SbZ59oWsvjU3WrDIeMZhUf8JgTFPkKzozvElbeZwt72CcaaKhL/izAxlu3g
+# data yQVIO/sw8R1jebqmnPiiuNCZIbj7c+O7VpeUGROcZrd2iLbbqRVB04L0d+f1t7HAF7KTO8TBVeq0
+# data C/VPxaD7vNt3IJ6Ns1gy5kn/eapHweTswQezD0OvTYVem4rjOOMz80FDA2u/6NBOPOG5GhZcg9Ln
+# data Np85NMWp7ggdATKK1jwh0HT7EtFnH2f0J2EEQTMiE9cxNIdP2T62jBFcUo55lrd7xJTmtEXfZE5p
+# data 1mV9DBwxz2ISigbguUuXlKsfcDClOZxNaS7WuqT14WwHx86WtPoNln7XcqVN+qkVpNUxe6P0qT4W
+# data vgh8faaf7cQQxJfDgG9CWi0ZOnOHGH6b6DXHpzRrFuVZ7gmsAdtq3OFZLV+mVDcHcAWWXldVlNjt
+# data zsDpQelvW9+08q2aFX/M/HaIe5r+PPNLqo4NYMn4ucg/1FRDQ8DHzNs88OOI2i0WTRUTq5ZndbLG
+# data 94/fJMtl/Z/W9c96pH8cYizIDyMr4iDMu024e/amgHWTLc8nVwO9xN/uNqqosap7iMPZIWpuE9tr
+# data A0N83SMiKHDZWWxSUdRmS4Y0OJkBrKUmdPorNDSdGPy5NqxY/oQ/3484zZgrJd/JwC9U6f6T7l90
+# data I0aq1FCGhFcJsT0hy6eT09u60kB+twdAecjQifZ9ToO6L/TFWq7a9KzL3yfHga7DeatZR/xiFzN2
+# data efTwYanS0OSB1C2YKfbODrG8ibMxY6FPJ+/06bmdrckZoaYSXxD5rCqtnbvrnx/b2bpqcn7VWvh6
+# data NgE4I879xpJYlTG/ygJ1o3mEifN/RaRUCj+6ea/EeU3/fpDySeGosoZ2XLinrJ8dEXbyURzX8nYS
+# data 31IbGZ2Cq2h5jDYFbBbzY6NTjrh7Qu8QdjKcdxLHt0hLWHDZ6+6J7TNhMFfEYAjWO4ndeYAD18iU
+# data IpzHnhVCI2lTubbsEYpnPmzdE79Syxro4u4vLbur3rfAiD6YDE72Njkc00J8jcHb6Hbck+/Ta9i8
+# data oL3qTWfr+VFBtc7WnbOqvd+BnBkZhPtVmFFfWlKuPSkNJgsk/tndljYXrvl90Vo8Gdf93OeYDV0i
+# data 384UcLkY8sY53GHWeY8rUtE5DYS5cmEt0BrKrJddbOFkynrWcuelM2yX+G0HW8gXsJ73VD/L+ImO
+# data fIlkkMSTLr4gGahiamNOpaqIGRXk44K+hDGb4VR5lVev1at+wzF2kOupBpabI3wJ9iin98wd1shz
+# data h2+BPas+AVLM1+3vt81qmNsX7IeiBnKminoZNRn2opBB/ypLHQFFxJTj4oui7Ewezn9utqx2hfji
+# data mBBfDAHKbkSp/c2yfIkJx/M7K8q+8C1imKLvDoTGqWqsbQzRtzO+7wJSL6i8d5glcekC573DLTGt
+# data anm2DPfuBwUxSeq8he6AIqAppsK/11+mrysVFbKU5d/53+sgO2xmAxsKGtJQZiiWSIc5dgb5Rgb1
+# data 5BRrdta9kW4mXlOFPrSyhMYMu/BgRneTALxq/Ab3Dsgj5pCtOZN8MuDohRf+8sIEU0qEtyNsVUtE
+# data Gc5vr9Cxsr4XDXKFsxz3Un7ncMwIow66QT4N2iF+JO9wP+GYIO+0POHAU6EdosPjP2/O5r0x7Y30
+# data t6zsFq5NE/Gm9SGqysNW+9bDgb+UCtxVWeKIs3WIx+R4Ch31Ns1oEtcoYB30v3ZdKtkWQm0zcQ+e
+# data YyXeZ5EBoTM8zGiO7vGVMMk0qqJD3AJh33bhnrIZqU3C09NITHFs4G6cRV4wDSTbty5TzQbQ8Tbw
+# data edyGDlHdGLCJKwJ6DgYqeRx6rpotGpjM1Wa5GiHtRuc4OtSJOVqBa7xCDE2ibGwy9I8skMqbrmWk
+# data Nlw2UL5wDS2JmUc1oztEl+dlG9RvHkn4Vc51/LVJMyZNe8d6FnSlt6yqVsfrhfQxipy3peELX0kw
+# data R79odbw6jr5V0Rd4YrJnXkUSfUpJYzikwV0jRfmWwVeGufz7KrelXheuQVybQa4mpkSBLRzp5AqZ
+# data kdxGJr7QFVBsqiT6EXLLs3lT3DFUs7tDrG4gxs9dTBGTxOTluR+auoCSXDwlhG52D+bW5X5K9rkH
+# data fH6v+PzWHVDMAJ1fFHpN1ewtiUEJrUPM9OAqd4f4WYN/tfEM0AUBPWZMX5aceIyQusU8WQNmBkBX
+# data BtgD7gKzfRYhZ2b55wv6UdZeVL7yIE8/pgNpYjzOiF5YTYasSJeA12ta05dytczop6TR4YEHMa2v
+# data G1Aee2XaK1NBPvH8i1tpPS9tmpgZg7Sl88TINDZTyU+UXHZct7sAuq4fy5qhaZ1t+wZolK19CvjR
+# data DGecXIaP5HgXTDVByX5xo34/CGgsc8M9q7q2QGLMCyoCW3PffDo10oUn35jRxNTmSqeJJq8LQ7/Y
+# data gGfxZ0ydRjEnWDfnGv7lnjqDxEydtjCW2/2OFfmkJpDdAFS38mw9iegQf2rgavuCTsQ/2wR5QFrC
+# data s68T7hNjC9CS77KJMkBLmTFpVG4LA8mrc+MuzA75BMBvLgItQ/L+K+c16dqIadelMw6g5c8l6yAa
+# data UAv8xjynghmtac21702Ndflv3mlzJZp8rkeoptWR3SEerce9340Cpo0t2S12dhLj75B61JVfBeC1
+# data QAW7Ia0rSlq/uJmtmyWNGffGPllGipDb4crIJDGjLGIqu3eldby799Q1NEXea8PuBjrP7RCnN1QC
+# data XQyIZMkhaPP2CJYkg5kJcHsmITlZPNkHZjNAPsBnABczeXJoBiG7Z/jn3CPpGvohlDu8IdPooCBd
+# data 6Bl9Seq4qmQvQ85Ugr5tAH3bsKNDYzB4GZXKM0d1xKNSJQpYV231jtSHheE0HKR6reu++J8ulGCe
+# data bLjwBmiRAQOE++K3XessUcLu1H6Xgjwqcl8sBh+B8MWNvi9+1qWmZBhw0gQ91crzBzgTcEmZfwda
+# data c5vpPbd/fe3j8rP1jGHwJfTxIeSYpzX0afosDdyr2RPw1TOQA97KjJ2eGlETmE+MmnwYTYfgPVeo
+# data 4WPM01ODzunp2XrN813iBYkY3ZBKsEyzmuH3rvZp0GjbBGzrPkJ6s+P56uZ89UIaNISvDcgXUlUd
+# data wcEvXsqA0AHWwE1d4iHpYOoaq+/8NXda89ZXQJ8PXUKfo7X0ear6/Gw99xOE2ryQrrEKqRP9oZ4P
+# data /KxLLJA0W8lwn+uaFF0N+unfjqWGuR4/GJgINT6YGcxvPZKaU2X1MjxJcAqqDm3OEHrNzTt3W1Mp
+# data t5VJBMpeMQ7KVJKaX7XLsh7LpEVNs6iGK8bYamlAh8r6HOU2LaHfuJkhF91cEUnQVJEhqq0p1ibd
+# data BzC+M0UPZQY5GUNEZmQR5xyUyejfAU39lETKWaC2Fld0ZjPQklzfdCr9pRykUt/gIDI0YMNj9HuJ
+# data ZHaLAfcKlDumPnSE7E8sC/Gt0EynE6gF9DmuNlJiwojxLeizoZkPfZYIZR4k4c7HQdRgz0WJEMI5
+# data HUPpDornunpJamuSfZrTHxpPTmkkpB6S4BUWUtVn2j3Be0N8xuC+oIFgSVUF8ynktVpPf4DfbwHU
+# data IEd5u9RFxDjZdQVKge030RVl2+kJ5KMq9ja/vPzfpqWXiGEg/cvUbTGqonHQFszBlVYD9fed0roS
+# data 45xrJjqSkhg8da3tJsaxwkjoYYyM892uip0Vw9P9NwO0i647RmeivAekXfz+zriKFDqPgmQe0yXe
+# data gfHjLwLOaT0p09TgP9Jb+0d6b0B6F68G5I+HcQnGNYkk3BT+4x6g+GXz0Cfzqd9vJviteOB3mnTQ
+# data 3fOdKn3hVoE89JIzyTZg0BzLnMkD6SfgapFdx0iVbtWmTDcDpV7rrplKyDGAAwArAKZO9Y8LH4E+
+# data /fdyvB/nCwf2qJIRlyCP2nIVtLhOoyrjSz+GWhhPR8D4CXJnwVlJl3tfHNdtsmM5b5nChBft++O1
+# data wh77gfhAAWRAbkHq4vMY0zwaItfATdCl60zTXCBbgpvv3EcSSWZGF9IE0MQFGFe15cQAduZb7hft
+# data J+LrIab18beUmC6fGzaVG73SysRwG3CeZo9Ewj+SWH0hve5OoIudKZSF3q636+VdwE1Q96IQSvvR
+# data fDydugfXdUgeyti/3a+rWBQV5GEhzvJzGUBlhXQItGP8nUr3S/YCU7mw177VtF9Jdeu53nKqp9y9
+# data ZLPKHT5Vsz+gKBy4rRFC5d8J8hCOpQtSP5Lj4vLaRfUdrmgIxMoYuDyQ6+gm6D+4b/FyGiHfA4xJ
+# data 8+tFPFD/ufJ2sfy2roLRz8YaWr2Mou4e4tupgb7QqXdOlm+O0HbWVDwijxam7snUryEM7eaoOeWG
+# data C3fbx9HJwDO1VXoYi9vFnNs9c5QY42TZ7t3bxHhN+MHtn5faU35ffLE7BmK6L+7p5iG+nVHt4oA7
+# data JZZ+rpKEHOT2l+JBl2P2xkJr6yB88W3et5sN8bB8HNQnL+2c2C1u7kY/rNxP28Xc23ibC6OPl3VA
+# data pCee9qVry8PArfE27yEa//68Yd0x01R4ajwQT+DsYx0TyEaQ14oS6HmQqx6j2KcG3l4LdGaU5/wH
+# data up6iwdB3u8R70kjKUYwF7zIr7LZVjJTXjLrFTdBHf3WNl926xJvAXy6DbsrJNAfjaCEPI2mehXfp
+# data bO3il7dX03+759E77p3Rsjw9Bdthf+vgd9rFhiY9tEQIfEPID16hvC9KM4ImU5UvKjCurEs83ZWG
+# data rdPathJ0ny7ed4zM3od3dhzpwnPIj8HXwS4z9IZrLn85TjbZoN2wdk6Aviy4cN9Dt8h0+2Wl793k
+# data QVrryr2gpXPDPigP8ZlD/0r30d7FOFd8AmAfwJY6jqwHULmIPgDLlcyXZ08hn+2jw2Yyhnetap9G
+# data 9a2UM+IY+A37V6x8Vr4Y/L8HQGLMlPeul7B9DDM1IPPgHvv4V9vFV6DNLgq8TxMwPGacXO94B9RZ
+# data 16moUNP310Jj1a2Jr4aOa5fvITwplFm05yJnBoxaNvBdK3D1QVguNcRw2LXL0iaY7EXOWHmde5Os
+# data dS/Ek6yga69STBK/TegjMZOIyQNUUozyCd7nuoeQn1Ll/pASTNenf1POAyfVAeW0i4ObAuiXB5Ps
+# data eQdxHCjuzj5Y5sQd9d/QtTPWpr8D0vzG198EmfIJiR+0+iDWNyvPShD9ZKyhtbhjbm0Hnnt6z4Hf
+# data FR0OPOOpMVN59NfcF1s6/rhr5YJ72YxsiPVNq+MvnBwniVvowlhxF32b67x7lXPpjKVyuhcfpBvn
+# data RB/fNmK6J914ZipEyFJGg2Nge0R4VsHwBj2nrJOohQWK3R6w2yWQYctceOfPXBfW6NymnlmaHGe7
+# data OKbJBWPan+ZpwvzzNAslPWEAa6mpo2npeG4aJHdJZW4XHY11ThzDrcrp78tdqA2/XobnFDLLVrhB
+# data H5JLmTC6p5RuuZRL5FJmuh+Rb6ZqFxc24u7GMQqGO/7PC6NkrEsshzh/FHZVjJBnftpFCq6nhWEK
+# data lgzYcSFBwcYB9rUQNyNeTlXV2vb6n2suXq65IW753JsQq9TLQFmDjyobpOB9ZTyiLFopU3aXn8MF
+# data uX8E2nl+AEtywQwH89FMkHH7syTbCjjYhQKoAT4B/FwKIfHglgHfrwG8DPA8wDMA8wBmAxwCHbsB
+# data /cF3LMCtFJk2p2jplplbpl4uf9dKgPPjXgLOu7yLG6i6ootlO7jFhTY+ngPKm4+U98H5eu7hqgFv
+# data DdSaWms2pof4wjVYb72s46HEbaDxaaQAM2oHZtNN18ezkukq6yMUKUQHYxqJuyJ8MDXEpw2cBqms
+# data tHLyXUGCgDe8LplwsPXEqh9qHFMZcNOUbjOstJK8JMjLD9AiVQJS+cJ7fo6zvnGs7p+WANcb8o1r
+# data 7eK6xgArqRhLf5aySzLAPbZRTdOceD4u0ZTs3e8oBO0FT/vsdkyw47p/P2XdH/mCtvFR3QkLW3O4
+# data 9p8WlWsk7avsOelL70axpuS7HzqeTv/SxwaxsRlyWmpor3eFoyCVqiVWO/DSXNC1mNqtkJsIiYme
+# data PxDXC/RxbS6Wno8iMWpTr2ztNdwRESjvkVALlfaPJnBCb4mLvhG3TM7Bjx41/JZ6iO1R61vQG06x
+# data ENOgg5YMKSachS9RmCCfxH60bOLUEbsnpq+Ub8u8cB93cYwqe0Spg+YG+bassrdlbrdbvp1xSFn9
+# data K8F2kxPvuxoln/qLLgNpyxEVkzBVT19athLC7fTELUNu3y7O9Hhewfs4BoCGG1nVn2K7WT3YNrNa
+# data Vr7G6IEW7p6WMke03/qnZd153AO+1f0YyJKY3hE5vYyyfulH+sv8wWO2BlinuHtLbLQj7mMoLxP9
+# data cRxfxUrcRG7sWjdrnNQ2p+yqG997KAY6PHBBI9PrKPjWA7AAc5MJiUwnZKCFkL4Av00mxD4Z99hn
+# data xvTMQqOsUWgRpMzVuFNg9NXT75KECa7R04kvKmDUg1lpTp7dJXHT5fp+BnVzV08M+anGq3ffZQbv
+# data cMbNUsOYGJe+CkIFtGr+xtU+KYea6EqGUBY5FGPYYQl31Q5A6SM/NfjqDxCSmH6Vd0uhTSDYENMl
+# data 4WfJFnNRso0ohJHZew3PCaD7z9KSERelJcxai65KN+CmgNIm2E9uF/sf/SM/asgPMV1zaelhdzD9
+# data 1q0FaetfMKYM5VmycxIhXo4lr0zyy7U4vn9c3o8OpNekx6uP4VyWwL24uKK6XjMUUk2KLFyz6NQi
+# data bnHK4h7tz1Uf2Jsz4U4HYiB6wyK/rWUZ7n6oduDp8As4BxizGFe5Y3A/wX8cO/6P7S+uC1KGco72
+# data kgPDehxlM1DywTEk5vX901SeDwNxx+W+abj/kqv9KnWJHAb4Y+UR0PIv1PfZ3iLMo9s9QSyzsV1M
+# data a2AK11g8Alf0FOU8QUCPF+s5Op+y+f1Bj7oucN44oOArl9ki3pcRyO8vBZkqx1kBMkEpAFsU7GO0
+# data lT4mrACkgk8ATkk53xBvg4MtnOXVhQb7WO4YuJ4EOSK0I3hY2NlQnyZ0psQfK5VXrf1hkr3Xwf9J
+# data KbJaF7tqWmQB5LxD26wZuTUjwoq3RT+TWZB5OXNA1vwsYjA894R79gA+flXLgrLXp6605ujmLFxs
+# data esWFc62zy1Lslugs+JpRhqu8K+ArrWyOHW2sZYaleD4suWzxMiY2NouYLC52OF81JPO5zNFuzrbD
+# data o2WIydm+2jer4bFeNXJtT2pJKlv7EjGNECILsVWr60PfYJekLFm75NSS3u4dSyNMk8TEMiaJGb4j
+# data a1VLUNnsaSQWc/9FZuxzmG+oi1dP1bNv9IecF2ZdzpJu+eM5XR/5xvbnbjxneH7x87dvfW7RQC7u
+# data 3nLVhwGFZLmIYcfiG7eSoVXVcqtGvR7hTrHjbvVlkP/a0mgoGZb2Smkx8Nfn4Oti6Q0blu1cKT+c
+# data d2EKNzLnLHzdHVlUFMWYoly8qUVIxF23Hk5b9HSiqUnAkLj6OsLkFjA+s+mGbDcCWnyZdwmH4Z9Q
+# data 9lRES+pM87DzwgU359MHnZIiy6Fcq8PO7lFa8COAftN0sXKrJZ2S+OooaCF1fKEQkWa3aqy902W5
+# data pI4YNwiLoQ0+ERgDO3xxlqbqucwc6F97IlhS6NLIb+ZtEVlS/h+N/F7khV4sWfeThswEwPdCw8Hs
+# data /Rf/2NmH5pb330qGz74ykHLLeJpDK3EtKx5nm1OWVVqGugyDcDfAHIkfftTSX8ARNfDur7rwJB7q
+# data QLOUGCcKgR1s7M0M3WasrxLdzKwvMlIy12ZOW0T04fKIi6seuLJ8VWh1r13GmH6+yiTxG7FdNRsD
+# data NnIebnTgRs0eXcGm0eoNG6EO/g6w44XF/dk8fq/qs7AfusVH24nxFyHziZ/dGQNRIuw2+2O+Ws8s
+# data R+kkQOCMf3PpDCSW6whMGZD1jRvXAma48A4m4t3o4IxeYYcnIOiojG91HPUFhiV7P1x9XXqcn03x
+# data Vlm7dRxwzXtip3wWf+ZqPjHZO2W1DtpdY+pToyvaYok8d11KiAwa8qY11NrfqqpVdRDzJ5YSn5kE
+# data uGDMnbDDZ2YD4+9ewtydltaTf7rlNcmYHJD7MuuIAct7WtI6djy36IUdL2S7OeOXSp6CIE+r5d3T
+# data m4W70BMrdeeeXhL/uQCj6PCs+DzZXB7/D2GB3WZaLzCJHwmnJY3jA/eVKN60TrgulZzqtAZ4tKHR
+# data ILksNuEucKRqe9kWoMNQHxOKvfbVsoFKP35Ztke7F8qYxFUtS8pOS7wjE/KzquWZsstRKuAI88vO
+# data p11I76mT1+6wiZoqYtRUnZayHdPcP0EPaNddeXopxJEKXAFTm1wGmmeiTtAVbozSxEfW6Ao/s0Sc
+# data +1da0BC7VW0Nl+uLM5RbcJ+IXF+m7T4zExgn11fSaSnHPMh9dNpsejT9LesgSHUcvSeOkduiwIFt
+# data QaEtNkdpEvvWbLH0hZY4c3KWNyi0E3qili2G2EM7SNKm1B1ya/T2t0ZP7OZd6UGxpyUHQTnjnhgk
+# data 3w9ZX6pJjJLbdRXE5vgjNlJsZUFixxi5CDlGLhhjjNrmMwcEDr97SZX4NIyip6V15m9vEVO7q80N
+# data 9amHeuaWQc0dL8XWWgJfR0oX2JGnHCqdSvnEAYKflqbKafY5ty4NUgzSFWHt6CD/QR1sklw77ANq
+# data 6sn/yN9ewJaNdPtrar2ZhVb7sPT1tMDY1x+0UYl8c967paelFY6Vt7LTZ1N/aTfJ9q+V8ok7BazB
+# data te4X0+Nll/dv+1eeCtzE8Lkc940Xnr511KcOmyQsSptNF/3R/nIcGaVcIkjRUPJcc/qtBWmYM12B
+# data zmC3MlkkxpK1JutkVtCe9zKZId9mVks5j3HemHv+le6gginNf2W/bR7VewNIqIwB14AxlqG3ggtS
+# data modZTraZF22wNAvHJbN+ZPxt4bYbTwg8KqSkBcSmPMjFMDkXIaWbpE1m5NGaUl2RNg/zHZoXlheS
+# data x/s2cWxe+N6z9UFzI+o5ErQX+Qhyj0GSpmKdtIlgvTXtx74/CbQt7HerWm7uT4CyJjxIpbMJpcyF
+# data ZTU38STBTWEouA594NoIridc3980pGO6/joGyjLfE2vlcHdLj90kVeU/aoh3AiHvgzkUoPkHDSkG
+# data cI0nZA2YcwGGAowEvP17Dbn1CCH7wBwHIH2nIS8DLo0jpAGgGPA6MMf7WNIXvt+A7/IzGmIGcyOY
+# data 7WMJ2TTWL0tx9o/Lieldl5pao/tRZgjRq2tXgdY/yLTiUiTQ1FvOQFObELQ3MJHzvMe96OIlRsuM
+# data TpEGT4+U752+I5A4bVWAIdCw2bJASE8PjjXLlBIPNT8H9Jd74sWmPsaZQkq62hdM0MV4O8hIheR0
+# data Lh8x3Hc/SXg0XS1jvZt4Wl0ZUBRl31t5TQrPxXnotQevSZEO1K4WHEyD+EqbSoxDa5Lhaw98xdSw
+# data BcH2u84ZbeZnqpv/Gjq97ez0H9t+nE5isa8E1u7rIOUHPK6wkBrsJ72An73khK/gUg9HKqFVsQ81
+# data XsL9436ZEO+a/jfI2oWWlktqXyCDPGViUzoNAB0BuEsT3t5wDL5GNgUm/i5o8vEm5+uugNZDry3z
+# data ksn3xXdAb/vFFbjZCOHmNzGg55ns5gmXD6jif6z5N0jC38OYa4S6HwAwHWCm0g7E8MGs/a2L3/lQ
+# data nptdBRop7pAa54T2OWiheEv0fXFW17yD707D+00l56LSDuuTEleCdzVflogea/rLxqAYDnTFDue2
+# data hL6ue6K+Sb6hmZIELUhUgfJdd0RrpilOtoM/sFYi1d3i/S6zkyRcEXCWbDHOXP2DGXXBTRLaXDjP
+# data fU9c04i3rEMrAz+tcPT3MjDuHHA8K9+x98y0rIF2K2n9OvstaLvopiUGHZ0/lRjmpxdQvP2IL+c+
+# data 3UjVNI8+BDTBbiQbztbzdhx7a6pw3ifs2rMUTVUt3qAQ0Pr1386kvuHC/apdYlQXrimcSX3FxYzG
+# data WzP2WZhrztTaK9fquSevQcxIEyTxVVeNrKl9bX80nTaHLKpu7s9yeBNUR6A0Ydqb1rP1XMVb1t2t
+# data X9vzrT23b6k+D/R1j3mSFlFmA9kYXTuCjgu6J25vZIognpXTowP2azxBzId0Ng3q4EdhO6obZ9MY
+# data irRH4AvXOplH74ntHlKEMTPDuI6Af165CjmrUG1li5na++LM+3pKYvCWp0up/LVK3+IwvHep+Vq/
+# data aR3zdLZ74mlPSvQ8y7zJVjfBVF/FWxuZjkDzBhpEH4N0fvSsdeNdb3PL9PQJN1v8i1udwMp3aNMs
+# data jlRncuTZu93du8HMBxgMMDDTf88a7g064wyhjL3CGWf/ylk2HW/ivyc+48lx7p8WQ3FH2uA/7Vi6
+# data J2Z4/Dt/so9raPbxL6abqT+E1WN37lBCxD3QJhtdGGaMB/XC393FD3wPA98Fiu9hD3z/LPvWy77P
+# data ujc+8N0XfOcqvsc88H1C9q2RfX/t/vCBbwK+31d8T3rge5fsu1nWULe6Vz3wXddgd76j+J76wHeu
+# data 7Puy7DvH/Ua6n0uda8hxrpi+QtGZ56zgFd+TWt4sQ/8nG/Akerb7rw9iP9rgcL6oxP7Mn/xnyf73
+# data yP7nuRcr8W9vSHZmpaO+m538ppVptb3aKd6qeFpx3QSuC/7kuhxcf6mYp7iuA9e5f3J9C1zPVMxW
+# data XN8A14w/ub6X1SlWVMxQXJ8H12l/cv0QXPdUTFFc54Fr6p9c/wGuRRUWxTUNXJP/5LoJXNdXTFRc
+# data xzcgNxivYCMb8DT1WAVLgJCj/xSyAEIuqxipuEbLIYcrWF/wm/gnv1vB71MV8X+y2Qk2GRVdSUDU
+# data AaCPgPmTmiWlYJaAmQPma2AuAtMK5kQw+4KJ74k1qFiiAfP2SEKOwPe3YL4PZjmYNjALwZwK5jow
+# data E8B8BcxQMOeB6eVZYgHzHJgJYA4F0APkAx4EJg/wMnzP51llzaekHPQZl8o+5GCIPZSGHOwUR0jh
+# data lbi3fKmkouWV+HqKXi5zcT2uYV6XykF7KO/rp7mflvj7YpwTOfhH9XJfHGKkenmt57q0Hvyu9/tt
+# data fvxxv9/HZL8rZL91bhXt8R1CfwOtMRNCZCohtEt66N/rwjB4+r/N9RP4sip5whsADgt4D5Yfn1qP
+# data r3SA1vIAxzdL9Apmqc8GTKdgE+vHAaZVsFH15GDPfVjAD+rP4B3sffzYwHozuHlTAfr4y33zQc5y
+# data 5JyFyjlbDTlzgS+X31fz1SV/9LDXy9Bfex32sL+68aUVf9zeOv/rJDsVvK4uA1Iu7oN0xrQ2Zsl1
+# data M7lTjD+Cb634/VysM4Mfh99P87FXGyG+FYrbGdntZb9bWwLzX6xTxe2o7DZPcXubcYHbdMVtXx2e
+# data ILwuJSv4TvmmgevSKAUvlsMmKPkKzcJTE3rF7RMlbKSCvy/71SrppPUqduN7LH43u+wXd8y8062i
+# data torrUmOk3+XlOhuEqo30pzAwC2uzxo+17ey1ErAfFZ9zIY56SK9awWfK6R1R/Opilrjxpi2/W7KS
+# data txIFHyf7zVf8WmNmgt/1ilu84teh4LGyX7vid0XMOPD7suIWqfjNVHCtv26V3MdnxWLdym6S2HVH
+# data qVsFb7tTjW9IyX4l0StrZ8+VXpeMis0t2WYh2EQraV+Iab91XQpXwuN9///F22UV/Kc7uG7Wle7H
+# data zgD2H6FTwaoBOyPcU7CjgH0jiAp2ALCjQouC7buDr900K9hOwPYJdxRsyx2jsyndX7axWYdueRT7
+# data jfIN9/UK9hFgHuGWgq2DML/7w7QdGVF46zfF3i6HqVWwbDnMNQV7EcJcUcJ0jnDcuqTYPyOH+UXB
+# data 5sphLihYBoQ5p+QtNev5Wy7F3iqH+UnBJsphflAw1LN/F75TsGF3cDX6WwUzyrV5WsH0EPtJJUen
+# data J4+9Va3YR8qxH1ewUPBVqfjSPjb4VoViz8q+/qlg7bcxD4cUDG9+/104oGCN8op4mYLdup18cH+6
+# data nxpqZS3w8f17FLxGxqfv36XgLhm37t+p4GdkfOL+bQpefVuFWu+QpJtblNi/lt8AnOMqSg+M/YMS
+# data nhYCR02I4kxPXvssfZeP0yRTLrYnZ7qqI9SaWtXSe/9uD6854lsVNknU7n+JWkCy1FFJvHBb43Pg
+# data erwGV4JwRckxURLXyLfhS/twBUgS35bz5d23Sl796MHr972t5PNlGa/d96aCL1Hy/cvvbyj5ni/n
+# data e4cQI8f3uOL+79+P0HL3K8qNOJI4HcpSKKhH5YOuUpxIyBscjLdgTgXTayJEB2YzmKBTk/UA6wDe
+# data B8gB+Eix+wTgXZYlkWDOA/PWcEIs8D0eIBLwgWDiInIQmBfAbAP3I2D+BuZlgIsAbwN+EsyjABnw
+# data /SWYmwAGwLcW4DX4fnE4vk/LkrlgzhyOb4qyZDyYI4fju6UsiUX/w/FtVJaowewaRkiNEWQJI77n
+# data CrIB4CcAjgAExROyE8wtAPkAGwFc4M/RzZAV8P0KgA1gOuDzwJyN3wA6wCeCOQbAPAzf32WIHswB
+# data AJEAoQAaADXA++DWBnXZGIfvFDPkKpgXAY6B3dcA5QD7/n9gj2LuBBgMkAwwEaArAeJKUHTIobjv
+# data Yd3TI+gH5Xk0pHX3ys2xA8tCfPsC2dyE3VzedxLJlMRRt0fQzbFP7P5exobdvi5lJwBoR9Bdvmh1
+# data iLwCabcmUdb7oaSvQDppa9IaA1yoqSVDrOuelvcr/KOfFD3RYrorLLfPNXmFzdIz8spIqAv6U9Mu
+# data 3wCWseEOHlwJMDhHSBFmXcC1n0Xg6ZqEXT4tD7xXm6ykZaB48+xsCV8h+wG4sjeKzUc61Mo3/30C
+# data UlCtYsPKNu+tTnSa7FGgvXSKb3Y76FhJm5DaPGNxoYV4xTWM4UnAA/KmtbmX/9RcOQdtr65Bu/Rm
+# data d8pPzYfnMKDd8xuI9/4a/7xSYB7uP3/ZJftpq4dQB1Mw1EU5VFrbzcU/NW+V49km3was+T8+xXUw
+# data Nil5LMdz2l7c6TKrISNcU0X0OCP5+Nrr0mDFR4m8+v1kGYz3Uf4e91mjDSUpBcttRGmJKFhOo4SS
+# data 1AA/tqYRR75GBVvZmAPY7wq2ohElnxoFe7lRJ7/Ck+wN/eC6dGZlsuG6dDqexKyCOsc9aOMo483v
+# data 9r8v1KsM5dXK+9el3fEcDc37ci9fEE35vHF0VkvycmwlA/he3a2WfbeXovQR3q4H2qhrDKC9cyXx
+# data +8bw3JDmzw3EBr+z3f1xNXfrn1ZzQ1oPLmYL4oHXBeXdF71dyNculoa05U8hg2e1rHothoa0FRPA
+# data ubNSflpIHnDtxgf2yROBUmsaoYbiAYJmtTgW+yknpAhvQRzdrXGGFEVnX5da+rPyLj4J75wDSjGu
+# data gdrp76+P32WbQWuIQfVpr7yQoig7mYBzmUf8+/wNWFPfrQ0tnNWycvl16VB/vGcUz5+Gb5TEEx6Q
+# data L/sHUH/7VXuwRV9fE17Ys36Jr5MtK8VXJYOAEhz9/fx5p/IGIFnHUFWhFH1fNN4vwp2VYCetxfS8
+# data 7/P5sfQROgdqf7DEFeM7CpLIN6IvPT1mNlUUyjsxGW/Q6vMg1xvjFsi3ksLY3Ig7XsaATKN7E6D/
+# data KmtA27wnQWZW1m8ntcSVYlwvyvvsr0uddgbCS8Zkw//T/l2MfCI6AvzyGzrFo51Y+pTm/JHVzX1Z
+# data roN07G0dnnJmQp5lUhtT+uVe0GWMQBcF44A28D2E5OV+ylgh70nx7ke64O9hulc9qlysN1VBAFKE
+# data AakiU4dUkW958gFVAN+xA2UsAalQhyU49KS/9dTyyvqZ/f6ytApICUAX0UgL6g2SeA7aY6IRQIMU
+# data pC74gyImQG4Su9QFxPkI0INe52+xWw3YYr1X45zK5v3+N9UK9vP5cZAWvvc3qWXjfqidfrzs+0wD
+# data T7Oxl/X7d7S/JU80mJ0fWPhzXNTVgSUJyc2b3r9Wz/O8NQbKW9oB/aqfQ/a3p8H/ykH7Oo1PzeZZ
+# data cqqiaUkq3spiTf1/7/bY6dEElAw3VpU8XJJKvEvfXxltsTK1zCQVrhv8hfNWcw6T6JpMx9M0yOPp
+# data BmIIlALMOB/6VgXewH16nckeAbJ/xpPvWEFOftgEdJFGkTLGQN0kP7wNejueL8e2tlvnQK1svx/u
+# data 9O/GxFMeI6RCZY9v4TqkO+BFT2LNf9uQjrvkyDtI5w34BtUxAlJvA9bVaSnTKYnj5HcMi9YxBq4Y
+# data uCcB7jwU57oOLT9d/xSzEnJzQW23Mt7C+/qKC5JtBDFVtX1VyhUSw0nAdtx6EkaA9LacpO+Af0K/
+# data aZmLrZwwEzjpd80V2JNaZuz37/3YuX/KzbHge1rzpgi0f2h/P0k9Eefxdfv5PHxNJ/bmDvneUdV+
+# data /qYcL8TwQ5s7CX3HKPEem3OmLVeOV6fEa9/fW4n3H7J95z5/vChptf7OF+AOzQUyRbeWPiLv13xc
+# data 5leOfY23sO4/ec+IPasBKGQ0iTkr6R1vWXfTH2kIvUi5VtviiFxV3tn64K9VW0bZwjaRhBTXDdpM
+# data Iz/F+s1oiCiMoWss2z2EN1/SeHgVxvVZfa/ctMqdPi6QTQi5BNpVH40nkNPJ8mMf4IXf1/cpwlrX
+# data foA39ehNEUIqvUSvQcqxVLvF1P+alFCO+xFi10APC3lsoB6o/R+rg2iLe67EzyIJ3wiRm69C7lRF
+# data zGhVIuczcqq8MoiDGDCOX+k1yG0z7ZWn+vS1mzKHgrrYtS+w6HLApNZf9237HXVRf0+y1GNPClyj
+# data ym8Xj3enNZcsqm5m2KltZ5bjWl8EDS8stHS31e9F3jgIeONgqOFJ4q97UfdUyTHo5DsUnO+j9unv
+# data b+GyDb7ZWx6JuKZek4s2v67WFKHeyYEs/aY1GeqpvS5A7l9XVxODNu9IKn9ul0fDlsQn390Mod+O
+# data fMD95dfmvl3do20CB6jzv/0ZnMcWo5bpt71ch+u4obl+7IIcCl8f7dEzv1dCheXxxT0vhErikTrU
+# data NB3Uj5XXBRRF5KIcEa28OHEARh1tZJBctu1ynL++h9w6Qn4Tb/oafAMvuMj/Mp+/tpO9/1mnypfE
+# data 5PqUgVtNk9rS96oK8EbbC/fCK7HPT3MiFxhZ3/NO532Ra99dATyIuS+evOeo4LcmxowDH0Pr/ffc
+# data xO3FEQfvUb5zD9P/SabY3vUsxRcHB+xlRsbJfCW/DtNf4JwH36ziGgyuT9EMsPmoDveVRXf1cIov
+# data 3+sZoQ7U+bmEJJbW9fCI3XWBsrSx8z2sBU5QF53ysSBb9SqKcAYWcUmBeVwxiQnPPz5V5hVSJhOY
+# data v9J6WlrCVKSdlmy9kGc45Jea6vf38I2/7/vtZkgxpnioLrwoVhfS9vnk8xKpBpMDSg8rfLBvsme/
+# data 2KB916XiNbvSJaumbZMdx8N5ynjYe984KoqX7+D8UbeYf3RrHGn+yPHO3jiQSYI3aqCX9a7TFBBD
+# data cKGq+OPHwwp65qdWuvh8UTyBZ9hdmiJVXrf4a2UPrznT5l6MHITs9fOa8jk/tBUb0Ebc48+PZS++
+# data /OVv5cXCmhlOyhe/AzT6ha9cs+4vkphWN4w+rAuqVRUaQQ64L/aTX0NOWkNhVODew5NNyHlF8d07
+# data 2LJ3XdiOw+pUhUN0MRTvdO7GXcCuiXSfJfJSPMjbm0AaLVvdB3eWTtDDCOK/WeoLi8oV82D00dIl
+# data UYsGDo//sSaOxkJLz4T4N90hhiCJN3eLxypVn3aLyypVxWEFPbNvxPv0mhCohfFy7b3lBspjn8L7
+# data 0+W3znZAGb0V4UXT2zIt1c0qdkfrqaQSWWa4+RXKRH3Xaj7vf4sxBOcl39J+Hn9rDOiOhddZcg70
+# data rWFgglRKjgKsHEJI9WDQG+H72MOgK4K5EICCDpZs9OMnrrGkFPxMj8N3QwlpuQq6owH0KvheCH4W
+# data xhLyMuC5MYQYRYacGwRhrkAYsB8DcT7fxpDcoaDjwfdvl1myEr5tANvB/0gwn4c8vAFhtoD54yWW
+# data ZIPZAjrqfPjec5chSyBufiDogrH+tOoAogGXHgJ9E9w2AqwHWANgjyLkNYBogG9BRxv6M0t0MGLO
+# data 14Nue4chRUq/ClmrKVgArTkexmWP3P7X12gL8f251K/4ot4FT+m4Wp2dGak3skIE3WCRauYDzUZs
+# data CMrrEJ+U/Z9aMw/aMPZOUFFEAUu/G5BjqWp5+CvdwgKdHton9isdnQ9xT5ZfN4v6au9vwCt1yJ9E
+# data cbZ8D1/fdcifrks2HS/bUnkmYS/IRAsVm0dlm+1gM12xGSXbFIBNshJXgmyTCzZmxSZWtvkAbAYr
+# data NgP8ew7AJlKJJ1y2eR1sNIqNRrZ5eT/ySHwbmCRManlhfw+nHCfzzxduXpeu9vP79zah/5kQw4/9
+# data /Knckm1S91+rDzUQ5daufIqx/QV87VN8XZB9jQSbYsXme9kmDmxyFZuTTeU+ovHvLx94kzGE5d37
+# data fQidcyvRsAfy0y1mVUKtgQzWLU6sfDsmGVphifxe4aqWrj0GGV+o4G17usV7R0FmVXK9SU5rIYyM
+# data 5il8Pq4uieJHst1s+Z1Bv681sk062IQrNnbZJhlseMUmW7YZCzYtff02z8s2w4C3ZUCsmTL28N4Y
+# data GZvX5N/D0S0OquQ3/3YT3xzEkUwUH5f3I9TvxnMw/+nIBB10n+JCZZeru2E0VmwelW3Og02uYjNK
+# data tvkebNYpNgmyzTdgs0KxiZVtjoCNra9RtukNNtNcQGeKj96yj13gY7pio5FttoBNsmJDZJtPwcas
+# data xHJbvje/FDTqwYqf2/KN9mt3d4k7qvyU82jLFnDXzFUV4r4+2+I8y7stn5ap2tJeT6B8rSj+iHuc
+# data W9aX4ZtSfD5qHX1qgcb6+FM4Aa57BVyZ8ONfN+I82nG3CPo+hssuewLChcjhNJsZWcfsFn88oip8
+# data Cnp2p/gsSJAvCvzmBRT1Pazhtm5izMK58j5crD/OXChXtoArEX58XSNSzguuDyzPXeKS+Np8ieiZ
+# data JH08K+TTrRaxBvu8sQkkIE5F8y0nWoaVpYKUNJ/GQezTus0VXeKQKv+9Y1OEh6iJlkGY3SDp6yDF
+# data ZDmFuU2aCg1IV1AvfdSK3fSmctB9OiP9mKUR331X0Z4Q2O7vttwrJYmPtrSVllnebbtb6q/fVS1b
+# data d3eLnx/p9SmOH7OOkIe7xa0Vj8h3N4p4GgE0GBxfNlfwRVvcuyE3FZdE8WhjvJ2zMaP9t57cvVDm
+# data vi7lRHKxfjpWNyF3G7Ma1xBCmouM/jxIHo5qcvUVNb9D6RKxPvrTlFSp5rr0+CgtDf18G8iEb1m1
+# data G7m2luXBecQwiAYX4U0TfFRwnoaGbRDF9Y0sNQzQ5ocVrLEEnNPRsDxR1DWGyTI2t5offksghtCt
+# data mjx8wfz8UeQ3Pe341n2OeiugxPqggz1cu10M70ZqGyJzrFUtA/aGFiVVFihUt7hUXZTSoOEMKata
+# data 0vaCZnGih5OVOmBMLHzRqcpn87CmLQO3xj/aNq2UlWMZCqNq59FQ+bWKyaXXp7HFb1mD8vS0P0oD
+# data oB/bXFfS/bRuByzLJaeiwpfiLAK2zsOlmIMrFXirAsYxqLR3cUkCaJyDScKjLbpSsH/ar2cyAjOx
+# data xc0X+FvqE4+/pbQy972zp+dO3XYXjkjuPXrw0+hRybJi7R59DOINsr5+aQ++OIg85mUPvoKmKRgP
+# data 9TMH6ufrbpL4TyGgaIFcKx1Ov0R5VggqYEGq0EHof7u6xJ+OY+7HCiBdhHeJGfcyDqqL5kDNFQr+
+# data ujwshBXNcQYUpVRsSWdl+mgHXfQTCOk8XqjY4H6ANWCz+7h/9BhfpoIUNnlQrl7V9vaeLrHoeEiB
+# data Kr9L1MNo+JPQJeYd/yOfi7qr3drPNZ93izUV0VRT9DDQGZeEVPBdxdp0P00ekc8c9NsTUWRwImXk
+# data 025Rd/RtxRV3ANwVVirYdnluIW3f3xS8sAFXLHAsmf97zwjyxFG+IDO6d5GqsL+1U+zXibEbIZ9T
+# data jrPye7HPHuWLZtLeBapCHUUf6k7kdeP2d4nuE9BXnB3WLrH5xFTaoxFqt6A22A0ZXZCuklPNlHM8
+# data 5atucVzlk0pO5sp29Ct84R5vOw3eKIobG4IL0+QdOYES68DaBW2DzXeCLDmRGac3hQqsxPy9zf2/
+# data o+qqlif2dYu1ldNoPmWSkEvhvVVnUie1jP4KR8CLDZOpJRppa2ZDt2iq2A3y0pd9CSkGeBFgFMBI
+# data gLfBfhGYCwE0AOdApjoGcBKgGuA3kKMGRBMSCRAOoAbgAeZG+fF3I0BWg+8GgFqAiwAtfQg5DeZR
+# data gGr4fqU/IUvgu7OeIY8DPh2grjchVwHiR+LZI0IyARYCXOwFYQF0dQxZh350IBsCvgTgRBghKwBe
+# data AZgJcBHcNBBXSyQha20fW/yvNnyDb9m97ap/yID31Ws7mKTZzv60Uzxx/8ZS3Au5PZOzEv2NrPDj
+# data rvqo3o5XusSoTp97jQ19r3EmL82oqLXlWAIunasnXP6UbmN+VfUBUhN+nDEQ/WIIxdp62zIWhvvP
+# data Z07m6fu2NeWDkAqqf3KmLCWm2YJq6eFWMmnm5Zeiuay/Os22CHq2nrwdBGPE17byKbj3zkhZeffA
+# data 6qw7bt52Qcp5LCxxzFXd0JeiT0s5IyCX4/CEhbpD5VV3cCnEFx6qt1bXs715TygbkHVS4h0nJY3j
+# data FJiXrqg7tClGOn8pidfiO7RVT2dpO9SLb8zjOtTPz/LquN1VY/rjiZrdVa9n3szwp8sYFmdBKqOP
+# data uvGGM/NhzkwG4674WQ38QNyzt8OXpbI0hPJ4J2XopR2+sfwO35OsKtEKdjt8k7n8KnRlLqlMfM26
+# data 1F8Fotdmmo/jHl7zcby7iad9aLXNsHSO06GLOHehXmXOn2KvuGF7CGr+Zua44ztsUQPyLOpLi206
+# data lEbr0cWHe1vN45RzrxssPP2gfMi5j2lfGuLjAgxLY21znOfrCehAudAqy+Udw/5VkQhbhBRs1tGF
+# data xr9LnLm3i4n1n/Ot7MaVyxp8Kyj4mdRrNYttEc7fbCSm4HGi/9Ud7GM0NPXKJYyZmGa4MO7JctxC
+# data zakDC+V748a4hptGuRZNuHwgIv7bmgjT6Rp2+2zJYB5gDZ9CqgYxhKzq7u7uAcP/4P8LEf/j/hjx
+# data 42Fgvxy+Qwz+nGMpusWFkPttro/dpw5sdGMJNeZDkGdVoDN19bkQnyYo2MdqnqDBPnWwYelkimWY
+# data LJcBSzCpLbvs1AHc4Yd3t9WkNgkZlAG+o+n238UZs5Qp2tE6z7L64K9LXz14oJUsS5BvwiIPzpmu
+# data aplVtsp0+UBxFTPk75JWH1/D742nHGg1ojiuLp4ycg0HyfGNL/uBTnMHGra6gwyblbxWuzWGz91a
+# data w6dujP3RquOxVTF3DD+f4zA289+lkPC/S6H6C268zenU3Q96WbwO9iD4DDiX5Z3EsOArRA8+w0+5
+# data 8baoU3cDzAdbHZMmex0M3p9Ry10+X6Ql3klksTeM4+U4M72rOIgT4g2DkCHmL/F+i8nMw1abg0bX
+# data 1oCPHRYTSD/j62qkSLPKllJxEXp4DPX3cZUnWcVcOiNFZptyivh+P9dIfDIz6gz81kiaTDLsv0KN
+# data RDJesu2wBEIcujqTTWWLelrlSVGhf/cF7FV4TiOM8tRVz0Sske8W2ug4ZSuwJJ/DuvrpfqxxgnCh
+# data npkzq61rzH/aKp9nRj+XGQe8fJzrN9sGS+K5RUvXVPa0oKmm+kCsMck1yBhzCcIYFhpZH8NkZboF
+# data YprgugGx9jnHjtTTRZnd4rb7rxtHuUp8CznirWKvHNCZDDW0nbsbG69VbkjqcGJvkfv+B9j3RbfB
+# data Nh/SvHsuyjZvYazxB2GxLZ6Sz7mYp6P19DmIc8N9v+/YeMY13Hgd8x3xFYRaYPvGDd/bg3w81w69
+# data Kc8i1LSJuXdwBFtNcRennl6SSEm3OPc+J1PgeCnCfIU/8fMFiS854uPDGgUIy+ywZWWudsfaZtuu
+# data uTmI9SX//RiTB0F/X1POU7IBx9UU22Q6P9qSOQDv1b6vGph9BWsyohtzQ0xWuR5SzzNjgmvxK+vc
+# data NMj9Ysi97v4HlpmuBOM8Af13dB3xMWHhrpHyPlLifUwC/UeO6XaXP6brApbsmjtOpuoooOoJsvt/
+# data ZfeXnBj7yAex13eON5rkmH/quiDXyR35t8BSIbf0pc4jlkNYYwZm5KLM5c6spRsq/muLozrg/raK
+# data Ht6P7sTkhZR1MUyHKmlAls/dw5cb3cnxmTXew3jWcG15JMRZ0PWznNO/uDyQzqxzeGL/i85Yo9X1
+# data lpGvYh5+xzDWtcAYXbXM9gjVCcNrPTYjLbBEnesWN3YS73WOpwlGXdXTJr2rTTx6G+95XCrf9FjE
+# data B15gRizN3Av843fBBKGwHDfO/8PykCuYgowWY6Tks27xw068GdEEpaxyL4Xysg8/bYiVb7EgILnF
+# data dqMrYvJ9Aclv3kJ6uylz9Owp3sP+27G1wEvIkA/LcdY61cuo3qnkKd4uEUdntZx5rU3cfjse7/VI
+# data xXsHz9ZzT5ytVz0R8Cmz30hP15MXTkvre3WLy6Ft4IvpdQVrILSLLaq0BAsXpPUj5DPE1hIbM85/
+# data 8igQcuR/N4lAP0qB8plda23LD560mQ9rKd7HSuI/LPffbjfIxeyHFBlM2UiZjexGSDs2YGO3OAHS
+# data C7+iLlpegeldvK8umlbBFu2wqIWA/D9S8o99PSbeo6h3YplITJs46gTiOKeN/GFB4JwGYfk4vF9x
+# data dQDdQLFmclLN13RD1R0M87GNMcULM5aSRPXlobV8h3rJROtzNpKov6KCMR3kgZUTrAttJEF3ZXfq
+# data nWuX8Q5uk0dIo23if5su13MRCwbkW24ILB1n01jTwdYGutwVAe9p934AORvl/8o+nFMeulm7JcRJ
+# data Bidk1jmttqtOkgj1MayfC2/V32BZL9+YF15ztp5Xh+SfrVdzNko2QdtYuU3d4vBOXQVXZMrUlGf3
+# data 1HCV+XAkhTI2f1g+O3B2g/DaICxhzAZL1GW8bQl3w2PbR7qwlRjmIxsXHyqQXBsV6rne3KcQcwqk
+# data BS2ufqJb7O7oqcl2d7dYWpkN8sRDNKccx8RD7evuLgjUbpnT4Fo+CNo9Z0Q+poF3HSX674Xzp0GS
+# data 18hpuCB+zDuXB2nMhTSSII2kbvFsxx+59x4OoANpHsSf0C3HNNyf2ycaXK8nCDoD10Gy19p401CM
+# data bdTvAxYNfDReX/OIjS2LpeNAP2gTSxt5XxoX4uF4Xkpe2CbGNvE0KHYcjLnMp0My28RXGjmqt5kr
+# data mMJYZ29774qkzIg/qLOqTVx4rE08AtB8LPQQObymnNszGzRnZmOb+EkjW/60xHu48uwpoYfM4Kba
+# data LLeVcYCLhxb+rTFkKiPfPNsG2ixP7U71njiKIbMxTRoNfjob9TLPMSdjLEgHbW4dT0gQjOKcvk38
+# data 6zFS1fP9+Z++78F3+OFNEMea8iC6WLYlm9rEqZAnlH81yYn1GsdxkNRZ8heQX5IBghUzXDGHKuZo
+# data xeQUU62YkYoZqpghijlEMXsrplExWcXUKWagYgYpZs/fxOHP/fVRTD/rr9kT0DTYR46dgGbSIzL+
+# data 6uvLViD+Mv6C+YLfvLmu6tb+9bLp3vsFIfBTV76DkFsbPnCXld4qOgB+6tZ+cuvTAvBTuhn+AT9e
+# data Wb/14O8VueDmPlr24Lt+43Z37iHw9/9x9h7gdV11ou/aDIEUSCihhDQRSLBj7LiQRkLAjo3juMTY
+# data jp3ixFGkY1uxLNkqtuU4w5HkIx313izJ6sXqsmT1MgSG+SDADe++4Q2PKe8S7XJmGDJzc0OAmTD3
+# data 919rn2MnwPfe9z7paO+zy1r/9e9tb5V1uoNcZxdecJtauaa5TW/tvC4nd4xtXa+ec+PjxDkvMV74
+# data vJ7Irb7EWHyf7vYW+2Sebm9+Xqk3gvkq0jihvItjjJ2rIg1Tyi7JVk7RgnIbFtTS/Ajfc9XSbIta
+# data mspXXvkA95TzqVBHTxBvJccnyFoPJ6UF0vV2pd5JPXgwKSEpPlnOOXWtTkmLrLHeqZ1mW9riFoT1
+# data 1q4eNduOEbbzNcBoD3UK7oaKnZpxfZmK9Ndz3Bvvlf2WMWcGhDiDHWaMxnlveJD1XezU2wP+gQP+
+# data gTfnitUvg9V8apVTO6JxwzrswTola9HbOzP5APOLSclJ8vnqnenX3Jl4jV1VbVddMH+vkUPp1xzM
+# data TE6+RsnJOxOZuzwcacxTKjnpREDW+Xh8lopPfjHzqKx5uNqpz+Gail6neWRprptj6RmZiUmpzLXq
+# data 7vQ7M2VGfz/d7NsXwfvgRegwqeJfTEgMHDx0OOmlI8lHU1KPHU/j7hMnT2WdXr/h0Y2bvrn5sS2P
+# data b922fccTO7+1a/eeJ/fue+rpZ1avWbvuK/fed/8DD65aKeNFBubcmibWOVxjQzblLs5qfGccDhwN
+# data xHjKx3HRXGw/LXA06ZTAMzdt6DMf1tuE1BOBNFlbuEzz1NLMgF3Qw72zZ532EEeV8JwZw/Cd2U9I
+# data SlSJmWnxGUmpKQLXsfi0DNnGrVp5QG9XCh8WqfTUlEPy/Y1gNvRYpZGSkJqocbtyzeo1sk2Mz5D/
+# data kAGM6ZnJjJKRdDSQHEg5lHFYqaT0A8fSAieSAifhy/jk9IC+Pv2wXB9vUK8ARb0Yn5J4MilRbtHj
+# data JzDR0WNfiV/1ldWr1io5nx54Mi1Zbw9kpmkefjE+4UjmsSf1F7NvzsR4ZsNe9ecp8+epeZlm4PkK
+# data hpM5hdu0/ITLNW/bw1Veb9DokeFmLft2QQnbrvP6u9e16ExNCX8XIAUiV3l2mch+T4XTMMQ42eWR
+# data BdE1hb1uATO4s/VOE3yxNN3q5A5zfqQiUoeOcUrbIw0XRKdU6u3SQjeHhI/qvOESLXP2YLfwf4lX
+# data USf8Mer15Ml4ZXaI+e3pxaUp+M6ZGtbKy5xH9IzKE13Eofd85zys5B8y10fyK/zzwOvM9V9xvZ7H
+# data C2ZraWaeYNCpgw+dS9leW7HWr87sOb0erW/RmZGOUg233i5NDUZ3lVc06tTmc+1Aj7tQKmscNzxf
+# data P2tXwbxu+JLd0c/xqmZvJJd75zqds+gyJzekZ3cuzjpnRQ8VjtqLdXrtdtMM3C9jlxSg2kSPt5tr
+# data Ryr01s0djNT16q053hR0s/s1HfUK7a55La9Od5NdUiP0qNTrimLEnguivhk/vy9yYYHtYjko4nh2
+# data lzcjsE4yT5esqd1e7Nc2xWleEDw3mfnquiItF/TWrL2uS/MXB/V3tvr70kyxM9Bmh3JFP9TN2yWy
+# data vrIRfc6bKNSy7432661TWKvti9lGV3bld0O72HeNgdh3f+Wx7+E8Z2BBvi9NzUba681Jp6wyassM
+# data v8R4ie25s8otyLc7x821sj+y4N+XXe6g/n077NSElmaKlLEl8KdbOgLFtIyfEO2ATsk6FkiJ1yoS
+# data nZ2alhXdrkyIF8WVkZSRHNB6qlC9Od+Ebsk4nIpitPOH7bJq5h4ds0fK7Kawitp1e3JccxH4Gm92
+# data q0R2yjq89qLLsBhZvvx9+16ztrKRGJyzcxgcLQ/Yy3BjzDVQzly13VUmcmGugPu86XD0vkiwQFsp
+# data 7hupAAVC14v2YLnRA9WzRp7DjW7jlB0a0zifa3Ux91w3Az9EtQjrjj+k0gPxaQmHhS5V3kKF8GJr
+# data dFe5AwMK1Z6UDpLS0LGpGMKEw0bZR/2BOF8Rx74fzUxPSogD8wFRz5eP+0cuX3dCJSQaeyL6Vq5d
+# data LXZhZUrm0RcDaStPxKclxadkpOtjCfEJhwMrk1NT0dPo/pQslZiamZWE9THblfHitaCyr/juW33D
+# data gFfa+zvTr/3/7Bvoa1eu1Byy8nB8yukkDY9e5Mr49LSV8ckZgbSU+AzhnzPXfPRa7QOkw71YOz3O
+# data tZqXtfSYcaNHL4+bnpqZkmjGDaQdCkS3K9MPZx48mCzf/b2VGfFJyfo6bc9XrtTIX5lmpo9+l614
+# data LSvFLgv+Ltuk/z8WDbgTr8XGAxBjrX9yz2MHNj21c8uuTRtlEXecOHAiNRPqpN2h9h7Y+8STjz62
+# data add78Ltqzdr/dxQLzGAzJTXtaHxy0ukAend8abbLLhed7u8vFGvfswv7V6m8BvFfB9GhxcrraGO/
+# data iE+hkqu8hWkVySlUYvwitVX4urXo4GlkNxfbW7E0KzZyvtVsZ2v11u4O8yv2YYpf2Y5iE8a4TO+7
+# data AyIb02N2fpvR72Jb2GoAZduFfXaHgka/T11wWtAb9mCnWyRjd45qnz5S3bA0j711ivvs3myxt6VO
+# data c1cUIrmuyb0ww6oYcGlmSEWaK536Lu1HOqJ8lqZq3Rqt7ye0XfeGRuzFPJH383rrNC5gStnW99qd
+# data YudnC/XWqS/VWyykXT7tLeaL3lps0r770lRwaapP7F6b01Qg30uc+mHBR45zHpvvli3YreNGJ1WP
+# data Ls2dU9F9p0nsCApK29eluXGts5zJSWM3qqfduVqznRTbOF4trn5vjujp/BI7PKG3XofgDS2wNHXR
+# data ze1ReptfKT7SxZhPWig2bDZX+6Q6xsJWyTGxVXo7fFYbD7en2wtVy3rz9L1e4Whkrsr4sYQPxrcN
+# data FjhDl4CbBehteYneGnuoTSE8c0H2+87H7KQxfmIr5SBbZ3pB84VTNOcUlIAW71I7/kofelio0Tlu
+# data bJ3QCy0Kkt3BAm2/a5vskVHNLcBXfJbrvcYiraNLJDRj7Am7fNitHhE8j7Z4EktGGohLJrVfvjTd
+# data 4JZqe7iY7fYX2WVFRia032f8KmT00c0qPuGQemKnUps2avuv/cetO+WIUkeOpR6T7daV5sDj/vGX
+# data /OPYO2e8yy09a09p+7Q0HXKJ14bEid21fuO+Ldt37pbjTz+xfvcTG7aoDdvWP7p155YdWzm2Yc9u
+# data teVJtls2b1i/Y7N64oq4ET/HXoRpcGK0pcN/8ZrEr7zUp+G2Kwrdhnmx70UifshDmYi7lqdztdrv
+# data 0f4Psm6XhL3iCRlzsBt3V9svZ6xXbGWlO1fF2Pm53tkcHWuyq30zry0oOLqIMyL8VW9ieXAm/p9c
+# data tGHzdvXioaPKm7rg5kwL/+Q4ReIfh5qMvxka8CZFNkpqjN8SztN+nl1Sqhln65696kjGCT8uFosf
+# data jZElsmbO83VLi4WEj0rT1O6q8RZDsp9T5Y73Ox1CS6+2cWm6yBvp1jFnoxbHKmXizklw4jSXeiUd
+# data zqULmj/6vKIyZ2xS47ZVDwwOl2aqsfRCt9lZ9+yEyFCNJ7LllhaBfztf83J+p51PHNtqd+VrXhya
+# data smVQ79IlzWvyfVJikXHjF0MQE4PkNZrvM+1ewUWJ24sRJberVp8VvFbYlcX8xehFjzr1rfboKHdo
+# data ni/wSguQTKX9YuirXRfRdV5dGdTSHjbnZjvQO8bvdktr0X8A6i1OG34stkMjduNCpDGk/b6GErtz
+# data yC6pcksb9b3hYCRX4oKZCqfpkvHT68rMWPj3bgP6xS66pP37SP2YHSrQ+Qcvdz6SL7rCae82uZeu
+# data alxv4ZFW56LkOXImTaxQWEm4ILFGt96i32FZOT/gjIkunRzVx00s4Y7NimzFnz5tcgpm69WVeH34
+# data bvZUbgT1XjssspOcqXMuL/pbu7LWrmmzS2WRu+7aoNLuelFtSE1Pl4DZK++1Q0XmvkjjrNa5mzZu
+# data V4FE+LevT+vkSNeEF5Y4o6tSb9Pij6ld8lm/Ux1OOnZYpP2xpGOPyXbz+i0iI26R4KRtXue3nLEa
+# data gjLmKljgFN/HF5jTLRAiRC4MOMFmu3rYzyt0jGnfGD2xOXBU06xIbHZnn9ZPF+whcOw2NtpD+TpG
+# data 0/LiDJZrO2p31uo4ZVPKoeQkwvuAv90Tn5Usfvj6xID2zx/PTM8Qn29TYtzuw4EALik4S8tMSY3b
+# data Hp8GwvibKhmJR1OTE48lx4ubr9Ynx6fE7YtPPhJIU4/iuyYnBeJ2ZupUgVp/Ik3cKbUvkJ6RnHRQ
+# data +1DbklKOJKXE7YxPO6K2J+HtBpLjHo9POJLOwNviE7PiNscfEvzvSsIbTIlXG5KSZchNSRpiE5u2
+# data S+zWVKS3Epv6u5JnMfYpfFFvudbrCImcNiwttAq/jMHU4LZqYmlK5wYxHuh/bMfSbHBpOmyXa/5G
+# data B7ilBXb4nJ5vSsdxMECkvcIJ9ulMgIlR6wcdCQ+Q6c6luQmxs5eWppqNPXRK292+OtGtIdwDPCd/
+# data comxBwSW1ja7cTAacYudLBA3SvSWe1HbZ8kJiJAX9xs9V2TnDUTySw1vRFqrTdzbPc2vwBDMdovm
+# data xFcad1qRKW8E+LqMHuCve1HyqWe7vcWwUUgR4u5Q2OkYMvmSSK7onpI69IhernLKa51ZcJWWmnBE
+# data 5t/lbyVAqhcZ7c2JnCuEPwJZqeJcv+hv3b5uzbT2eDXhtdjUCm9UZLu63Glq1jrVHkOPunWNS7Mj
+# data OrcoeqG5EifUqQvZM4Kz2hGvo9PoraXFNqa0G0W3RYK56AtvqM0OV2qcNJ5njUtTsn6JvQuK3NJ+
+# data t2JEmVyCzqngA0XyK+xRrZuaipCvqD2JZj+ieZDL+RLz/Yp8ir7+/d8vx+T+eH62VGg4YdfmGXtQ
+# data iEiWaTva4ObX2D2LWv9lR5obvGJNt+q2pYVmLJfw1ESVzgdFMzVO/qQXBscPrDZ++oP+1pka1nGu
+# data 9ts7YvD42aRovufyeiQ/1F2r9ZiO/dnyXbt2Ol/Q5l+IafCy2Xli9x6VSlCKcdF+g3vxkvHLdJ7K
+# data 99VmO5zmUbMPPNrxjHQ3sKttJW6D8Z3scL29MAmEstaRQbuyLDLTYvSXJ1GyPTQtZkzLEbzvhHrs
+# data 3nEjg9DKLurU+712Sa49EDI2HsZwu7qMTZbsdUmHxmnIKxjzCsd8W5vX6vsBuRVuT1CrP23jQz1O
+# data TZk/zmKep309kbmGBXtObLo3V3PZj9Y5XlNDECLaI2VOWbk+hE7tie27A42aWeFBL7dN2ykdjzjV
+# data CyaPVDZoL9S5Fee1HPfb46WRPu0zl+c5LcRd4l+4XefdnnpUgorZNV3N0PQLVRpfKlSp7YY9PMGv
+# data yWtqXVJ3wdREpuc0IgXO+hZHxBT6dtplfXCU11CqebtmJILK1LLlFFV75c12SZPOdcAz1Rxfmq7l
+# data l/ivn7EiHVpuChZEdDQ93Ysoxkm7uFVwVdHvFXbbvTrfNVuBpvIGuyM1iyZ3UoaKtKfmtXzUOoVd
+# data Pt9wHDnQ8wucw42RC4JDr6rZvbjgZl8yuMXDZ3pzmfKa6twCXLVSHPTIdE5kSmoj5QM4Qd7wOIqO
+# data Xx1HOsW1dkWQv0bngUy3p8SoQPRAvldf4ZUJHzglBc5YV2QspPFTCK/6sGV32TOT/v5gnTNc4vP3
+# data WBeLNOuUnaqwTnUK/N7kmNfYIPtF+c5INZDjtNplFXqdDfO2mCEVlcRoBsop7fVKyiVGbCC40eEg
+# data uu3yvqnzvHlFLGj2fxmsUrL3VcmF8HkVxok7Exdzh2P7uMNvzjfFjsf2Of5GsJgxwrqmx/V+vcUO
+# data 9sf8ZzunQsvEWMx/tgf7Y7rLnrtkD04ZXsCvXpqaN0YzcrYnMlMX24/528ix0z1k/Gm7sABm98qG
+# data /XGaijgltBo8511oNXrB6SqMyTowiD7oF//O6x3V/rI30aD9Z2Q/0jLhTFwyY8X2tW5tulK3uuUi
+# data RGB2aSrXLqu2K9pN7Jirc49yHNPRMAPn6OPzrRjdy4c2r9q0avuqOH+rzDbO33L95k3yTW/VoVWB
+# data VUe51myVOhQ4qs+xVY8/Hqf/T8nj8Vn62OPrn9bbTfF4PuxtItTbEWfqdb050ayA6EnJtpo8njlq
+# data 9mP5Aj8da0+2cUjJVsxiLJvgNo7rGCvSNWi2HcNmq3mRCEzF5hwWBEhtLprhFTn00w/Km+wVC91w
+# data zqQowFsXX0w+o6zSrb7k33s4NVPXkQjkNDzxSdEqWtR+6NKLbz+8C6OmpqDti+TVZRtpqfLz6lXm
+# data uJ/ldUbGnUuVxvfqmiOK0HQMwi+RxgnZ6WzCxvfa2RP4OJHsfG9oBFu4iNOEB+hJFsboH8yyiYkI
+# data DGZ7I8FC41d6w3XaT9FbqQkN1ul0D/zVInmEnrPatsyYfP5wnQ4CxVfUMXVzk1stsWpXvj0Nw0YG
+# data q3HvgbV13GmDYHha2sjbw7O6bg0y7ZD2ubJhNre6xcup1bqOmLhO176HicG1f+v2FGl8a2IR+Ng1
+# data 4lt0znkXxSYMFdgh8YfDk25Bg8QQdfhBRh/VtMvxvCWpcTjFFZEOicOLBtx+zrvTfSan0bjgVs8u
+# data TXdrH3TYq2wwOCrui9oE8z2v0D8+7m/7zVbiGbdoSCM0amW8czneuWwTc4pydIvK3aIpv54mvNc0
+# data BQ10aU3w7PVUmn13cc7U2woq9HZpocydr3Nn+vR1M8ZHV7o+p+tpGG12BQf59pDc19nnXhC+bRpx
+# data y3N1vUfH586lSWdccNLVhY0VfTypM/TQ3PhP5SWaltiCpakiwnvRQNPj8FKzPu+ey7enhGYjeYTn
+# data hjeaioQHpryKRskkGj+nM19s9Ji7MG/0kxhPp3HaqSrRMYLdka39Ui88bQdb3KFBLd8XZuyWUnxa
+# data kamcFg0/QRt4BkXa9vc74u3Cl7bOMTTMR/p6MZXGTkbqpu1Oor9+o9MKGNgrHPRqCpyCfF3nFAFz
+# data G+tZqqx/zO6VdVf12eWVOj/qLoi/0I8RF567uGCXCF07p1zJHyLgOq60q866zW3G35DxhOcWkHmt
+# data r1vnDF+HBnAljc+rfaG5Qndc+K/qIm6OqclqHxLHtCaka+2x4g1W357TvF3o5EgdEv+pVmKYtqAX
+# data En8nf8JpDgr/TDjlMkZ5udMjMncRW1Cjezm8YdEb9eOmHnuuDndE+yS2OAPecJsef404HHUTWmeY
+# data PaXWxo51xo6tix0riB1DEeqizZrVq3U+916zUev87Vp/izDq6pG3eN6pHDR+bjCEj+oFtX2xK4vt
+# data 6TEwjdLz8zlib/zMM/c1EtdXm7pohcjcVLc33qNze+6Q5KcuFXnDKCKvpwPnJ1rNEx3Z4PYW6a2p
+# data NYfztB6IhCrt8h6d+9axlalhXa6NSYJIauBGpqKV72h8Gs3+ib4RWXt1EqVmLxS9Omkv5hq6NhXY
+# data HSO+/tB1clPHc1ugSZ74XaUwilMYdJpQaGXaergtg25BPmMVFOkbIarO/5s5TBVN51EzTmhj50yE
+# data tSccaSjRNWW7JN9sy+ojwRadP2Jr7KKdXxbbd0LtuOBKpSQdOpyRkJomdik9OfVkgDh1XaJbOuzO
+# data 1sg8D1yxb/aM4700Xyq11Zwhk1M3X2Oxuj9fdbtdUW72jf/vHy/riPWHOMX59pzEwCOdxDSR/OJI
+# data vokTsRHV02Ijjb3WfRdJ5p74JAiE0Gie0LQ21weFlgt9gCk9HfEJ0R4RZ3LSLujTdVydb0fmdY7V
+# data KYX+kmPtvIAn7DRrH66qDxGISEgIvlrZMX4umi+2j12K7Udy53GT7K5pH0bzHRT430Weyjpwf+W+
+# data 0ZDWuW5/i97iyzrNkusqG9S6l7U458t1HkHzMfrMGZ/VfoRdPqrbmuDhcX0MregO1dkNvTE8R3sV
+# data fH9I92j5ONY1a/94XcjuzY/W901e0vhFeustjkf9H+PMGP/H1FsSUlMSAmkZUhPWMbbUhvNndB7H
+# data 1GGm8mHQmFsk8o6v9EffY56T8Y+IuDmXmXIsOfPQIWE/FZ+QKtk23QvmtdXpigbbSOug8aPifEcq
+# data 6nGx1QAaP0zrDWggkUVBkaltXfAulaNKQKFwKRvkTmbPHlYmF+yf0XVvr2BGdBdaIlJp8sElhTFd
+# data h3aKFcHRd5pR7jUb7jHbtf52jb/1sg0Ho/fM9kK3ly12sKDP1L3ZzgHJOkIyLWc9JdFUkh8PCUvm
+# data mh6HwWJd54tCd58/x/3+9gF/CyFE30iaWR1OPZaUkKrUY0/s3PLoExLL9IOzcVOnm8oVoevWPkbv
+# data rN4R36Rw1K2aNHVB0yei6yPwsfYe5D6pS7jaESems7tzIo1ax5cPmHIm6BZvFix7ufOijs+dlSBe
+# data 9B6rwQW2y7FAdXq9ZYVuxTk8ERWtY+oSjOQgnXCf01GicwMFkWbx4cqznUshHcPqG+zQyNLMoD1T
+# data ZvKO9ki9PdTutGr9LXWDpl6va9EO5Upz09JsF7Z7abpISz3rXGiwSyZN7449f8FrmDY9O13zInFV
+# data 2gfZnvpSUkaqrofp5N/S4pCbMyfVt9yQwUMJ7pc3ku0Fi5fmm6LldmAfdnKbnIttfjETDWH0VF5B
+# data 1N1RXm6xPTzNX6eoyyEUh8kwSW5fc8x3v1yJ9kbznEt5zsVpR7wN7QdB4sjonNFHmu/twU5cW0yq
+# data HBsutjv67dFRKU4bXACxNz/g9sz6OdpYQlAWPB0SSvVkmxzfEG6OUltZCtjSzpYzWe+M6pxkided
+# data LbkFHargI7ey/ivwoWNEWVmx/u6MtTkXxW8KFchiwH2n9uXt2iZnwKQmlB2sdGp0/bFL2hWJF7pw
+# data T8V3a81hMFQ7HpHmxXPeYhMaFgggrLCR4ZnqWR3zVdQLfBXiFgb7dDzS6Ta1yAiaNZHtkO6cscPn
+# data 5FcXQmWWzlpm9HPXztkyDaFzrsep79H21Tkr9fLcMsmpLDY4rZM6CBZfGgNr6vLaTQmKQIlWaanS
+# data fapwWfRKw/MlnVKMHW9Vvn8qxJM4YaHUmW3Tvt6wm92POOrhBk3NK1SgnWhvYcEpKrDHL2iPReLC
+# data Lh3kgQEYeGkmT/NBnVM7beOt9NYrP4cmtSQpRHfNmb6z0osm6WPq9TKRJoGOI6fbJG/RISuZ1nnG
+# data upDpgdM9A8LaJlBz+7KxX0Lm/D6QIjVUcUz8LjaheZ/T1mX8cUlybYtPz4jbGI/xMLW7UekbKM7j
+# data l9nMVCpaDbSHpp36KrusbmmuUzR215hBoOj0s4tQR5n+AJ3LK5+1w/1RfSJ1hKYCWY6RHXxOxhBf
+# data DM1TnucaG+R2Nbvdkq/sQpK6TKZMVnZFi4GKdC26RXNApCWW79jKxSYNja4B2nkjkUaJKxfrZdEj
+# data 40YGJW1yMVvzWa72DN2BXgkTB3V+R/OJlFcntc0RPM80SiZOp3fh4RaWZXeW+Tk5UbZt3Sb3LfHw
+# data SIUsbkrzktPbpgthkZnZSGPQ+AeEXyNaZ+YXEDNJLuN8ZKoFj9prLvBjKQmnunOWprVNI4gQ1NRp
+# data XUGsM9tj9AbOpuawpal2mMowR6QvW+QaqRNUho1PHSxFErRdJkbVBVeNWIJhu6tGh+XqPYbA1Oqc
+# data Dqm/CipHzEoj9Yt2Xl1Ub7h4cW3hP9GPIiQy9lD3v8jXphZ7IRSLEaSTJJJdBfPH0rG6d4ZzC412
+# data aDb6fUAXh5vm3ObG9/TARFdm+mRk/LoJCThNH44A3Nl0OSZBnDA8/vcr7o7OGc1waHiX5lok9ymi
+# data 1mRXZevasJvbIpWlxl6jG4pEMfQ3eMUTUmQK12v9Lmp5pihaUwuPAof0b+SWyRywS4XoL5y4SF+F
+# data SNoF3ccTaVu0a7rN1Zf1MfN7bb12VZf0UVfrekZhq6GvnF0YklLSPJq8RHQGIh3N9U0VChTzY0pS
+# data RmId0HGEjjqE1DIZDNqLl6RhUvP9oq5nR4J5pq6Nbqqv5g4duWtd5i0URDuKuF4r5ytghY/zStzC
+# data aW+03+AuDOmRGWmu8mmf028q6mK1JYdRPQqnu4vVxo9rx3+xO/t9nWsHq3XhwugrqfibpiqJvybG
+# data TB+WbjkCEHkGAEz43SHSe9AaaZf+kNpBdJkzVOTbEFOzhHA+TMaIGp72KgbcTtHpM+X25HmzSKSW
+# data WMOtbjI2QMQruKAlVMu1Nz8UzY+LzanVvSbGdzCgCbwmXr0Mmz2UjaLQeRXMgAmWDS/rXJCwR924
+# data W5Tj93vrHFgsx29kL2YkvOJcdAk+ksmn2DPdEEtnCnQ/kJPbqsvkRr8RqGpxLu+J5HRLDqoZvF4e
+# data QfovFsL2YoMfvzWP2DM9Jj+KNOl0keQx7LJpbeb9/J5TO4Jg6PmqSu2KbtaNENpV3ZefdxCYZwq9
+# data henLPa0SI7UVR3XWAOMYf0HTZK6WCR548P5775c+dp09iDTk6X6dqRKj5MVvQaUFi3EkNJ5qR6Kp
+# data MRUTWGdqBlxBpyl7sN7MJbWchnk3e8T4F8iQMchCrdwxqWqZmEPyZTPV6AnDVTpmc0fHInWSO8zP
+# data szvzpYNQqScfuJ+47YIAbzIEjYMCi74r15s0Na7yYbdzxp6vieVodT0L/S7Rsy5JwwvNLM/A6Ey1
+# data oZ/77ErhpZF6zYO+K6C84JjuS/EuXRJ3s3HSxOx2T16ks9y0e+hnbMZqIjWLYEHjc/4i7rNEYiMV
+# data Yq5BGXbX7jyrr51ArHVLfZe+d7hMzG941g+MxwfNaqL+ODbODKJjmU5u5y+XR/t3SmfXrl692lzg
+# data Fpc64Un0vmEj3Tcn+Rj8U29GdFFZH0NGGiRFLCKPEdRaWILXqVInWGnkwrQyOlrZ6Py14ReJkHSa
+# data TvQIxj62Ft3ALTVHaDB4wR6UBgCJIybHTLiszJ2SOdXup+9by5NA2vzLePbQuaXpAu2HY6MXDAWN
+# data 31YmacGiAtP0aM/UmJ6fqSk/z4mTqe0sTCf2VIIs/YxWqMguabKLKrXeLOKy+9faZfU6FhdBRgN5
+# data zeNes45R82vskQWzb4/nO0VS69dF9cs+moFZK4N5CbCd1grnPCzUqSuIxo7VDvt+ZWmLNxIS6oyM
+# data QtOYE4xzpjEo9WjpZ5C8bnNVpF3HvKX9Tm2+V33O1JmlYqRrj+488XzP0nyFX8ceqnMbpS7mzNe7
+# data pUNOi47jqkci3V1u9VlTl4Y2kcazpqaNnbKrdF16vtztkVxeT5OXc9HJrjQ1LV10jrRc0A1f9mCD
+# data 09Vqaudd5wyxvdw2e77bqTV5nFKnoVe3BcnYbnuPo/MpkdxsVLDfX1RSI2puZtivqcvFUh8f6rLr
+# data C/z6O2uYGfBpW1CFFTT5PruwEXdeP12h+yftoYnIhelY/4VhAOlrGp6+ot4Nob3SUXacxrlYj3/0
+# data 6b/oc4BEQvwqv/cut9XvcynvcWoGvJDOf5ePS+PI2Iip39iTvXbLjKGFhBax/blCTTrgK8WuybFB
+# data CR1bTE9Ce6QpL1JdZOgAusy1S7Oz3ngnFFA6701oDktrWKfd0gIspIELI+nnwaWfoA7TrfuBLmlZ
+# data k/NNCMyYP3Zo3KdrSzc2VKfWlb1Qjuvhleq1tWfbvSF3dtxc7w5UuzWhKA/l61Zl6UuLtE3wa/op
+# data uNhcD+7d2SG3TAw2/qbTVmHsXumQW96n8TCocwvS6zA75I2fN7zEYk2THzRemjpvaqXgeGnmnDcv
+# data ThmeB+SIteDoGlyTpKBMSwc+3LwzJr1ng5PSmxs6a8/5+aQ6p2gs2vVtaomwtj5pYi4zoHOhnvuM
+# data knE6RiP6+bty6Vtk5ihfNYQjU4sxHvYKFgxf2jNiQOzuEp3XKbKlziJrz2nlV5m6T3OXHDH2T3Lx
+# data 4yNEcjLmuWq7I1s6bXoLja0d8RY6nM5KYge3Gt2PDsY5Qg0aGyZ2uqXMG+27XCOebo7GNej8vAZY
+# data 1vgdurnYnuomRBQ3WacvTH4zly9+S5fcUz0au0fzpV1SizA5LeO+/9I1ZuIqyYy11xGumfDA7yEX
+# data fyy7X2rUYuTqFwnNDJ7d0XmTz5MWxhg9pD7V4xRpuc25yMVuWNvFkWyvuM5u7PHKTFxbWhnp63Vq
+# data GnQ1R/DZojs6wKV+KJOYKSbwpn/YDnUtLcDw2ebZmJxZaSKZkqooHho0msTumod5nM6QbjCJ8pLU
+# data Z0aLYmlArWem5RnQxZB+FlSUlWzl2dCCgegzopev37Dp6Sd2bNQ0j8w22jr/7IyNaANiehvjdp9M
+# data OpihruwBPqTbJ6Umf2VbsF+zv3zI9FpKRTPs98CGJQQ3/RDaZ9NureTM5bFf6QHWNcuNjwONNxHL
+# data EzUVmb/GzxfrfHYqbpl0pc1VuQXh5XLdxqTTp7Pi5G9q3DKEUp4bLJxarlAu3mK+RK6wUQd6fNjv
+# data O7gCTvRUzClEmwOj7kV4z9o2H05Nz4hbBvsj33b+8HIV7QmPNOa5s1VL81XqsfiUI3elvJh+7KHt
+# data qS8mB3Rv571rUxLNsd0ZaYFAhtnfo5+G3RaIPyp9mtsDyamJSQnx5tyyxzKPxmcE/IGSTi1X2x+N
+# data E5Mi2ekiE98USCA7X+Lk50gQtuP0yaSUOLSXN5kr5Q7pXy5GuHfFZ5lRdFOpbtdVW3xgMtPSAimJ
+# data gTTzdWMgPm3ZrsDR+PSMQFrAB3jt6jX3Lvdhip7TuN6deSRJYopwpd3dqXtTEw6nB5LNpZuZKl4/
+# data KqQ2Roffm5p20j+WHp+in6U2z52Y3JCrc/zZIq4XCvRzHw0SAuE6DbSKjzQ5anf2+XaM61BTkYp+
+# data 419545jVZoyfX7vVVaFYPLDyctZa16UL9+/PXL167X0xp8P/fkXDutS7Qu2xrKO//G1JJwLLVz76
+# data 6J69K9fc6z/i1l4Rya6Scu/8BXPEGc2//Fzf0lS/fmiCKMkrkbxfJFTpNA+/ORc2Z+DbN+fkWZbp
+# data amyXU6ef6WjsI8Q3OQU72KB7w+vqTG5gfgzzH40ZFoadsXlnotv3Ics6xXOfq5dcYjgvcm5BHqsb
+# data Cus6yvQMOtbIkdQ6whWSmB3uIn7Gzxcd6Qd4otuktiOSVtxkvg9NOPXa/2nq1YHsoNGBblmO29Lh
+# data 1zs6JtyZUZMn0BZiaaozDgj8fAdwSQJrOgz1ok8E6bhf3FVoH56O1k3Qsz3lxj3ROaRLI3HLrjwe
+# data lXMhTrBElyz93Jj2N885TX2E60IRbMNC6dKU1t/t0i4zq/MY4VmWIddi7WZqZOXlJfpJfB2/Sr5A
+# data +yNikXCVNBHRGrbR10X2UDFcCW0lFWOXD3g92V7ZBafMPAt5sc3N7Xay5wBZ0sQ6hzNTZFjJGx5f
+# data rvVdHr+mDuLW9HnFZ00Cz9RQzPPs9WU6ppKwoaXLaZCl6ByL+D0IQLjZz/fVSUo3kldpbO6oPPZe
+# data 32VSaZJrtss6rqh3rLAXhvjFMPu8vPHxKC5j9Rj/TOzdD8v9OXuWFqISsDFwNFWvo7Ex0tyOm4zZ
+# data 9U+hJ74iSdVLkwTzIADBi6VJzTyNg8Qt0Xh6xA7NL00XObUG95219oW8aP3IH/HosXWr1i73c2gS
+# data bjfW+3GfuDVjfRKRzPZFGifcdt3Lq2s9seWZHTEhRV16qaaG5Z/fumcvB82jYMujz8dpTNfb89PE
+# data mu3sCXzaVfJ1PIJnWMKvb8RWvvp+s/L3LPg91wjifIS7uS1SjqqvsvMmoyjXpebl0TrVn1/De87H
+# data 7or2dYru6DXpQSn8Npz7ExS9Qi/6ak8SD01hXd7DX6jTPfZ49112b/6K99XnVtjTF1FfKwwqV7jd
+# data s/KglE6EeG29cMSKWBHuMldIDwgBBdrucqedPGhWgBwt/xPwIM86SSVOVnu3PV8Zy3f7tTLx57X/
+# data 3adTclLWQVEAkDOh4676AifUY2oqXQK4E2yGT7TfXFnszvQIjcN1Xhjfcu3aVQbQ15tfv+TvLb6+
+# data 8Prk6xf5O/tTn7lfn3t9/j3nx16fen309fmf5v4056fFfg/zQLv09waXZrsu5wrsrnxTwy+/5JZP
+# data mCZ5u2siEupLPZFq+Eou1mcxCn66ONhsL+IGztmhQShjKjw6/dIrxsI8o29KhwhLtAVW2b3Zpt+l
+# data DMkYkxGmSjABJg87WL002wk0UVMXHl+av2DrnlGcUMlzmdgdcvYU4VCYr8pYCjS5eRRTnp1AI5k4
+# data 0dRPveFhByPOcu2hKSkVS06cqzFE0jA33WK+muwx7lr0mznvf51vFV0zPOeF++wq3Y8+PO2b/K55
+# data N2fa9N3g24/VmPO+Bq8s8nKl+uqEik0zqo4ZWuCZyHSnjidwLpqKRBtJuQdbqFMSfuUrf1gJB4f7
+# data ZdX5M6KATQXUacBchnxUXfkaFf18i/BckTe8EOPwtffCciaOM91H7+scNc38bn/DchlfZG1hKJKn
+# data 9Uikbgi9IjlvU3bkfCS/1HSDX7aBpqgr+XN5Tl9sSTQLLg1QpjehwdSizi3YJeNxot1n8yJNtTEd
+# data T8A4U+yVF5s5JS3P36YR/mKDYSx8WkLzjhH/Bn19hZ/va2Q1bRqX2rZ7i/OyhlCBn+MoqTLxgpdb
+# data jAaQvuJsp+5C9Dm/P/atRIcVFLmz7Vd6VX5OpXTIbMf7TXxolw1LuMff2S5/HfjzSzp/YmeXmRpM
+# data fqnwwtCEyQF4BfLcRPPlmE+OoT4rdP4xXCpqoKdX5xZGZOz8GSNvImN5A8b/kvSYZiz+2hWF3nCB
+# data tsDReo7f8TuSi/cnx8550mVlSvcSjS7Wi/iIcz7dbH79pcbsje4DCNpD5953QgPU9sf632mt0JT5
+# data c+ej9sHkld8/m+RgpOFTauHhEnuh7k8awaXFZqewkxW+73bxc4bH/3hMeXp4aMKUUt9/1jxbaaJ7
+# data 45/5NWIpiteLCC6EDQ//8bg6RxNeWmzbnZqsdSROgwS6g++71K1j/nZ7akjeAjG0aM7ujE/LWGN2
+# data 16y5h9+19ym/b6ykLlIZ9nX1XKvRqs7FBiUvmujs189mmMIg9POGRt5TBxZ1IY1Ixfr9HtPojMu1
+# data eum1Lp/Hqvsy7Y1k2/NVun4UkktMMcPksSVct4cW7Yr5y70NTn3LnjVr113uyzWFJvxUHMmuMeO7
+# data NC544SanQfdfDXYQFiC2ax588H6DL8l7medyOkft0lnx8nWlzbwToPri0jShFL/ZccvknBTiSmWi
+# data qU7cXS172fmwr2R5mwrEkErhXOgwK/1aTY26OEWwIHmW9pBIx0hHtOckNChP/DQ26vJMdawuh9m5
+# data rCDvkyLghYE/qR3lUbmhbK0d9fOyTCBJ9JDph5udNWl+b7LiTa6tLI4pEnl+bbHRNIlLz4fpJywr
+# data krZuXTN8n3rhXImQsVxLcGXLSlyTB6+slf9p6Dp7vMXzQBftBtT84xXMSBPm0MQVvi9hFm6QlKBr
+# data 8/1IsLtJzE53k4kHl6uojjCR+2Vn1IBoepbeC7WTXWR644l38iavrB/PwKaXrrj4sjNoelsEVaal
+# data TYqIaCTdVxrDXtS4XRwTPT+tn+PSVl8spN650uN/D1DvH0P4JL+NBcX8t3anoS6iG6Ikl9ojLeHv
+# data I8YfjRF9Pjz6faBHHnfubeI36qbOlYhnZ/o4Tc+e7pbsi4zOvcchFoGBuGtXm6K4H0iHCnA675Wy
+# data jv8YiCbn++GQuKpmgJBJRfslLjNxTK2sWrPGuTjlhRa0DDeZaYyUyzMilYPy9HBo6sqJ/tSaY3h6
+# data Px71tRXEb3b5uBeUoqcSB6dGnj+36/3napvsoQ5vYcHoNndm2hzTj0ppPz7XzpNQF5Mmnj3nnNGW
+# data KNEx2vhSteWX8yDiusQccKaVpz7O5f15YlzpPy7N5zlnF6W9rGYRt+k9lJakfng09txhSa6u6erm
+# data sfw+p7RnmXlCCZIl+7zV6y4UurmFOk7KMQ/So7SkZaWMRTm50+JJThXaU83Lr7zmz1+i6+hNc1Jv
+# data 8+uIAEuAI21aUXuEu2x6dZyWMfx47corb7zFtANFe57acuymvMt5eLG1g+3iNolel/eavDlX7DT1
+# data SZNI47hd2CqF+aYW1NZlbIl+1u8/aa9y9HMQk5M6Tn8fP/v9VX5PQEOvU1/mzujno8dHnKIFLyfP
+# data vHODIGppKvr+jQXpt5s7Lz0odnjk8rtaZGwdD+gcRVhcnW7NN7q9QTLi2SXi85TPC6YK8uOW4b5J
+# data FiWnQ3JFOjKWq5rbl8v9+KD+M6jDXcaMSMZe+rou9jhtFXZ7r34aTHq26nDUTN1K+/7mAmPPxouc
+# data hSbD6y56ObcJj1+gWRCreIVtHW8U532hWT/bNiDqM1zBSOdr7M5xSciUVUSaCkTE27tNLjZkz4/i
+# data EPnPVU306B4lbySs68D4yiYwcwsQNPhkEL+3AVvc7Pu94muIcwlwOpQed0aDfk+wxAVNBcamY5h1
+# data T7K+yw2eI9R0L4ivLM8IlOS6jaE4J2/BP+pmL+qgxe1rthsLxc0UDBYCCMPkTdrjF8S/1zuaX/Ek
+# data 7LoqLzwdff6TeC7YZ8+dvaLJyr9mImTCoct9R+bFOdBfVLl2Z1krVnLCvKHB+Bvyjh1pDzLvdnGL
+# data +/QzSubtL5wCv1MhqcP7sUDnBYkUFhoiY+f9Gg1h2xXPZL/fxX9PHB/VKTMLzsJZW6JKRhICS4Tx
+# data frOgx6wedup0TVi7quZYb5OOheyysGnBksxXfrEJhIT3JCHfvEgo4tfHRqVvunhCGubmgn4sKzWr
+# data At9PMpkLvxtsodm7VGt8+2hzkZ1bpqtNTmGhEW2naE5syWyDOS9jXeo37xAw+oR41q+T1w/LO+Xq
+# data TU2vekQ/iHw541rYK62v8kBrVFebbIF+yq9fHhJHbXjyDgFMvDzjt1Cge6UaYqlyEQ13oVNXsB7N
+# data TM7ITItWCVJP+HvLdmamH46m3XfLO7uuqCO4iy3OfH6kTopSdsEF475GGnRvpvTXnSszz83LAw6m
+# data PmagN3Jq6EDMPDTmBGukw2whKO0el3R/m1s3js6Uu6q1PvVyap1wvV+zC4sdHjK9O3M5opPgrLng
+# data e3om/Q4r3ZcR7SHEs3KKFvUMGF1vyE9mSU5ufgj36k/ZJB0SxI6gg38ZbBK+MXl94v1y6Vbw2vuF
+# data IL1t9lzZL4PyToXoHW5NyMsulGajqSrUunn2z8wL0+uXr3iFg85wdbT3V55WG4v1pUSbx+KWxar8
+# data Jn9XVIbvGOnuffRwICUhS2IDqUu153qLphekONcbv2QPaf2cXeRm92uZPu81LkiPhF3WL3nwHtPX
+# data hcrImzS9hnp/hF/TCeT3U5iHf8Qb6ZTeXTxPe+i8nEMOTH1aGB6ln6Pfk5JdJ6//irUSyQN5U02m
+# data 5u3kDDiikb1K6Wyzzy7uTkk9uepxqS9LLkfzsVfVHLmo3wE64w1n26FRPy9k3r8T6a/3Jlsi54t0
+# data rXyh3G6WBM2uLRs3xT2xK27jlk2gKn/MGZwVDtCW2w5NCLg+PpFIcWeq+iTnrlNGGl8t05GuUaQx
+# data kKZrfOXzOIjOdK0zVqifAcmusgvPb974qP+crd2bj6iaJKfuTVxosEP9kdxe8eTgF/3gGPGEeQem
+# data mK0ak37w3zukE5DrjwZSog7n4iyh6FfNtxjvLNfXesXTXuGU3998ybynSD/HaCgo2kYnkwQuea42
+# data 1rdoupwhmUnJSg+E0zSgVZr2V4ZGtFqUd0yJGUDbGXsryrulVDJMusVYeYt9+h04jToraHQT0V3s
+# data 3USRnCrcf7e/1fgy6BzBnYlZpQdnotsZM/qp9Ir3rJk8m3t+AH4pN/3iuYMydX6bqUkKuUwuDh+0
+# data vcH0S0iThfFIlhZ1L0R+hVDBxKz6mVjIPzwpwWnhqNssmjm2s9xc7+p3temUv3NxzLmUbXqrwiYP
+# data VtUnFT7zNJX0bLaX8mt8HnTa05kBfn1fKBt3qlSKyKi0UI9J7IjeI8Ru671ce5KlaN8l1ncK22k/
+# data R9fhnJIWv29Y3o8lbQdd6or+ZqfhnPScSo+IvKxC4J73nwMuKZTndkvMIzGmViP9ZToW1/c0V+oi
+# data v1NXZ09JBHlFf3/kfKt9ocft0vd1ZHPS68mJxZVX5MnqmrR1F2KU9UFaY/CkP0x6ovQz225PkS6L
+# data t/CrTH+Khz7V/SPcZBwywcLZFq+nQL8rx87GpdL9V+VBp0DeizdYppugpD9beuUi04vENPoZK704
+# data qWdF9VDcyjgVd889+ln9A/q5PHk/5iEVnyrvNZZPkrwfWT6HzHuPU9WLci7A8UCKfMxx7juWJNv4
+# data FPM9PtVsA3xS5KOvOyb3ZiqVEC+fJD4p8tHnErglwR8v4XC8fJL8/ZToVk6e9rd8TzXHA/Lxrwn4
+# data 55JUOp+Ew6n+99RMcz5TPnpg2aZEt4f01p8v0x8r04yfpJ+bM3AxTILAn+nDxC0JXJ7ApYnx8n7p
+# data JD4p8jlk3k/NcZg80V9XYpJ8zL2JPo4SwVFiUvR8pkr050pkrkTmSvTnSmSuROZKZC5Zrbx8+2C8
+# data fFLko+85CF0OcvKgP99B7j/IOMfYyounDgHfIa4/5F9/CBAOAd9hOce9h7j3kH/vodToNlMdkvsz
+# data 4+WjcXTIh+mQQR1b7gW2Q8AmZBOS+WRSQqbDMgfjC5l8EimfNEpIA1n4xCufNMonjfJJo4Q0QhYh
+# data yUtc8VJSvHz0NUfYyL5c95KP05fQLC+B15cy5ZicN3O9lJTqX5fJOXP/S4x7JF7GSZKxDpkxU9UR
+# data YD4CvEd8eI+kRreZ6gjjHgHeIz68R/yxjvjwHgHeIzIu8CYzdjKXJXNJsj9+MuMngw95MVmyP768
+# data xTaZdSX760r215TsrymZ9SSzluSk6PWZKtmHKRmYkoEp+QQfH5bkE1wPDMnAIM0sR4HhKKeO+jAc
+# data ZVh5q/FR4MB8ysccT5KPGeOoP/dR5j7K3EeTotdkqqOcOcq8R5k3JV4+SXxS5KOvSeHWFMZPYfwU
+# data xk/xx09Jko8ZP8VfY4o/TwrzpDBPSlL02kyV4q8xReY5IVv/XtaXwtpEso/FyyeJT4p8jK5hyGPM
+# data fYy5j/lzH/PnPebPd4z5jjHfsZh+ylTHge84dDjuX3vch/G4f89x7jnOPcf9e477PHUcWI8Dy3Ef
+# data vuPw4HHwLy+aS/NhSmMIeVA7DZjSfJjSkuQ9ZP4+86cxRpo/Rhp8lCZjsE55cV86a0znVLo/Xjrj
+# data pTNWuj9WOoKc7uvNdF9vpvuCmO7rS6IQ+fjnAv45ox/TEcR0EUSzrwdK94Ux3RfGdF9Ppvt6Mt3X
+# data k+kcTWeYdEZK9+FP59J0LkvnEnlTfwYjZnAqw4c/A5Dk7cMZPvwZSfIx92b4+M4A3xk+rjNSo9tM
+# data lcE8Gf48GcyTwTwZzHOSeU4yz0lOnfTnOQkfnGTJJ/15TjLySe4/lSSfePnocU75tD7lz30KGp5K
+# data kk+KfA6Za1L9azI5L9f49zJ/FnNnxcvWXJvFMFmsLytJPinyMcdT5RPdz1RZjJPlj5PFnFmMdZqx
+# data TrOO0/Gyb649zXinGe806znNek7768EmyifJ30/xt6lmG5CPfyzg21Du9xXwaZ/2p6H9aZ/2p33a
+# data n/Zpf9qn/Wmf9qd92p/2aX+ajbzc+rS/ptMMeTpTjvuwcNtpbgmILRVdwHm7Y1pyZ/g12UqyZ0tz
+# data JcppqVROSbG8s1N8Z+kbk74W6UMk9hiUZ53lGRfpBVImre+/j0D/mw//WfmGoUjwnDfcbL7KuxS9
+# data vvPvOXdh1D9n/i2IP0b0/T2xc5di98Xe5+OfM/8nwP/fFvp9lJf3Y3Pp9+nH9i/Dp98D5P+fDf2O
+# data /dh+7BrzjqDYfuz6hwNH4xKS49PTv3bHkUDWydS0xDvkX9HI/zV5I5jz5lz2m3MtbwT5e+7NucY3
+# data goVvBIveCJa/Eax4c06a2l6dfCMYfHOu5JfB6l8Guwm/CbB/Gaz/ZbDhjSADlOD39ts5FfJ2rMF+
+# data 8y4s8+YreclV82ikvTfSP+Q2zHnZ887ZRq+vTzCS3WF3tttNlZHsUqchx+to8zrKIsEGO1gUyTkb
+# data qS2K1DVFGubds21O3kSkZtLpzbFzJiO1VV53kZd90asrkZczd1V59YORhRKvocUbKrSDFV5vvdc3
+# data 4ubMuJe63ZE2u3Yo0j3ghfPtkRJn8KI7HoIkkcaL8jasigIHOPurl2Zy3Jp+tyDP6+6zR4oibfWR
+# data 7FZnpMOdxPFtjBQGndpJd+GC1z0TKR6OtJVFZs/bw91euDCS3eDkTzqDwFYFt9jhrkhjuzdUZYcu
+# data RM7N2gvFzmC50zvtzRZGauHJuW6neUQijMEG8y5A86Ywr6TDxA/SvMVv+YDEJ/oxa2d6QdpmGgcl
+# data XKmbMO/I0L2Ufd5ivaQ+QmOR+jHpjlnM0yn78qW5zkjdOIG13TEiUTxO+/l+OyQ5P7ts0i6rJ24j
+# data 7PRGsuV5sdkG89S9LuiVEibYF7OlFwSWnqmINDfIe6HnK5fmq5amR93qWWJAeev/8KxzdlFe5T1S
+# data 7c7I2/AiVRNO7eDSdAHBRaS6IdLeJI0eQ+edup4IYUYwaJfmyYOT8h8C+glfvKEL5g180gox0OO0
+# data Vnjz3fLayMMZGcfSv3rPPcKbq+RF7vr9/asS5H8AHLA2qbfUJusO9XHrc9Z2K6g+rQLWs+pu9W3r
+# data t+oGtUz9p7pRPW+tU5vVMusu9U3Vr561PmElE6E8Y/1Gnbb2qpVqSJ2xNlkPq83WGatXhdWb6seq
+# data WG2wFhg/y9pqpVmn1LdUt/p35al31GF1F8f/miveYuRt1hNWHPPOqEvqWuttrgpYp6xlaqdawV6z
+# data Osy9b6mtVqF6kRl3ceXXrG9aFSqkUhglTmWq19QTnH3I6le/U9eqXdZV/BywbuVvt9qkUqwC9TTr
+# data uUMVqHz1IVYyqT6nXmKG1ax6n9phPcyVb7Oeh9QwI97Ava+pv1L7rdPWDcybo7LVVdaTajdQVHB+
+# data KxDsYzV7OZ9ofVu9ApQftzZbK4Huc9bn9eiCh2vVQfW36sOMeau1Fjw+ozYowdB6cHWWO++30sDQ
+# data LVaA+faps1ZA/UI9bP2tSrAeBZoy9c+qExg+xOw7VVA9aIWYe5nKVVnWl1SD6mXEM4zyQ+iSyJnt
+# data 1jgYOWndAn7PqdvVPwD5SfDxMXWv2gENS1XYeoe7EqwVzNYLJa4B7rfUbua/G4pe4FgOa9oH9Ry1
+# data V31AXa+S1HUqznpE5al1jHUAiPPV51WtKuGat1lbrvW4NaXSofDvGSEbKK8HD/8KBc5aD4G3PGsJ
+# data Wl1UT3LXESWzXg2O18m/N1S/VPerD6ovqc9A/W3WALzwaVaYAwZWWGfhu0L1FPx0rdXF6rdah62D
+# data 1pPWcpVp7bBeUlXqu2qresRaZj1rfU09xrXXWn9QV4GHEbXNamebpPZYN0KvMDgPWfuB5XaoFqeK
+# data 1P+hnlMWWHrJmmeUV9XVcFQp2MIiMsffwOubWf2N6pRazrqb4M8ejuywBpnlLZVjLYfLHoWmOeor
+# data cP0vWPMurt8HPsvVGfUN8PKk9Yj1QVYInyp8evD3qHpEc9BvwWEuZx6z9lhZ6hBjjsCdz6lVHLvJ
+# data clUEDH2CeQ5xfT10/jyr+gy8UwX2jjD+dsa83/qW1cosh4Dgfut/IrlB7r2Wld7GKvfBxb+GD94B
+# data 9hvUt5mvV/0BHkyEi7ZaM2qQtZyx/hE5eFfdzLkCeCwNTroWvviuetr6jupS+4DxNThnl3UN1wQ0
+# data 9q9R61jX00C4D77Igi+WIQ9JUKpJbbeOqD2qmfneZb6PwRfLgO8G6zYk5RXmzmKk6+C+XOg5o37C
+# data XNfClZ9WGVaZGlOJ1hhreRzO2gwfzasX4KCg+i90QQn3Fajfwzs7kO1ecPMM9L4F2vWqk+pBdRDO
+# data edbKA0Mr4J5lcMO70Onj1k2MeRuYSrS+aO1CTuM4fjtw7QPDd1sbVR1yGYaCj7CXBc9lWlehJarU
+# data GuRqGXd9CpofZ7y1aI9HGWcfxw+o55DWIN8fhkdOAsEjzJ6mpe4ZaxrpGlLrrResPWDnd+opeHEb
+# data XJ8K3DXqLqQsi3NbrS/AnfdA/ZPg9BmLVaEHnwejP+L7AeshtcS417Guo+o3HPkpMCZaL1sH1Vpw
+# data k6ZeR4P8M7rklPob4E+ytkONJI4XQ7t96mWweRCtMQqFfwH0L6k0xhyE+/8aLs+yngOrB9QRqwp9
+# data tcPaC+YOWJb6N8Y7AV89ar2ARDjoUQst28Savqp2WtdzbRbaRPjuH9QP1YvWAfUGMiuc8yM4dKd1
+# data Ahx8Gg2cwNjPWvdYq5XFGtch/1vBSqe6xzpqvczde5Gn26Hs59GPvYzzGWsD68i0qtEhn7OkHnG/
+# data +gr88WU46QYo2opc2OpG69vWz+GWTaqDub4EvxezwgTG+Qk83woXnwTHG9ElL1hvYIVeYe40OPEp
+# data 4Euzvqf+hf0A+kfqTnvRKxbwVKmvqk9Yd8IJy4A5X22Bb76kjnMmBcr9HGkogUcs6PxBrrkbbf2W
+# data uhnp+TXYPwgvTCMhW9RHVbz1KtD+Cmn6gipkjAHmTle3InvPW9/A3uQx2hjYKuD+HWgB0d15jPEx
+# data bMq18NdxVvMZVvVt9QF4+L/xs9n6T+iWwyp2wy0/UV+3toG1g9Z5ZG+zNQk3HFRH4btE5DCArvoD
+# data f3+vXubIbdZL4OQAPHME7B0A5pNWE3LzFpjPsj4Md+5WH1FrkevT2JkaKJrDt164dCtaKRuOP8/3
+# data DdZ+tNgG5PcGNPNrSMSX1BfVPaoVnhplLXuszaz9WbjhBetbKgBkG1W1+hx8vAF+aUA/vc6xBHA3
+# data A1/fBO89zXYZWuWo+hmwfppxH8KuZIGLfwayT1r12IKtYOhXrOFtPe5GKHqNWo+Ve9baonqw0Hep
+# data FdZqOOpjrO8BVh0HtWbRkXFWApzzGpLSr45b+6wfIHHYH7gjDdx+AGxfZQXBTBU4FB9kBZK1D13V
+# data DJ02wgvboVOAGb8NPzxgrUGCnsNOHAPerwFfAxTfjhz0gd9nkd8fw8FPwk357H+E8c7CrcnYrQ3q
+# data Fvjkn9Q/ckUO0B5XX7KuRQt8k7n3qWlgkHUEGbtAfU/9PfAFwPNu8B6AVn+L1H5VLUKn34LvEDDn
+# data Q+NlWIfN1k3Wv3HXWdYZQo4OIL23AW2IM4/C0c9Yf8HxS9CrF87dbP1fyGMJsrweXvsuczyKnXxX
+# data a85PYSE+zrh/ydyFqh2+jeO6h5DPfdYicx8E/hvASTx4DbDqTzLTDq0Zfg2172D89WDg8+q/qx+A
+# data 623ohJusv2OUafVFoMmHp2vx0ELWA2oVK76OVezEilzDmg+ClW8hVZfgizi0cojz1yLP30U/rWb1
+# data 6eDgdusDajme4wl01NfwF5LAyCYgPoDFWYYFvhX6PWWJVn4ZqBLRUSlAsxNf404sd6PCkwDeIJh5
+# data FW2+j/WksvrfAettWJWtSGU6n5fVA/gLy6ynscW346/eAl43W0WMc7O1E5nMYbTPWc+Ar0SkawC8
+# data P4NW3Q8EL4CVSuhUwPV/h9a9AQkPY+fEE9oKXP8u9t/KQAbwk7AF2/iEkZr10O8AvBKwVvL3GWB8
+# data GyqXYpfexf/YAc7bxSdAxgKsZy/rGUY2DqETv4+EbIbT5qH500hcFjYmpE5Zl6BlAA9uL9LcqdrA
+# data +nJGvJ+x89AKO+Gz5dZHsakH1Ua0gWj726Dv22BJNOByzTkPAu0dWKpvMPYGJR7rSvD9NBosEb3w
+# data DpAnsqrb8BaD4mtiF5/gbAGcswx7fQfWdBkr3IzXvA4JttVXrT7gexnvIwvOewits826Gk8bPY/+
+# data PsoaXsWy78MvmoW/xdfeha8jWuZneFh7gPJljfGXwGsQXXY9Z/ET8Qi2ohviGTOCbvke1mUfccMe
+# data oNmLNIlveT1YiiMGSECaAkDRAYU+qFrUAD7eLuzJC+BDPNBEZirH2xBa/AN/r9c+NPzEFfvUCTTc
+# data euB6FYqcglsL2dtkXY8d+o1IKlg4AleOoYlf0VrrJiTzYUb+rPo4nPcr7hSp8Rjzi1z/TaKWexnj
+# data ITRehkQPahxttg++aFNfx6feBlYC1hnOPgcOT1lfx1aIrt+toXqE2a5CNtda9/LzAPN905pDM53G
+# data 690KjpZb51hHFpbrZ+iR3cBbjkY6jdeyHFlegndXqS+Am2NosX+EX2wodgrd1gffP6T1x6/A+EHi
+# data i8Ng87d4nHno3gPWfweeZVx1Bo7KBKf7WWs2cCGt1j+pDPUEPLoZOBKB/3+h73cowUC5ugWpPowO
+# data Po+vuY3IIJWxXkH+l2OXmjXEL8PP/zee3FPo9u9Dvevg1iAwPIJPdzd42oTuvZ9VntKY2czdG+DA
+# data m7AZ1wHfTcRKSejgJ6xscPZBMP8Od70NBgPW95VgTORhPzD0aM3cjCY4iK/8Niu5FS/xNXWvNcs6
+# data yhk5AU75BFbiHbTAcjTEW8y+gu1meOWDcOlfIY1DeBHfYdTn1AEd8+3D0lwNP9+lfdPf4Ev/Bul6
+# data S0mUk8vnWaQoH80xptZA8VP89GJl78HPLEJDnmK9t6PdPosf8jRy/lXizg1AUQd8WVYLM34STP89
+# data 3vEX1V9gofchATvwh+5i5C+gU6+SyNZ6xfqa9Rgx5wl4NQIX1hFb/oaZroGWN0B5sZQ/QHc9QwT3
+# data fcY4A+fejqT9DJu9j7EdVnVYYiAkeQMrDeNtuczyITTaKLAnECv9Av8qBYjE9pyCyn9QX7CSrEr0
+# data /1/CFz9CQg4B8W+RtwZi0EexpJfAyGqipteRDdFMQbBsgb0HkX+JnR9Cn28lpnoY3shFH14Fpm9G
+# data 75fAkZ1YiRzxWVjBoPoQEOGTMfOPgHkHOmk7WHtU/U8kK4iF/V+s4Hn02wRS8UWuqlXfgPce5K4H
+# data 4KkPgfvDwPYwvJKEHZNcwTVWvvUUnt/9aLED2JZniFC/DA8Uc/dGrnkef7UdzywOKl8E+i9D02vh
+# data hQehRw7+3vPY709Yv0S/fRiavQ1/MA4ycAvU+BB24ZNAciOaMJ24935wn4Xf8QPoM4AmyFNvwrs3
+# data oDdTVRH2/4too3fA7oPq29bPGGlM3Qcm9mNVb7JuVuK5/Q4qfohZc+HuzygXHjtifcAq0P5gFnzz
+# data NNhItJ5FW+0GzwfR8q9C8e+zmi+h7UJI7fXI/X71cTzFkPaJ3uG6fUQY6UC6Bw5oJzoegGN2WSfB
+# data RAH37WPFxO1oBTQPErQM/ZVB3DVObPGUVQhnhK0RrS8lz/FhsFsMLEexA/uwiq3MlgqvNKHtDlt/
+# data Aeecx9v6PBHJX3LPNsZcax1hNfFEAotoo0zGDzD633LNy/gkX0A6C7C16FCs7/OM8QrjbYLvP60k
+# data WryTNReiD37P3yPM2w9GnrLEa4uz/h948G/glyAcfg3csh6aiC59muv/G7rmXXglAf/9ZqzNrXBA
+# data oXUI7F1n/Yo1vwtdT1odQP0FpP87jLAZyn0E6YyzzjCCRDh7iUqS0F778R1ugoN70VWfxXP4ONy4
+# data hbvi0A0Posv34/t8Tx1DS+UTvT2HZ2kjecvhmCA24wbm2A1EJ7FCH8ECH2UV67j3qCX5lbuQ373Q
+# data sR4bmKX9mGzu2Y71vxFO+CFzv6Us6xriqu3AfgSpTbN+Ac1vgwo5aOIfM9MIMi5+dRbnPg7tsiyJ
+# data +cbQP+3M8wUo14vM7oReZ5BjySGlEdMdwHe6BMSZ4PUrWNzNRAgf4KcEGUWG4PqXkati7VmetL4G
+# data HO8Q+x1RZ7HM98BTD8OV/cSzi+pqPLsQmL4ZP0+wdA/afxd43AWEw3h3b6lkrsnTFmcdNvxTxLw9
+# data wJ6Jd/ck+DgAVbM4FoZntyBjU6zyeTjyVvyR1VBkF5K4At7uUT+Bh55inBX43eV4JfF4Mv+G5m2H
+# data p+5U4mntgqZXW2E0z9Xwe5q1irvvVyNYndValu8Bc6ehUi72+gyYOQV3FOCFrACyO5DcbVYmFIlH
+# data borglv2seQOj3YUGfgLsrQCr2BT4+nd4aV3I8u/RqLfBP28Tk7+sc2dLwLJN+3qNxK27mV8yibeA
+# data 01NYI+Hqt/DIHtKR3Q/UvVDjAb59Ds4Vn/jX2K8+rcOIh7TOX1KP45tsQKce1LnG18DBFua4XsnP
+# data DXzmoflrSN1aVvpx7shBtp4G0nfhCdEOc1BA8q+PICMrwfg+uOP3jJnC3KIRq7Cs4xw5bN3JTwJy
+# data 9BDQ/ifaSWTxNnDyFvyfKn4BsQyeIVpjKxHYq0D0TSKlIH7IY9aTXPUkGuwAeuUgcdOtUGQbM7+G
+# data 3vwumPhn+HoRXpechsmInmL9cZZYI7gaaiUyayZaLQNtsIv5/0Cs8qrqxivbr77FKpfBUb+AoyLg
+# data /S00yBko8BT26/tYvv3A/VGiC4lLp+CCT6GJCuHuV1jnfiLPIHp4GxQ8y9nN2ns/gUX/Ct4+3iq4
+# data fxld+6i2LyNI4NusUXKnudYtjBDk2F/CKf8ABk5gx65GQrZxx9PgvANsSuyWwpiLRK0/R85uAZYd
+# data RJQl+Pf3M4d4533M+Dj3rFcfhT53qBuRoCQs6zNweio6KteSvOQ2NMBbcNQ6qPg6UrkOrCy3boA+
+# data 4tm8AH1Pg9fVQPMsXPM9aHYQKxLCB87RUd6t/JwBmnfhkDTs2OPWY2ByM3rqKaicyB0OUH7d+q76
+# data F+44BU9n4EuFGG0TerlZiZfzLLMf5OoRdCsRB9Taxlp+h1Xai//zl+B9NRhbgZXYoCO4LP5+xboP
+# data fkyGbyUfN4v8jCOTl5RYx/XM82voNYZ97WWmm6F6O/Ac4Lo5qBGH3L0MJ8azdsGSC/bHsAqd3PsF
+# data dMoZvOw4tM1deEZEYGDmV9wv2vODWG2Rkz61Ei38SSThOPHk0+Dyafg2npU/iRVI4uhVUPfj6q/x
+# data 0F6Bf45axVzzEtK23ypirnuA6gtotgr4NQts/QbowswewXNbg3U/g17doMQn/hJr+RL+wkNw1H44
+# data qJNzz6JTdwHn81irdVjUD0LFTcC4l1FT4Y1UVvdXyN51SEcIX+5Z7rDQbk+B+Rxo9hk06D74XioE
+# data 1zD+x/BpbmKMJ+HKqy3JX8eBq8N4a7NoiW3cO8B8z0Llo8SSu+C0a9BO96FNbbjBYn8fdu8qvJvn
+# data rC+CzX/Vft8WvifCbX+PvvwhMtmJPL2m/dqDxIVv4xtvQ7ccZLZeMLoFTZrDnZXIwR/42YWu/QB6
+# data /yU1zSiHsRR/DydfhyRu155tgOt/QWwQQvfeDjduh5vO4XkE0L+iqUqg/AvWl9HNveigv8XTO4pk
+# data fx7++o76LDrwFrynU9B+DziYZ7sD7j/JTItonyxWVYjEfJCVsXI8TZHWp+CwALHCJqAtBqrH8G82
+# data cf1mnReQ2HkDa7kWDVKFPH8f/XUSe/UtvNxEeO4Mcv8cOurD8MN/KoFqBD3Yh+UK43Gc1fWl87oK
+# data tg5MD2m/zFb/Ac62IxuvA2s86/qIdSNa8AgjWUj//Wod4zxlSQwo/Ps0/HgTOvgx/J9DYF+k4MPq
+# data A3jMW9Dpw9h7sQYnwcBHiURugLcfQrYfsG7jJ8G6A8kSjfYLibTwCm6FA3/CmtDM2G3x8nZxJh/a
+# data iMSM4LmcRCYngHkX2LwbrEgd4Ou6ciL881O1CW04gCUqBhf/A0j3M+5VHJOKwCq49Qz8LlBUAdfD
+# data jHYfuAiCu6fg/huhZQJU+ANX70dLZ4Ctx5DJGxgnC/97K1zcqQTza609SMn1cNVmMHS/jkBO4iUG
+# data WMMBrPUniY8fEz9Siddyu/VV4rC1eC1Tuh6Xbv0X2uEFdMEZKGVx1QHm2ID+fIr1v4uMfgOv6ENI
+# data 8NeB/Azfn4fnLCR8E/z7KeB/Gf38APQOECf/C5Q4gGX5C21RcpRkgp9FEl04/jto39fAyT5i6iyp
+# data OHF0G8e/iyf3MDoyl8jsAJQ4yZGDVggcPIW0vcramuDmH+L3PYstOIUntB7ocsBHobqTK7YAw2vo
+# data yHz4egvzPY/PN8+Yd4PXu/Hh/gYp/jX+xHewyO+AnW+ou6xcMDmkMzXvwuMr4LICtI3kKG+1xCd6
+# data EA/A4kgQ6mzDBjYRZ01jUb8NtXOZ+QZ49NtEF9skcwSPo62AKh3Y94H5j+F1fQr+SYJLe8Hqw9B7
+# data BZh7HV6QDO4260vA9Q5263G0TTz4+C/W8ytw8yi60UK3XkeUvAn8X8d8d8LJW1jdx6Dxr7huPdS7
+# data Der8DK65Wn0Ci/wgmDyB/UiGkr9nRd+QWjCr2IYu+Y76DLZb8i29cOkybN0OXQvZR4yRZZ3Fbp0C
+# data J/h9eEqvYp0etH7Nqk9ajyhZ643gZQydv43rxQJ/wJLYvxfpTMNXX2Y9go28EXk+zezfA75XGfUH
+# data 4Pp3Sng2DioG+Zav8xLbLLHc43y/GZ/nKmK5LO66W62whDtlRonrn4eWNwLNB6xvYTP+g7v+g5hz
+# data pcphrt+C4Y8h++/wQQasEFJUhB5+HF++Cso/hrcQgH4BfJJeZDADDhE9JnHwciT3cVYqtnq/knzw
+# data VXwy0ZandJUlB05cD6/1wmfLWO1H8KFCHEmxJCP7Kc6PQoEdQPMNcPIHaN4kkoY03QLfXq8+C2ce
+# data xh4sU5LRfNY6x8qew67maMn8PTQIqi9btRyRODmFtWxAAz8scyMnT8A5wEaU+q/IbjN2+3mt4+8D
+# data nuuBqp3tr1jfX6O5j4CxMdayAUiQRzTup5HBNsaXyLQLGENY4au441NcnQGejD8Rwrt+mTP9/NwE
+# data Xu6HS/LA0MeJdSRHdoqx1jLvOvzAmxnrqFUB//ySvW1QaAVyVwBGpDaZBQe9xfFdklOHbsugVADb
+# data LNHlAey/aMImnUvbDE5W62rSc+pHzDaJRc5itN1Ysziu3o912YeVD8OB2xj3NBBKJmYFPHJA+gng
+# data 8KuhXL36C2zHKyoevhd/Mg/ufpj4Zyce31645SuWVGWlTjjM5y1wtwbLnQxNN6NNbker3432+wMQ
+# data ZOApjKtssFEF1sWHa+fO7ynJoCyztoPXj0kOXvuN4+x/H2oVKMman0TSn0cWeuHmHHyfX6NXupDe
+# data e6wfomN34SPcZB0HurfRMi8DX4H1FBzwX1zxe2xYEn77N/FMpnTfwkHOXIXuyCRCzrIkZhS9fpwV
+# data 7McXWmSeYebfy/4OSzFDPlTZBu4TmF96FbZIPZTtsJLK/Ttcez9rPmOJB5GGJ/ZBzu6STBo2ohLt
+# data dkIiILVTfd76MTBL5PgFNPhhrNEydFonoy/Bc2VA76FDdqKJnoezlzPLw8z5c/4OY8lGod0viGv7
+# data 8GjCcOk65hF9sEIqa6zlGqsbPJ6BKi+jlZ+DcvuRzc+zWtE3e5CF3cjxj7AO1fgEAaB7m6OFeHy3
+# data Qvk74IVbodfL2K/rmGWN5aEVzhLFZEPHLO2pvUBELZG2VK0L1T+CwQZW+ZJ0oXA0pJ4kuvpX9X8y
+# data 3/1qBljOEYMks/bX4dZ/kN4WOFO0ewRfYYP1d1CjD+58AE5rZcXPAqXA+RuuysPP+QraOs76idqh
+# data Pgas4jnu077Ud4lb7rO+Qbw7zrzXQq1P4uuuk/oXcA4hqV+GF+LxKddbfboedsD6JLbmTpUM3/0c
+# data XsziupNaap4Df8u5T/Zv4WcZvPAAMeNd+IYvs5UaxofVMTD3YUY6DRSfg84pcOq1SqRtJZjYhsZ5
+# data CMx9B06/G29/OVr/RaQ8B00qa7oZHInN/jGaeBMWVTK4N6PJJKMyBwfdoCOqLOB9G12Wz4hBNPhb
+# data YFf0yEeIqIP4hLv1NYeJS57B41iHbGxGs+wAis9rmCT3a8GRaxhb4qQqnSMKIEEHLOlGuh4tfZP1
+# data EeQhrOsPYlHm0SHZ8Oc886yF874EVUeV1Lb+g1joBetFrUHXAuVtUFeyq2d1fHkbvHUteHsYz/QP
+# data 3LOHVV9lSTfGGeQoG21xPVL4iu7/kAhqD7o2XtdRVlkvWDNKdJV0E1yP5DyC/uhVEnV9BsgWdWUu
+# data EXlN1PZqB1Dl6mhyGby8A2lJhLKSW5sDl4UqR3cylCJ1+/AQl1ufZSWPoJNTocrTzH4QydkDJsPQ
+# data 9S1dYb9eZ7/+Hew9jJ74sfqqhi1eR2M34PMErB3w5TXaP3xCuqjU/wK6zXjDp+CfbF2JbsYrlRzB
+# data evRBOZJ4Ful18Kq/g425Gq5/mpjpFPgIqieQc7wS4pot8Na16JLrWHU7Z3rhgnh49ldKen/2Qb+/
+# data RqOdgI/uxZP6GfD+BovTh5Wog3euh1JPw0UfwWN4RRXiieexjsOMGgSbXcB7HLgOYLW5EluwG06U
+# data 3OC11hrreWb7HP7BDksyEfehmY6Cx0ww+3O8lV3YqFd19n5M/Q8k6m1gIdKCi6UGtozRX5GqAF7R
+# data dut27aVJ7PER1nkDnHAT3HgcbXIUHbkP/nmMWf4TGqVBQ9GEFnZVvLxbLKndP8z8d/Hth4y5n7jg
+# data jNUCX72An5Flydqz0RTiI90s+QQwsFd6M6ROq8SDk3rWN/DZsuD/V1l9K3BJPfZB4JWa/x/g+qNw
+# data RTzQx8H/uyypNX0MuBKBaZ5tM6vcSFRxUa2GLzvQttuQmruhzu/QH+KpLkNaJbO8Dj9sCnm/g9XO
+# data c9UdWlJ/had3Bthvkmyf1l7fgabfxi/oZcQSJPpd9S3rn8D+HiR/Bzh5xsrUPUEHrE+joySrihZS
+# data d6CFT8Nbv8OXOUgM90FkLhtrG/nf7L31d1rZF/eftJ26u7u7u7uk6AWCBAhOkBDcilsKBGiBEEJJ
+# data van7VKY+baduU536VKYu0860ndp3k0+ftb7r+QueH+4769UT4HLukX322efck1WILcnQLn/BPetV
+# data RX2whgBr2Agr0QngtXtm/Q158aE2WbD+WAf3T1RFOPMh77bgqXdD/UeBrQuh1kqwiTqQSz/o07FQ
+# data yskwm/wDlqcFu8KClRTDe7ACgHE4FO7jgLhIAq0K/g+u8UDP50D0BbMLXPcV+shTtePZFmrEgxz7
+# data Zfb2oD+08F4l2A8f/HFvyCOzZ52JzW2ZdUbm9AF4My2MuWrg296B/Wae59qyMj7kIYxaGqzRKNDP
+# data u2DcZp5IE+EumT1+JYxOH+SnhDGhg1KYIC76CrFiphVTYOu9oX69qyKGnlWxsyGzWwTRhaTqDvps
+# data OtSvY5YF8vZW7VR9gH+ZYAMLIGbsBZFoACICc7Y3+0/oLyfY0uKqlVsPyGka1B78diYah5xOVcX+
+# data mT0LAowrJozMzPO2XOh5N8xzdCjZEZjtToKX6Qf2kAcjInPq6wi0WMaWHVknoDcVcPflVWdh6ODd
+# data 1dD7AojsZ0Mb9M7K7EBNAR9jgrHLh9V8Zo7tBGsQMoyok2ABjeDfehnvAW3eGiJhDMTsXeHbBhjB
+# data Q7PfVEVKZvCUOChhfchvLKzMU2BF+zP7wGAnhdBL/3uOuQnGdmbuo0PZvkCOy6C1KVVReGfo06EQ
+# data YzyDNlwGcRcFYuDGML/RYQ1flJ2ZRRkwHtrDLKyEOnlhnqRATzCq1kU+iGIyzxzc2RthvMBaNdsH
+# data EXgdWPdk7MmQPRgi3n9hPsrszEyFkjytikP+d1KvEmZIiJSzyqDXPsO43A5xvwPmjIbwbuZJhA3G
+# data 0XqYuftmDc4ekmWEb2TOPtWFdvBAraZmzgTACOoP9/FB7i+z6mSPgu9PhNjiHXzjBozTEVkNYKU9
+# data OatD1V53Drz2QD+MBE+V2dXeBGOqM8SImZiHB9Y1H2owC1aUNGjDXBiZ1iq7rAcWLgD72A42mHn6
+# data rYe2q4So+z9o7YLszMm5b/CZu+rp5Hrw2fWgtaWZHeLMDiG0QqZ9n8EInw+rxe1w1SbwDJmzbI2q
+# data VqmZnx4wCodAuqHqWRu/apTIIHbKh5m+OHPWF2xXDt/M+IlZ2Zn9uDFQDn+Vt8DB/NMCai8HT595
+# data bt8gs3sB47wP2NXwTPQGq/JcGHEtISKcALX+UjXbjqraxyiAGmTOFckgviVDb5ggv+3QD5k5ZHfV
+# data GZ0c8PgDIIVVF8TPZrCbiRnfA3H8YLDkvOwa0JKZGvnB3zSE1wQYNUehXixY4XMh0t4H/ZqCqAUB
+# data X1cbRlDmeXghWMMXqH1z8PD1oDReGFWZc9N8WI8ZsjNR+wqoWWYfTZSd8X5MGBkl0BaVMNNlzk7J
+# data wO57gKXOhtGEAX/bsOqUQ1ewqRaQ12aYs3kQN36BUf0MeowFdgr2ClGUCGbBqTCvFkJv9gM/vxJi
+# data wPHQfxiIZ3pCm7gh7kjA3L0qK/NU7hqMhsEwx47ISoPN6SEHBGbIbxDlDoN4vmVmZV91wpsK0QYv
+# data O7OyN0I91mcVV9n9Z4hz58HoOQUtVQN+6kGfQ09Cu+igbBoo6Yaqs16Z2JIAo/1Q1l0Y9XTIdwi0
+# data ZA6MKSO0WD2I32tlZdr5E7QAeLGsCLSlNWtC9i2IcPjwfT0ggCh0MdhAS0iFsBY8De1jh5UpL3ss
+# data jJXN4O3+yTxFACsYDB4/c6ptflbmeRgOrugJLc2seoI9HlZk06Alw+BxzZm93KyZEG9mzt2y4X0W
+# data RIL67OZVZ687Q1QwDHwfG+IKM7QFFXzGCLDKGFjYoOzMCqof9BETLIacPSbrZ+gPYvYWiJDAP4Hd
+# data rYCoNvM3I/+CPWeele8HrzUJyp/OzMIwdw0C6y2G8R+Eej6DmsyoGt2HYSx9hDz+hcgAAzPoB2if
+# data uVl9wVqywYMdhLkcgX9PwshkZWWesN+Ale4WKENtKK/9x8rgF8g9s5s3BeaVjP/O7KtmnhfNq/LN
+# data IyHvyXDPVWA36zJ7YPAdLFjVoaxu4AHp0HKzswdmNcj4f/AHDoioI/CZEtpOAp8Mzj4OMywe2kkJ
+# data NQlAP6zI/PUAROWZdbulylIzc+rXrApYjSphtfMd7DCz0pkH/TsPVhf1oGREiIfYYCFeKKEL/FsW
+# data eMx6VR5kO0TkPWAUbYM6uqB16GA3DTOrePAI/aC2IijVM7D+QdC7m2HcY7Iz+y+zYDSaYQSzoVWW
+# data VJ1I7QqvcmAOhPg8eyC08TkoDawwsjMnszIrRJgFwP76QUtNg9GRWVfiofyVkGcmusyclbNBL4+D
+# data Mj6D9raCdSBgUZuyuoN3Y2dnQ8m2g2U2At+ViQIyP1OhZxaBX/oV7IwFowOfnTkFwgBPUQ3SDzBL
+# data Zs5b1YG7Ns48FwCbnwWetzArs2sxHGYaNqSZpwwzIMdC6JGeUAZK9ozMnj14+VoQNSignNuhhC2y
+# data Mk++7NC6+dmLoQffZE3OLqz6fRS0vjUTi0FL/QIlagpza2fwuW/AvsnQz43g7n0h1msCPwiMlIFV
+# data J6rbwFzKhTJkooxhsIrMgXLxIX4iQJkccFUdsEVWNg7WOVgYF80za0EoySWIOTAwH3eEFofoG/pr
+# data C4yDTDTQBOaT87A6XAKjAwt+jQhRZeYUJBXy/Arf3gGzc++s3lV/eeCFkTU1+04m8ssGHw9XumE0
+# data 7gbv87IqeqZnl2Rl9n8WQz+2gfcMsLadB954C1hTm6p95WFQQxP0FhZaagJY1BTwbXKYDVjgLxfD
+# data amZbVubU4BywBybUOg3jcAzEBtkQedpgdv0GNtwM5oONmacVWZkzmkugXj9BGx+sOne4Hua3WVDu
+# data k/BZ5uQ6ET7LnGbbDtZaB+4yBL6ROcme+YsNN7RH5vwcF0q+Dvo48xcbY7KlYDuZE9H/Qc95wYrS
+# data WV2q/k7kKljeQrgis382Hdb8mb/ZyJyca5zVDOqXmdfF4A9XQ5nx2U2hVY+DxUqgzpk5qBIi6EDm
+# data xCV494cwb0JJoPaZMwG0bEZVKwugVXuDz8dB9EgGe9wJkWldKFEQ7p3pPQx4qHkwNo9mVQNLfAEz
+# data gB7ez8zWB8H686p20/NhxtsCvsOdFaiyvHyYHcTgyTIr9hKYx45UPfVrDyXaC3fMnH49CRGBGe7U
+# data GUp4NUsFfXQSZtp+4H8zf6/yFdqgEnqiTdWZ4IxPOF5VzhmwLhXAWM48ySDBtfPAAjN+6AuMA2V2
+# data 5kxzr6r4azO0eKbvolCaIXDHudmZpz1O8EvCbHAhmGxMdUwtTG1MHUxdTD1MfUwDTENMY0wTTDNM
+# data c0wLTEtMa0wbTFtMO0x7TAdMR0xXTHdMD0wvTG9MX0w/TH/MAMxgzFDMcMxIzGjMGMxYzDjMBMxE
+# data zCTMNMwMzCzMbMwczDxMDmY+BoPBYnAYAoaIQTBkTC6GimFg8jBMDAvDxuRjBBgxRoEpwqgwFowH
+# data 48MUY/yYACaIKcGEMBHMIsxiTBQTwyQwSUw5pgKzFLMMsxyzErMKsxqzBlOJWYtZj9mA2YjZhNmG
+# data 2Y7ZidmL+QVzEHMIcxhzBPMr5ijmGOY45jfMScwpzGnMWcw5zEXM75jLmCuYq5hrmOuYG5jbmDuY
+# data u5j7mAeYh5hHmCeYZ5jnmBeYN5i/Me8w/2D+xXzAfMZ8xXwHM62DrYttgG2IbYRtjG2CbYVtjW2D
+# data bYtth+2I7YTtjO2K7Y7tge2J7YXti+2HHYQdjB2KHY4diR2NHYsdj52AnYadiZ2PxWCxWBwWjyVi
+# data SVgKNhdLxdKwdCwDm4dlYllYNpaL5WH5WCFWjJViC7EKrAqrxmqxJqwZa8FasU6sC+vDFmP92CA2
+# data hI1go9hSbDl2CXYpdgV2FXY1dg22ErsWuw67AbsJuxm7E3sQ+yv2KPYY9hT2HPY89gL2IvYa9jr2
+# data D+wt7G3sHexd7H3sA+xj7BPsU+wz7EvsK+xr7FvsO+xH7H/Yb9j6uAa4RrimuOa41rg2uLa49rhO
+# data uC64HrieuN64Pri+uP64AbiBuLG48biJuGm4WbjZuBwcBofFkXA0HAPHx0lxWpwOZ8JZcFacDefG
+# data +XBB3ArcKtwaXCVuLW4DbhtuL+4X3HncVdwfuMe4v3AvcC9xr3DvcP/gPuNq4mvh6+Gb4rvgJ+En
+# data 46fgp+Gn42fgZ+Jn4+fg5+Hn4/F4BE/Ck/E0PAPPwfPxIrwEL8XL8HK8Al+EV+HVeA1ei9fh9XgD
+# data 3oQ34xfgbXg73oF34334YnwAH8QvwsfwcXwpvgxfjk/hl+KX41fiV+HX4zfgN+O34Lfit+G343fi
+# data f8bvwv+C34ffjz+EP4o/jv8NfxJ/Gn8Gfx5/EX8Tfxt/D38f/xD/HP8S/xr/Bv8O/w/+X/xH/Cf8
+# data f/jP+C/4r/jveAhrCdUI1Qk1CbUItQl1CQ0IDQlNCE0JLQmtCK0JbQhtCe0IHQidCd0JvQl9CP0I
+# data AwgDCYMJwwgjCaMIowljCGMJ4wgTCJMIkwlTCFMJ0whzCTmE+QQcAU9ACGQCg8Ak5BP4BCFBTCgg
+# data FBKUhAUEK8FOcBB8hDBhMaGcsISQJlQQlhKWEZYTVhAqCWsJ6wjrCRsIGwlbCdsI2wkHCAcJvxJ+
+# data I5wknCZcIFwiXCVcJ9wlPCS8IXwi/Ef4RvhOyCL+RKxJrE1sQGxEbExsQWxJbEVsQ2xL7EDsTOxC
+# data 7EbsSexLHEgcQxxLHEecSJxEnEKcRpxBnEWcTZxDnEvEELFEPJFAJBJJRDKRQqQRGUQmkUVkE/OJ
+# data HCKXyCMKiEKimCghyomFRAWxiKgiqokaoo6oJxqJVqKD6CK6iR5iMdFPDBCDxBgxQUwSlxAriMuJ
+# data K4iriKuJlcS1xE3En4m/EA8SDxOPEE8QTxJPEU8TzxDPEi8SLxOvEq8RrxNvEG8S7xLvER8QHxIf
+# data ER8TnxCfEp8RnxNfEF8SXxFfE98Q3xL/Jr4j/kP8l/iB+JH4ifiZ+IX4lZiNVEdqIDWR2kgdpC5S
+# data H2mANEQaIY2RJkhTpBnSAmmJtELaIR2QjkgnpDPSBemG9ER6Ib2RPkg/pD8yABmIDEKGIEOR4cgI
+# data ZDQyBhmHjEcmIpORachMZDYyF5mH4BACQkQQhISQEQqSi1AROsJAOAgPESAipAhRIipEg2gRHaJH
+# data TIgZWYDYEAfiQjyIHwkgJUgICSOLkCgSQ+JIGZJEypElyApkJbIaWYNUImuRdch6ZAOyEdmMbEW2
+# data IzuQ3cgvyH7kIHIIOYwcQY4ix5HfkBPISeQMchY5h5xHLiAXkUvI78hl5ApyDbmB/IHcQm4jd5C7
+# data yCPkMfIX8gR5ijxDXiKvkL+Rd8h/yBfkK/IdySbVJNUi1SE1IjUmNSE1J7UjdSZ1JXUjdSf1IvUl
+# data 9ScNJA0iDSYNIQ0jjSKNJ00kTSJNIU0jTSfNJM0hzSXhSCQSmcQg5ZN4JD5JQBKSCkhSkowkJ2lI
+# data WpKOpCeZSGaShWQj2UkOkpPkInlJPlIxaSHJTwqRIqQoKUEqI6VIS0gVpDWkraTtpJ2kXaQ9pF9I
+# data +0kHSEdJx0gnSWdIZ0kXSZdIv5Muk66SbpFuk+6S7pMekB6SHpEek56QnpGek16QXpP+Jr0j/UP6
+# data QPpK+kaCMIBcm1yHXJ/ckNyI3JrcjtyR3Incjdyd3IvcnzyAPIQ8lDycPJI8hjyOPImcQ55PxpAR
+# data MoWcS6aSGWQOmUcWkcXkArKELCUXkbVkE9lMdpM95BJyiLyYvIK8mbyLvI98inyZfI38B/km+Tb5
+# data Dvku+R75PvlP8kPyc/JL8hvyW/J78j/kT+T/yF/J38jfydUpNSg1KbUpdSh1Ke0pnSjdKL0pfSh9
+# data Kf0pAygDKYMogynDKGMoYynjKBMpkylTKbMocyk5lPkUDAVLwVHwFAqFRqFTGJQ8CpPCorAp+RQe
+# data RUARUcSUAoqEIqMUUlQULUVHMVHMFAfFSXFR3BQPxU8JUBZRFlPKKUspyyjLKSsoKymrKWsoaynr
+# data KRspmyjbKDsouylHKL9STlPOUc5TLlEuU65QrlNuUP6g3KbcpdyjPKS8pLymvKd8pHyi/Ef5SsnK
+# data rZZbM7dWbr3cBrlNclvktsntmNs5t0tu99y+uYNzR+ROz83JnZ+Lz0Vyc3OZufxcSa4015Jry7Xn
+# data OnPducW5i3IX55blJnPTuRW5lblrc/flHs49lnsx90ruw9znuS9yX+W+yX2X+2/up9xq1BrUWtQG
+# data 1EbU5tQW1JbUNtS21PbUTtTu1B7UXtQ+1L7UftQB1IHUQdQh1OHUUdTR1DHUsdTx1CnUqdTp1FnU
+# data 2dQ51HlUDBVLxVMRKolKplKouVQalU3lUPlUFVVN1VL1VAN1AdVOdVCdVBfVQ/VSfdSF1CB1EXUx
+# data NU4tpZZR09QV1JXUVdRK6lrqOup66ibqZuo26h7qL9QD1OPUU9TT1AvUi9RL1N+pl6nXqNepf1Bv
+# data UW9TH1AfUZ9QX1A/UT9Tv1OzadVpNWg/0WrSatFq0+rQ6tOa0JrRWtPa0zrROtO60XrQ+tCG0IbS
+# data htNG0sbTJtNm0ubQ5tJINBqNQxPSCmhqmoampeloRpqVtoiWpJXT1tG20bbTdtJ20w7QDtOO0E7S
+# data ztAu0S7TrtKu027R7tHu0x7QHtOe0p7T3tLq0FvSW9GH0ofTR9En03F0PJ1IR+gkOoWeS6fSaXQ6
+# data nUHPo7PoHDqXzqPz6QK6mF5Al9IV9CK6iq6hG+kL6Da6ne6ku+huupfuoxfT/fQAPURfTI/RS+kJ
+# data ehk9SS+np+hL6Gn6Uvoy+nL6CvpK+ir6avo6+nr6Fvp2+g76TvrP9N30PfT99AP0g/Qj9KP0Y/Tj
+# data 9N/oZ+gX6Jfov9Nv0+/Q79Lv0x/SH9Gf0F/R39A/0j/R/6N/pn+hf6dnM2owajLqMOoyGjGaMJoz
+# data WjBaMloz2jLaMzowujK6M3owejH6M4YwhjNGM8YwxjLGMcYzJjAmMiYxJjOmMKYyZjBmM+Yw5jLm
+# data MTAMLAPHwDNIDCqDyWAz8hlcBp8hYMgZhYwihoFhZFgZdoaD4WMEGEFGmBFhRBlxRikjwShjJBnl
+# data jBRjOWMFYy1jPWMDYyNjK2M7YydjF2M3Yz/jIOMw4yjjNOMS4wbjPuMh4xHjMeMJ4xnjJeMN4zOj
+# data Wl71vJp5tfIa5jXPa5nXLq9jXve8nnm98vrkDcgbmDc8b0LexLxZeXPz5uXl5OXm0fPy8sR5kjxp
+# data XmGeOs+RV5a3JG9X3rG8s3k3827n3cm7n/dn3qO8x3l/5T3Je5r3PO9V3uu8t3l/573Le5/3Ie9r
+# data 3re8bGY1ZnXmT8yazNrM+sxGzMbMJszmzBbMlszWzDbMtsx2zPbMDsyezF7MAcyBzCHMUczRzHHM
+# data 8cwJzKnM6cwZzBwmwiQx6UwmM5/JYSqZKqaaqWXqmUamiWlmLmBamTami+lhepkLmX5miBlmRpiL
+# data mVFmjBlnljLLmElmiplmVjCXMlcxVzPXMDcytzN3Mn9m7mLuZu5hHmCeZJ5iXmReYv7OvMq8yXzC
+# data fMZ8z/yX+YH5H/Mb8zsz82ClGqs6qwarNqsuqx6rEasJqxmrBasVqzWrHasTqzOrB6snqxerD6sv
+# data awBrEGsIawxrLGs8azILxyKwiCwSi8yisHJZeax8FofFYwlYYlYBS8qSsRSsIpaKpWMZWCaWmWVj
+# data 2VkOlovlZnlZPlYxayHLzwqwwqxFrBirlJVglbFSrGWsStY61kbWJtZO1i7WPtZ+1q+so6xjrOOs
+# data k6wzrLOs86wLrIusS6yrrGus66wbrNuse6z7rIesv1jPWM9ZL1mvWG9Z/7A+sj6zvrK+sb6zstjZ
+# data 7Grs6uwa7J/YNdl12Q3YDdmN2E3Zzdkt2C3Zbdjt2O3ZHdid2V3YPdg92b3Yvdl92H3Z/diD2CPY
+# data 49jj2ZPYU9hT2dPY89jz2Tg2gU1iU9k0dh6bw+ayeWwhW8QWswvYEraULWMXshVsFVvL1rMNbCPb
+# data xDazF7CtbCfbxS5mB9hB9iJ2lB1nJ9nl7CXsCvZS9gr2anYlez17A3sjezN7K3sbewd7N/sX9j72
+# data MfZx9in2afZF9hX2dfYf7Fvs2+y77Hvsx+y/2E/YT9nP2S/YL9mv2K/Zb9jv2O/Z/7I/sf9jZx7A
+# data 1syvnV8nv0F+w/xG+S3y2+Z3yu+c3y2/e37P/F75/fIn5c/On5ufk4/Jx+eT8vPyOfnCfFG+Il+T
+# data r8v355fkR/OX5K/Jr8xfm78hf1f+gfwj+SfyT+Wfzr+Yfyn/cv7j/H/yv+fX5NTm1OXU49TnNOA0
+# data 5DTiNOY04TTltOC05LTitOa05bTjdOJ04XTldOf04PTl9OcM5AzjDOeM4kzgTORM4kzmTOFM48zi
+# data zObM4czj5HDmczAcPIfAIXIQTi6HzuFyBBwhR8wp4Eg4Uo6MI+cUchQcFUfLMXDMHAvHyrFxXJxi
+# data zkJOhLOIs5gT48Q5pZwEJ8kp51RwlnKWcZZzVnJWcSo56zkbOFs5Ozl7OL9w9nH2cw5yjnCOco5x
+# data jnN+45zgnOSc4pzhnOWc41zgXOL8zrnMucq5xrnOucH5g3OTc4tzl/Mn5wHnEecx5y/OE85TzgvO
+# data S84rzmvOW847znvOv5wPnC+cr5xvnO+cbG41bi1ubW4dbkNuE25LbltuO24HbkduJ25nbhduV243
+# data bnduD25vbl9uP+4g7lDuGO5Y7gTuVO407gzuTO4c7jxuDnc+F8PFcnFcEpfJZXHzuRwulyvkirky
+# data rpxbxNVydVwj18S1cR1cL9fHLeYu5Aa4JdwQN8xdxI1zE9yl3OXcFdxV3DXcSu5a7jruBu5G7ibu
+# data Fu527g7uLu5u7l7uPu4B7lHuce5J7lnuOe557gXuJe5V7h3uPe597gPuU+4z7kvu39z33H+5H7lf
+# data ud+5mT+nrMb7iVePV5/XiNeY14zXnNeO157XkdeZ14XXk9eX1583gDecN5Y3gTeJN4U3nTeDN5M3
+# data izebN5dH4CG8XB6TJ+SJeTKenmfgGXkOnovn5nl5Ed4iXowX55Xx0ryVvLW8DbyNvE28LbydvF28
+# data 3by9vH28Q7wjvGO8s7xzvAu8S7xrvOu8O7w/eQ95j3lZ/Dr8pvzW/B78fvyB/EH84fwR/JH80fwx
+# data /HH8ifxJ/Bn82fw5/Bw+lo/nk/hkPpVP5+fxmXwOn8sX8CV8KV/BV/LVfB3fy/fzA/wwP8JfzC/l
+# data l/HL+Sl+BX8ZfyV/FX8Nfy1/PX8jfzN/C38Pfx9/P/8w/1f+Uf4x/nH+af4Z/jn+ef4l/lX+Nf49
+# data /p/8R/zH/L/4T/hP+S/4L/mv+K/5b/hv+f/yP/D/42cJqgmqC2oK6grqCxoKGgmaCZoLWgjaCDoI
+# data Ogk6C3oIegl6CwYIBgmGCIYLRghGCsYLJgqmCKYJ5glyBFgBQUAUIAKSgCygCGgCliBfwBMIBCKB
+# data XFAoUAjUAq1AJzAKLAKHwCXwCgKCiCAuKBUsEawRVAo2CXYI9ggOCG4IbgpuCW4LHgueCt4I/ha8
+# data E7wXfBB8EnwRfBN8F2QJawvrCOsK6wkbCBsLmwtbCFsJ2wk7CDsJewp7C/sK+wn7CwcIBwmHCIcL
+# data RwjHCicIJwunCqcJZwpnC+cIc4QYIVaIE+KFRCFZyBAyhSwhW5gv5AtFQrGwQCgTFgoVQqVQJdQI
+# data dUKz0CK0Cu1Cl9ArLBb6hWFhTFgqTAiTwpRwiTAtXC5cIVwlXCOsFK4TrhduFG4WbhFuF+4U/izc
+# data JdwtPCz8VXhUeF54QXhReEn4u/Cy8LrwhvAP4S3hbeEd4T3hn8JHwqfCF8LXwjfCt8J3wvfCr8Lv
+# data wizRT6JaotqiOqK6onqi+qKGokaiJqJmopaiVqIOoi6iPqK+oqGiYaJRotGiMaLxogmiiaLJoimi
+# data qaJpoumiGaKZotmiOaK5ohwRRoQT4UVEESIiidiifBFHxBXxRHyRQCQUiURikUSkFmlFOpFd5BS5
+# data RR5RSLRYVCpaLlotWiOqFG0UbRZtEW0X7RQdEh0RnRSdFp0VXRJdEV0X/SG6J3ogeiV6I3or+kf0
+# data SfSf6IsoW/yTuJ64gbihuLG4qbiTuLO4u3iAeLB4uHiMeIJ4kniqGBFTxDRxnpgpZou5YoFYIpaL
+# data i8Q6sV5sEJvFNrFD7BJ7xF6xT1wsDoqj4pg4IS4Xp8RrxJXi9eKN4q3iHeJd4l/Eh8WnxGfE58QX
+# data xJfFN8V3xffEL8V/i7+Kv4vrFrQqaF3QqaBLQe+CvgWDCoYUjCiYUDCxYHrBrAJcQW4BtYBekF/A
+# data LygqMBSYC2wFroKSgnBBpKC0YGnB2oL1BRsKOku6SLpKukm6S3pJhkpGScZIxkomSqZJZkpmSeZI
+# data ciRUCUfClfAkfIlAIpQUSAwSk8QssUscEqfEJfFIvJJiyUKJXxKULJIslsQlSUm5ZJlknWS7ZIdk
+# data p2SX5KDksOSI5JjktOSs5LzkkuR3yWXJFclVyTXJDclNyX3JM8lzyWvJO8k/kk+Sr5KfpDWltaQN
+# data pI2kjaVNpM2kzaUtpC2lraVtpG2l7aSdpF2kXaXdpT2lvaS9pX2kfaUDpYOkg6VDpcOlI6SjpROk
+# data k6VTpFOlM6WzpHOkc6U4KSIlSSlSupQhzZMypSwpW5ov5UlFUrG0QKqQKqVqqVZqkC6QWqR2qUPq
+# data lLqlHqlPWiwNSEPSsHSxNCotk5ZLK6TLpCukK6WrpKula6Rrpeuk66UbpZukW6XbpNulu6V7pL9I
+# data 90n3Sw9ID0qPSo9JT0pPSc9IL0h/l16WXpFelV6T3pTekd6T3pf+KX0gfSR9In0mfS59JX0tfSN9
+# data K30n/Uf6r/SD9KP0P+ln6RfpV+k3abashqyWrJ6svqyhrKmslayNrK2snayjrIesl6yvrJ9soGyI
+# data bKhsmGyEbIxsnGy8bIJsomyKbJpshmymbJZstmyubJ5svgwjw8rwMoKMKENkVBlNxpAxZWwZVyaQ
+# data iWUFMrmsUKaW6WR6mVnmkLllPlmxLCArkUVki2VRWUxWLlsiS8sqZEtly2QrZCtlq2VrZJWytbJ1
+# data svWyTbLNsm2ynbLdsoOyQ7KjsmOy47LfZKdlZ2QXZVdl12U3ZLdld2T3ZPdlD2WPZc9lL2SvZG9l
+# data 72QfZJ9kn2VfZD/J68rryxvIG8oby5vIm8tbylvJ28o7yDvLu8i7ybvLe8j7yPvJB8gHyYfKh8tH
+# data y8fKp8mny+fLMXKiHJGT5blyupwll8jlcovcKnfK3XKPvFgekoflCXlKXiFfLl8lXyNfJ98s3yrf
+# data Jt8h/1m+S75X/ot8v/yw/Ij8N/lp+Xn5Rfnv8svyK/Jr8j/kd+R35ffk9+V/yh/KH8kfy5/In8rf
+# data yz/JqxXWLKxT2KiwWWHzwhaFnQu7F/Yp7FvYr3BA4aDCIYXDCkcWTiycWTircF7h/MLcQkYhs5BT
+# data KCiUFcoLlYXqQn2hsdBc6Cr0FRYXBgqDhSWFqcJlhWsKtxf+XLin8FDhkcKThRcLLxXeKbxXeL/w
+# data VeHrwiaKtop2im6KEYoxihwFVsFUSBRShUxRqFAoNAqtQq8wKywKq8KmcCuKFQsVJYpFiqgipogr
+# data yhQpxRLFesUGxUbFJsVmxVbFdsUuxW7FHsUvin2K/YpDisOKI4pfFScUpxTXFTcUNxV3FQ8VjxV/
+# data KZ4oniqeK14oXipeKz4oPim+KuoU1S1qXNSsqEVRy6LWRW2K2hb1LBpUNLhoSNHIohlFc4tyijBF
+# data jCJmEa9IUCQsEhXJi5RFqiJ9kbFoQZGraGFRqChalCgqK6ooWlpUWbShaHvRzqI9Rb8WnSu6XHSl
+# data 6F7Ro6K/il4VfSqqqeyg7K3sq+yvHKwcohyhHKkcpRytHKMcp5ygnKScpZytzFHOVxKUZCVVSVfm
+# data KVnKfCVHKVAKlWKlXFmoVCo1SoPSqLQorUqb0q50KRcq/cqgMqRcpKxQblBuVG5WblHuUP6s3KXc
+# data rdyjPKw8ovxVeVR5QnlWeU55QXlJeU15Q3lHeU95X/lE+VT5QvlS+Ur5WvlG+Vb5t/Kd8r3yg/Kj
+# data 8j/lZ+UXZbaquqquqqGqmaqFqqWqlaqdqr2qg6qjqouqq6qHqo+qr6qfqr9qoGqIarhqlGq0aoxq
+# data omqSar4KpyKoKCq2SqqSqQpVFpVL5VUVq/yqElVEFVeVqypUy1VrVetVm1SbVVtU21TbVbtUe1W/
+# data qA6pjqhOqE6qTqnOqs6rLqguqm6o7qjuqR6p/lI9Vb1U/a2qrv5JXVNdR11X3UjdWN1W3U7dVd1D
+# data 3VPdW91X3V89UD1YPUw9XD1CPVI9Xj1FTVJT1FQ1TU1XM9RMNUstUyvUWrVObVHb1Ha1U+1V+9Ul
+# data 6rA6pU6r16gr1WvVe9WX1LfUd9T31H+qH6gfqh+rX6lfq9+r/1V/UH9X19A00DTSNNE007TWtNG0
+# data 1bTXdNL00PTW9NH00/TXDNAM0gzWDNEM1QzTjNCM0ozWjNWM00zUTNbM0MzWzNPkaDAarAbRUDU0
+# data DV3D0PA1Ak2BRqlRa/Qag8aqcWo8Gr8mpIloFmmimrimVFOmSWqWaCo0SzXLNCs0KzWrNOs1GzSb
+# data NJs1WzRbNds02zU7NDs1uzV7NPs0+zUHNEc0v2qOao5pftOc0JzUnNKc1VzSXNZc0VzVXNfc1NzR
+# data /Kl5oHmoeaz5S/NE80zzXPNG81bzXvNJ80XzXZOlzdZW1/6krautr22sbaFtpW2tbaNtp+2k7azt
+# data qu2u7aHtqe2j7avtpx2gHawdph2uHaEdrR2vnaidpJ2snabN0c7XIlqylqFlarlaibZQq9eatAu0
+# data Fq1D69J6tF6tT+vXlmgj2sXauLZMu1K7SbtVu027Q3tQe0R7THtce0J7SntWe057XntBe1F7SXtZ
+# data e1V7TXtde1N7V/tI+0r7WvtW+7f2vfaj9pP2i/abNltXQ1dLV1tXR1dP10DXRtdW10nXWddV11PX
+# data W9dHN0A3SDdCN1I3SjdaN1Y3XjdZN0U3TTdLh9PhdTQdXZev4+i4Or5OoBPpJDqpzqBboLPorDqb
+# data zqVz6wK6oK5EF9Et0lXoluqW61bp1ujW6tbpNui26Lbrdup+0e3XHdSd1V3T3dTd0v2pe6B7pPtL
+# data 91T3XPdC91L3SvdO96/uo+6r7pvuuy5Ln62vpq+jr69voG+ib6pvrm+pb6VvrW+rb6/voO+k76bv
+# data oe+p76Xvo++vH6AfrB+uH6UfrR+jH6sfpx+vn6ifrJ+hn6XP0WP0OD1BT9KT9RR9nr5AL9FL9TK9
+# data XK/Tm/VefbE+oA/qS/QR/WJ9qT6hT+rL9Sl9hX6ZfoV+lX6Nfot+q36bfrt+h36P/oD+sP6Y/qT+
+# data lP60/oL+sv6K/ob+if6F/m/9e/0H/X/6bMNPhmaGjobuhuGGsYZxhvGGiYbJhimGmYbZhjkGooFs
+# data oBhoBrqBYcgzMA0sA9vAMfANQoPIIDMUGnQGvcFosBnsBpfBbVhoCBmShjWG7YY9hr2GXwz7DQcM
+# data hwyHDb8ajhtOGk4bzhouGi4ZrhiuG+4aHhgeGh4b/jI8NTw3vDS8NrwxfDR8Nnw1ZBmrGasbaxrr
+# data GRsYGxqbG1sZ2xo7GjsbuxmHGUcZxxjHGccbJxgnGWca8UaKUWFUG7VGnVFvNBiNRqvRZrQbnUaX
+# data 0WP0GYPGiHGRMWaMG0uNCWPKuMRYYVxqXGVcbaw0bjBuNG43HjSeNl413jDeMd413jM+MD4yPja+
+# data NL42fjL+Z/xq/G6sbqphqmmqbaprqmdqZGpiam5qYWpjamfqaOps6m7qYepp6m3qa+pn6m8aaBpi
+# data GmYabRprGm+aaJphmmWaY5pnyjFhTTgT3kQwISayKddEM9FNeSa2iWOSm4pMSpPGpDMZTCaTxWQz
+# data uU1BU9gUNcVMpaaUaYlpmWm5abVpjanStNa0zrTetMG00bTVtMO023TYdNz0m+mM6aLpd9MN0x+m
+# data 26b7pkemx6Znplemt6YPpi+mb6Za5nrm+uZG5pbmTuae5l7mvubR5knmyeYp5vlmlVltNpnN5gXm
+# data YnPEvMgcM5eaE+aUeYk5ba4wLzevNK8yrzNvMm81bzNvN+8x7zPvNx8wHzYfM/9mPmE+ZT5jPmu+
+# data Yr5qvma+Yb5lvmu+Z35ifm3+aP5srrug84KuC3ot6Ldg0AL5At2C1Qs2LRhnmWKZZXFYyi0VlqWW
+# data ZZbllhWWlZZVltWWNZZKy1rLOst6ywbLRstmyxbLVss2y3bLTsvPll2W3ZY9lr2W/ZYDloOWQ5bD
+# data liOWXy1HLccsxy2/WU5YTlpOWU5bzljOWs5ZzlsuWC5aLll+t1y2XLFcs1y33LD8YblpuWW5bblj
+# data uWu5Z7lv+dPywPLI8tjyl+WJ5anlmeW55aXlleW15Y3lreVvyzvLe8s/ln8tHywfLf9ZPlu+WL5a
+# data vlm+W7Ks2dZq1urWGtafrDWttay1rXWs9az1rQ2sDa2NrE2sTa3NrM2tLawtra2sra1trG2t7azt
+# data rR2snaydrV2sXa3drN2tPaw9rb2sva19rH2t/az9rQOsA62DrIOtQ6xDrcOsw60jrCOto61jrVOt
+# data 060zrDgr3opYSVaKNddKs7Ks+VaOVWQVWwuscmuRVWlVWw1Wi9VuXWgNWEusUWvSusSatlZYl1lX
+# data WtdYN1u3WLdZd1v3WPdZ91sPWg9bj1lPWc9Yz1kvW69Yr1vvWu9Z71sfWR9bn1pfWd9Y31rfWT9b
+# data v1izbNm26rYatp9sNW31bPVtDWyNbU1tzW0tbC1trWytbW1s7W2dbV1tPWw9bb1svW19bH1tQ2zD
+# data bCNsI22jbKNt42wTbJNsU23TbDNtc23zbDm2+TaCDbHl2mg2sa3AVmSz2mw2p81l89i8tmKb3xaw
+# data LbbFbQlb0lZuS9mW2CpsS23LbMttK22rbGtt62zrbRttm2ybbVtt22w7bLtse237bPttB2wHbYds
+# data h21HbL/ajtqO287YztrO2a7artlu2P6w3bTdst223bHdtz20PbL9ZXtie2p7Zntue2F7aXtte2N7
+# data a/vb9s723vav7aPtP9sX21dbNXtNex17XXsDe0N7I3tjexN7U3sze3N7S3tre1t7R3t/+yD7EPtQ
+# data +0j7aPtE+0z7bPtc+zx7jh1nx9uJdsROslPtNDvbzrcL7WK7zC63K+xFdrXdYDfaTXazfYHdYrfa
+# data bXaH3WdfaA/ZI/aEvdyesi+xr7Cvtlfa19m32/faf7Efsh+2H7H/aj9uP2U/Y39g/8v+zP7C/tL+
+# data zv7e/tn+xf7NnuXIdlRz1HD85KjpqO9o4GjsaOpo7mjnaO/o6Ojk6OLo6ujm6O3o6+jn6O8Y4Bjk
+# data GOwY4hjmGO4Y4RjpGOUY7RjjGOeY6JjumOWY45jnwDpyHTQHyyFyyB2FDoVD6VA51A6Dw+hY4LA4
+# data rA6Hw+XwORY6/I6go8QRckQcixyljoSjzJFyLHFUOJY5VjpWOVY7Kh1rHesc6x0bHBsdmxybHVsc
+# data Wx3bHTscuxy7HXsc+x0HHIcdRx2/OU44TjlOO844zjrOOc47LjouOX53XHZccVxzXHfcdNxy3HHc
+# data ddxz3Hc8cDx0PHI8djx3vHa8dbx3fHB8cnx2ZDurOas7azh/ctZ01nLWdtZx1nc2dDZyNnE2d7Zw
+# data tnK2dbZztnf2cvZ29nP2dw5wDnIOcQ5zDneOcI50jnaOcY51jndOdk5zznTOcs5xYp04J95JcCJO
+# data mpPuZDiZTpaT7cx3cp08J98pcAqdIqfYWeCUOKVOmVPuLHTqnHqnyWl2LnC6nR5nsbPEuci52Jlw
+# data ljtTzrRzqbPSuda5zrneucW51bnNud25w/mzc5dzt3OPc69zn3O/85DzsPOY8zfnKecZ53nnZedV
+# data 53XnLedt513nPed95yPnU+cz5xvnW+ffzo/OT86vzmxXdVcNV01XPVd9VwNXQ1cjVxNXa1d7VwdX
+# data d1cPV09XL1dv1xDXaNd41wTXTBfeRXFRXTQX3cVw5bu4LrFL4pK6ZK4il8qlcWldepfR5XB5XT5X
+# data scvvCrhKXKWuMlfKtcy12bXNtcO127XHtde133XQddh11HXSdcp11nXBddH1u+uq67brruue64Hr
+# data keux64XrjeuL67urvruJu5m7lbutu5O7i7ufu797lHu0e4x7rHuce7x7gnuae7Z7jnuum+ymuplu
+# data nlvkVrrVboPb6Da5LW6X2+32ukPucnfKvdJd6V7n3uTe7N7i3uXe4z7sPuk+777g/t19xX3L/dD9
+# data 1P3Z/d39k6eJp6Wnl6ePZ7RnvGe+B+PBenAevAfx0DxMD8cj8Ug9ck+Rx+Axekwes2eBx+Kxemwe
+# data u8fhWejxewKeoGexJ+ZJeZZ4VnhWetZ4Kj1rPes8GzybPVs8Wz07PDs9P3v2eg55jnqOe37znPSc
+# data 8pz2nPOc91zwXPRc9lz33PDc9Nzx3PU89Dz1vPS88rzxvPX87Xnnee/56Pnk+ebJ8lbzVvfW8tb2
+# data 1vHW9TbwNvU287bwtvK29rb1tvd29HbxdvV28/bw9vEO9A7xDveO8o7zTvRO8s7yzvbO8eZ4MV6i
+# data l+Kletlerpfn5XvlXoVX7dV6TV6zd4HX4nV4nV631+f1e4Pexd5Sb4W30rveu8G70bvZu92707vX
+# data u997yHvce8p72nvRe8n7u/em9573kfeZ95X3k/ebt7qvrq+Zr4Wvpa+dr4uvq2+ob4xvvG+yb7pv
+# data hi/HN9+H+Cg+qi/fx/FxfTwf3yfyiX0Sn9Qn9yl8Sp/Ot8Bn8Vl9dp/D5/K5fT6f3xf0LfLFfSnf
+# data ct9K33rfRt9W3y7fPt9h3xHfMd9x30nfOd8l32XfFd913w3fXd+fvge+h75Hvie+N763vne+976P
+# data vk++L75vvmrFdYsbFzctblbcprhtcbviLsU9ivsW9yseXDy8eGTxlOLpxcxiVrGg2FRsLbYXO4s9
+# data xYeLjxQfLT5WfLz4t+ITxSeLTxWfLj5TfK74fPGF4ovFl4qvFv9RfKv4TvGD4kfFj4ufF78uflec
+# data tbDWwokLZy80LCxeuHDh4oW1/D39Ar/Uv9S/zL/cv8K/0r/Kv9q/xl/pX+tf51/v3+jf5N/s3+Lf
+# data 5t/u3+Hf6f/Zv8u/27/Hv9e/z7/ff8B/0H/If9h/xP+r/6j/mP+4/4T/pP+U/7T/jP+s/5z/vP+i
+# data /5L/d/9l/xX/Vf81/3X/Df8f/pv+W/7b/jv+u/57/vv+P/0P/A/9j/yP/X/5n/if+p/7X/hf+l/5
+# data X/vf+N/6//a/87/3/+P/1//B/9H/yf+f/7P/i/+r/5v/uz8rkB2oFqgeqBH4KVAzUCtQO1A3UC9Q
+# data P9Ag0DDQKNA40CTQNNAs0DzQItAy0CrQOtAm0DbQLtA+0CHQKdA50CXQNdAt0D3QI9Az0CvQO9An
+# data 0DfQL9A/MCAwMDAoMDgwJDA0MCwwPDAiMDIwKjAlMDMwKzAnkBMgBWiB/AAnUBCQBFQBfcAQMAYc
+# data AXegOLAwEAhEA4lAh2DHYKdgl2DXYLdg92CPYM9gr2DvYJ9g32C/YP/ggODA4KDg4OCQ4NDgsODw
+# data 4IjgyOCo4OjgmODY4Ljg+OCE4MTgpODk4JTg1OC04PTgjODM4Kzg7OCc4NzgvGBOcH4QE8QGcUFi
+# data EAmSguRgbpAapAXpQUYwL8gMsoP5QU6QG+QFBUFhUBKUBRVBVVAd1AS1QV3QHnQF3cGFQX8wEowG
+# data K4IrgluD24M7gjuDu4N7g/uCB4IHg78GjwaPB08HzwTPBc8HLwavBq8F/wjeDN4O3gneDT4IPgw+
+# data CT4LPg++CL4Ovgv+E/wQ/Bj8FPwv+Dn4NfhTSZ2SuiX1SxqVNC/pUNKxpFNJ15JuJX1K+pb0LxlY
+# data MqhkSMmIkjElY0smlEwumVIytWR6yayS2SVzSuaWzCvBlxBKqCWCEnGJtERWUliiKFGWqEu0JeYS
+# data a4m9xF3iLQmVhEuiJamSdMn6kg0lm0u2lewtOVciCAlDopA4JAlJQ7KQPFQYUoSKQsqQKqQOaULa
+# data kC6kDxlCxpApZA4tCFlC1pA95Ag5Q66QO+QJeUO+UHFoYcgfCoZKQqFQOBQJLQ5FQ7FQPFQaSoTK
+# data QslQeSgVSocqQitClaG1ofWhLaGtoZ9De0L7QwdCh0NHQkdDx0K/hU6EzoUuhC6Gfg9dDl0JXQ/d
+# data CN0M3QrdDt0J3Q39GXoYehR6HHoSehp6Fnoeehl6FXoTehf6EPoY+hT6GsoKZ4erhauHa4R/CtcM
+# data 1wnXDdcLNwg3CjcONwk3DTcPtwy3CrcNtwt3CHcMdwp3DncJdw33DA8IDwwPCo8IjwyPDo8Ljw9P
+# data DE8JTw1PD88Kzw9jw7gwPkwIE8OUcG6YHuaEuWF+WBSWheVhdVgTXhC2hm1hR9gZ9oX94Uh4cTgW
+# data Lg2XhcvDS8LLwsvDK8Krw+vCG8KbwpvDW8Jbw9vDO8I7wz+Hd4f3hPeGfwkfCB8OHw0fC/8WPhU+
+# data Fz4fvhC+GP49fC18M3wrfDt8P/xn+HH4r/CT8PPwy/Dr8Pvwx/DX8LdwtUiNSJtIx0jXSLfIoMiQ
+# data yJjItMjMyJzI3Mi8SE5kfgQTwUZwEUKEEqFF8iLMSH6EE+FGeBF+RBwpiEgj8khhRBEpiigj6ogm
+# data oo3oIvqIIbIgYolYI+6IN1Ic8UcCkWAkHIlEFkWSkfLI8siKyLrIxsimyObIjsjOyN7Ib5GTkVOR
+# data M5GzkXOR85GLkVsR9aKSRZsWnVg0cXHB4tDiU4uvLp4YlUTdUU/UG/VFi6MLo/5oIBqMlkRD0XB0
+# data UXRxNBqNRUujZdFktDyaii6JpqMV0aXRZdHl0RXRldFV0dXRNdHK6Nrouuj66Iboxuim6ObolujW
+# data 6Lbo9uiO6M7oz9Fd0d3RPdG90V+i+6L7oweiB6OHooejR6K/Ro9Gj0WPR09ET0ZPRU9Hz0TPRs9F
+# data L0QvRi9Fr0SvRq9Fr0dvRG9Gb0VvR+9E70bvRe9H/4w+iD6MPor+FX0SfRp9Fn0efRF9GX0VfR19
+# data E30b/Tv6Lvo++k/03+iH6Mfop+h/0S/Rr9Fv0e/RrFh2rFqseqxG7KdYzVitWO1YnVjdWL1Y/ViD
+# data WMNYo1jjWJNY01izWPNYi1jLWKtY61ibWNtYu1iHWMdYp1iXWNdYt1j3WI9Yz1jvWJ9Y31i/WP/Y
+# data gNjA2KDY4NiQ2NDY8NiI2MjYqNjo2JjY2Ni42PjYxNik2OTYlNjU2PTYjNjM2KzYnNjcWE5sfgwT
+# data w8ZwMXyMECPGkBg5RonlxqgxeowRy4sxY6xYfowT48Z4MX5MEBPGRDFxrCAmiUljslhhTBEriilj
+# data qpg2Zo09iT2NPYs9j72MvYq9jr2JvY39HXsXex/7J/Zv7EPsY+xT7L/Y59iX2NfYt1hWPDteLV49
+# data XiP+U7xmvHa8TrxuvF68frxBvGG8UbxxvEm8abx5vEW8ZbxVvE28bbx9vEO8U7xLvGu8b3xgfEh8
+# data aHxYfHh8RHxkfFx8fHxCfFJ8cnxqfHp8RnxmfFZ8dnxOfF48Jz4/josjcVKcHmfF8+OcOC8ujIvi
+# data 4nhBXBpXxtVxTVwb18XdcU/cF/fHg/FQPByPxkvjiXhZPBVfE98S3x7/Ob4nvi++P34gfih+OH40
+# data fix+PP5b/GT8TPxs/Fz8fPxS/Er8XvxJ/Gn8Wfx1/F383/iH+Kf4t3hWaXZpjdKapbVKa5fWKW1Q
+# data 2rC0UWmz0pal7Us7lvYtHVA6uHRo6ejSMaUTSwmlxFJyKbWUXsosZZfml3JK+aXiUlWpulRbai51
+# data l/pLg6WR0kWl0dJE6dLSFaXrSzeWbi7dVrqj9HHpX6VPS5+VPi99Ufqy9F3pP6X/lmoS2oQuoU8Y
+# data EsaEKWFOLEhYEtaELWFPOBLOhCvhTngS3oQvUZxYmAgkgolQIpyIJBYnool4ojSRSCQT5YlUYkki
+# data nahILE0sSyxPrEysSqxOrEmcS1xMXEr8nriSuJ64kfgjcSdxN/FX4kmiQVnjsoFlSBmpjFvGLxOW
+# data icrEZQVlkjJpmaxMXlZYpigrKlOWqcs0ZdoyXZmxzFy2oMxaZiuzl7nK3GWeMm+Zr2xhmb8sWBYq
+# data C5dFyhaVLS6LlsXK4mWlZYmysrJVZZVl0qQsKU8WJhXJoqQqqU5qktqkLqlPGpLGpClpTi5IWpLW
+# data pC1pTzqSrqQ76Ul6k77kwqQ/GUiGkuFkJLkouTgZT5YmE8lksjyZSi5JppMVyaXJZcnlyRXJlclV
+# data yTXJyuSW5Nbkz8ldyd3Jvcl9yUPJw8kjyWPJ08kzyYvJ35PXk3eT95OPk8+TL5Ovk5+Sn5PVy2uX
+# data NypvVt6pvFv5oPKh5ePKx5dPKZ9aPq18evmM8lnls8vnlM8vx5bjy5Fyc8qasqccKXfKk/KmfCl/
+# data KpgqSYVTkdSiVDQVSyVT5alUKp2qSC1NLUstT61IrUytSq1OrUlVptam1qc2pjaltqS2praltqd2
+# data pHamfk7tSu1O7U39ktqX2p/6NXU0dSx1PPVb6lTqdOpM6mzqXOp86kLq99Tl1JXU1dS11PXUjdSt
+# data 1O3UndTd1J+pTunO6S7prulu6R7pnune6T7pvul+6f7pAelB6SHpoelh6RHpkelR6dHpMemx6Qnp
+# data ielJ6Snpqelp6enpGemZ6Vnp2ek56bnpeemcNCaNTePTpDQlnZumpelpRpqZ5qZ5aUFamBalxemC
+# data tCQtTcvSinRRWpW2pK1pR9qb9qX96UXpxekl6Yr06vSO9O70L+n96QPpo+mT6bPpc+nz6Yvpy+nr
+# data 6ZvpW+nb6bvpe+k/04/Sf6Wfpp+lX6c/pT+nv6S/petVNKhoWNG4ollFq4o2FZ0rulb0rxhUMapi
+# data TMW4igkVEyumV+Aq8BXWCluFs8JV4a7wVHgrfBXFFQsr/BWBirKKZEV5RUXF0oqsrAlZWVmTgXo/
+# data 0sY/0p4/0hE/0uo/0po/0uY/0oY/0gY/0h4/0qY/0t4/0mo/0tY/0jo/0ro/0v+jlfu/WbN//F7j
+# data R3kyr2dhSFXvVf+R1//5nAdY2n47NXM6NsvUVW1Q8LuO7crjc7r271qo+t+v4nw5vJLnyzIfcZWF
+# data KtUAdWGhNPM/0MoHcPJVfPhUy1eqxIVyuGDUKHiZr+SKxGo+N/NfvcN7+TLeyOFdF2ShQoUKFSpU
+# data qFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFCh
+# data QoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUK
+# data FSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpU
+# data qFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFCh
+# data QoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFChQoUKFSpUqFD9P6j7pVlZywBXt+ysN02zsz4CNZpl
+# data ZzUGArWzs1pD2hnoDQwGxtfMzhoN6XQgB0CAXIANrITP+kuys06Q4FpIhwOjgfHAZGA6MFvyv+vq
+# data Q9oYaA60BtpnrhsD94K0O9AbuAzXsbtkZ/EAESAF7jWAzyANd83OSgBLgUpgC7Ab2AccBc4Al4Hr
+# data wC3gHvAEeAN8BLKgbgrIZ3zL7CwzpLMh9UF6vX12VhTSox0gb0g3ALsBBD4/CqkN0guQXoDPb0Ha
+# data vyPkC+kteP0e0ubwOgvy/wKv62fuCde3ztwf0s6Q9gaGAw/hPpMz5YE0B9JcQAQoAFvm+42hTSA/
+# data Vy34HqTd/391759pjyb/Q/0j7V/7fwz+kY7v/j+WDvkfvp7/w9bkfzSe/z9cTf7H8Nr/w/fj96PQ
+# data 9vuAHUBnKMstKEei9//6+gSkuwdkZx0CXECNgdlZDHiPB+gBBSCF9+vD+1sgrQSWAgmgObzXHugO
+# data hOF1f0if9AM7gXQykNH/bYuj4bUIUGfS/pACW+D3C5DagFvAvm7/+26NtnAvDthuG7AzSCuBDcAW
+# data YAewGzgEHAVOAGeAC8B14BZwD3gCvAHeAx+BLC6UA6gN1AcaA82B9sChodA+kPYG+gPDgfHAdCAH
+# data QIBcgA2IACmgAPSADXABASAKpICVwAZgB7A7kz9wFDgBXAAuA9eBW8A94CHwBHgDvAc+Alk8KC9Q
+# data H2gOtAY6A92B/sBgYDgwHpgMTAf00F6zIc0BcAAC5AJsgAeIAAWgzlwLmAEb4AJ8QBiIAgkgBSwF
+# data VgIbgB3AbmAfcAg4AVwArgO3gHvAQ+AJ8AJ4D3wEvgBZfKgLUB9oDrQG2gOdgd7AYGA0MB6YDEwH
+# data ZgM5AALkAmxABEgBBaAG9IAN8AEBIAokgBSwFKgENgBbgB3APuAocAI4A1wArgP3gCfAC+AN8B74
+# data CHwBsgRgM0B9oDHQHGgPdAa6A/2B4cB4YDIwHcgBcEAuwADYAA+QAgpADegBM2ADXEAACANRIAGk
+# data gJVAJbAF2A3sAw4BJ4AzwAXgMnAduAXcAx4CL4A3wHvgI/AFqCGEegCNgdZAZ6A70BsYDAwHxgOT
+# data gelADoADAnWgDyDNBRgAG+ABUkABqAE9YAN8QBiIAglgKbASqAQ2ADuAfcBR4ARwBrgM3ALuAQ+B
+# data F8Ab4D3wEcgSQdmB2kB9oDnQGugMdAd6A4OB4cBoYDwwGZgOzAZwme+Bj0IgzQXYAA+QAmrADLgA
+# data HxAGEsBSYCWwAdgB7AOOAmeAy8AtoD+0yz1IHwJPgDfAe+Aj8AXIEkO5gdpAY6A50BroDHQH+gPD
+# data gdHAZGA2kAPggFyAAbABHiACpIAC0ANmwAb4gAAQBqJAAlgKVAJbgB3AbmAfcBQ4A1wALgO3gHv/
+# data HzvvAxdVmbeNnzMzwAyioqKhkY6AisqfmWFgBtSNPzMjJCqpFSqmI4wy6wDjzGBotmHZRmVlK1uY
+# data VO5mm1u2YdKGpQs92/b6PK89C7s++1LRk88uMCi0DUYLKTrvdZ9zDxyQtvb3e5/9/H6f977q4rrv
+# data c+7/f7/3OWcEO8Bu0Af2g4PgEMj9EGUHw8AIMBKMAmPBODAe1IB60AhmgCYwB8wD88ECsBAsBh2g
+# data B6wEq8Bq8ABYA9aBR8HjYD3YCDaD58AWsA1sBy+C3WAv6AMHwSGQg51xkKzvUOUO0S7oDRF1nVHU
+# data LVSdVNclirqX+g9SPUr1BNVGqh9QbaF6kaqPakOKaIeEpYkaSTWOast8UfXUv5TqmSRRM6g/j2oh
+# data 1RKqlWmifbOf6kGqdVRPUG2meo7qhTTR7mmj2k11kGqDBn0DrdGKqkgXNQy6BVqsFTWDahS9Hkc1
+# data nqqe6jqtaF8p9aIa00U1UQ3Xi3ZUXrqoBVRLqFami/ZWNdVinag11H+MajPVFmjGrYhLtT1ZVB+5
+# data D/stL1RUbomoSqrhVNVLRDsxPFlUE9WSZNE+PEi1mmo9tB7p16eK2ky1hWoc0ou7A+1BNYdqAdUt
+# data VB1Uq6nWQs+hPr5UUTkD+gx6fImoDVQ/oNq2RLRzO6j2Uz2eKurQEtEuVS4VNYJq1FLRbm0ziBpH
+# data /XqqS6EFESiPTtQ86i+kWk+vV0Kj8jCH9aI6lopauZQfPpcMhohtosgSNYxqBNUoqo23ihpP/Xqo
+# data B7ZMBjQHLMgSx2oJ1Uqq1dAohKvNEsf6sSxxLtZniWVshDbMGCkPuUfmEglL4pPxSsZ65Qxx7JHx
+# data ROKRcUHGAOlvMpbIuD0xQ0yL1JG0L2lLof3uEPuL9MkBsBb1r4UehZbgHHFiqXi+IGcLJdR3m3i+
+# data IGeLY7cgX1J/hPkAbCFtB78SjASN4AfI4zzYvlQ8d3RDjyL9fhJ2GdoUjADVy8RzTjjWo0aUKQ5+
+# data DWgETWA+WAiWgB6wGDZ2IbgfrIK/GqwBj5J0wHAyVsBu0n/QFmgbeI6MefDMMrGvzkF90BJwHRhL
+# data yj9T7JcLqGc/2nOQ1B/huEnwQxU/QN0xbs6gHhFwq8F40AiawHziRhwPWAh3MbkOtxO6F6wGa8Cj
+# data 4AmwEfwAPA+2gR2gDxwClbcjD1ANxoNG0ATmgQXgFtABVoL7wYPgUbAebATPgW0kLtrASPocbh84
+# data BCoykDaYQ8Yu6EBbekA1rtWgb/eDJ0DPLWIbx+O6EcwA88BCsASsBA+AzWgTPeZvLdyOVPEMSc6S
+# data x+BvAM+BbWA3OETyzkR7Z4rnTj00A7yANHLINbAYdIJV4EGwFjwKngCbwRawHezNFNuJjK+hTHG+
+# data HNz63efXGoSpA8c76xXgPLclfuSsFzj7kbNePrkPbgGr4T8I1oIH4D9KzoVgs+R8SM6G3eA5+Puh
+# data Q/SsqIBdFw5GgmpyRsW1OpSPg8bBbwRzwAKwOEGs116sAVE42+5HuO4FqBPcETi7ZixE+IXis5K9
+# data OC8fBFsm4F4k0sD1fLAANCF8HrgOjAejEDcWjCfnX3A/0s+A5oCmMMSDFoDFoBPcC1aDNeAxsEON
+# data voVGwj5ohp4DW8A28OJi8Vy9H3vYxenoY+Tng38QXAq3Au0QBkaCatKuGJ/xUCNoAvNA3wR6Hke5
+# data ziWIZWuBtiWI9SX1jpCUn9SFtEHOt5Q7UJ5A+UjZLyKt7gSxDqT8pB79CWKZA+1N2pmAPIMgzx8C
+# data zxrIM4bKBPF5BHkOcZA+YzhKnzmQZw+B5xQE5HnWGWKPgWGLUHYwCowF40E9mAHmgevALWAJ6AGr
+# data wANgLXgMrAfPgOfAC2D7opFnZL1wt5DxBuVQH+ViMf8TGDcNoBL2/wXoeaxpx7HWKVTitQjQRNoH
+# data Y+siGBErxiN2yDnqb1kgXluHa3VwHwPrwUawWRKnEPcPwF9Dr9XBT+LEYWwqgsUwxfDn4f46sBAs
+# data Bh2gB9wL7pek50DYIfSRAtfCwUhQDcaDS2mZPAhzDGFOgI1kTJI+nS/ar23gRdA3n84lhC2G2wF6
+# data wL3gAbAGrJs/ki8ZL2RsxILxoJ7YwqAJzAPXgYU0zQMI2z4P8wL0gUOgAvfC6P0a3N+PawfAGrAO
+# data PAaeABvAM2Ab8v0Aeh68MG+kHKT9SuB30mv6OSjzPLE9CY7hvpr4QQ1oBDPAHDAfLAC3SNI7gfAN
+# data 6P9u+H3kGu4pwXAwUhKuAeHOgB+Azbh2joyBWLGcF2NHwlVCq8DzCHcBrIa7hjz/A4+D9WCjJHw7
+# data wkTBHQtqwAwwH9wCOiThiApjLVS0h8n4JGOLjCFS916M434wfJK4RxMMBSH+HDFM1BwxXCw0jDwf
+# data htZMEtsvgjxbBJfOGYlvgjsf3AI6wEqwmsQBj4InwEbwHHgBvAj2goMkP6yHEWAcuBTMAQvAYtAJ
+# data 7gWrwRrwKHgCbATPqcVya1CWqtkjz7hzoAfgz4fWQOvA42ADeAYsIM+ng8X2+AD+ErjPzx6xXS5C
+# data e2eLNoxijphHCdawGthvdeBxcIiMA+iZ20bsWWJjBmxIYvsRm5LYfkPUDiQ2oHq2aBsSW4fYN/nE
+# data 3pkt2o3E9iHoIHMecbagfwqh66DFxC6FOsn5BloJOsBYlGsvru0n5xVSPpT/AFHap71k/mOPUOBa
+# data MfaFMBIfe1QENAqMBWuwh8dD9eQsdBtdYxDHA+4nz9XBY2BDFP+t9nQVtalrqU0snFuoHdtG7WZi
+# data PwvrDcpRjfY6CNaCR8Hjt460YzO1OQP2J7HRic1M7HJim/qofUrs9oDNSmzygL2WEyXui4U0v73I
+# data 7yJstG5wcJZo90tt7lhqyxlpHqQ+OdS2LaR2rgfceytd25CeGukcgMZBa6Aa6FLQBOaB66itTWzu
+# data gI1I7O5K2jYH4a4Fj4MN4BnwHNgyS8zjKNI0YY85Ds2DrgMLwWLQMVM8K+0F94MHwTry3BysB8+A
+# data 54ktDl4Ee8EhUIm0w0EN9uhBuv7VI/1jsHcaoSegDeAZsBn8ADwHtoBtYDvYAfaC/eBQpGj3R1Db
+# data Pw7Ug0tnimk7kUc98moEm8HKYNHOqibzEnGrqM1VS+wu3K/DtaORYtxmlMcIdwYpA9w50HywECwG
+# data HWAluJekA1bTeMR+G4Lt3QZV4FpYpGjPRYGxGOex0Hga9iLCNCNsN/QctIXEI7Y7yuJA2A64e8H+
+# data W8TwxK4qgXtognj+81B7n9j9x6jd30DDKjDHfOSZCnSQjDdcV4LhoBrUgxlgHlhA40QgbBQYRp6x
+# data hInz1IG8uqEHMM8jyFmUvI8CY0HNjJG+jMB9Bfxkvv+9M29V4Mw6QzxTBs645FwmPddKz8YEpI/W
+# data oRyFYD/yHKJ9SvqN9HOgb0l5SRlI2Y1Yg9olZRPWFVIn0AMenz56fJybLo4Nsj6QdNvA9umiTdkB
+# data 9k6n8xlxl8JtAveTtiFtBfc6sBAsJv1H4k0Q+3IvCQceBGvBo9PFvYKsC23UVq5DGsfAmghxDT1D
+# data /NDj4AnyDIQorjUQkvvgB+B58ALYDnZEiPsHh/TDwAhQDcaCcdNH+spI1+Y27FUdoA9sQbpDUAXi
+# data h4FRYDy4lDyPiRD7YQvoAD3gXrCa9s0F9HcJ4raTZ50kTWgltA1p7odeJG0ErQHryPte8ATYCDaT
+# data 94Ik/2l03JK9c5K415M9ZAvOCsegTugZaCW0GqwF68GlZO+fJNbpDPznwBbQAX8HtB8cWkjXTXr+
+# data 6geHQAXs/zByFosbfWYgZyxy7iHnHenZK3B+cNL3lfvBA3Ej7ziPgsfBevKeE2yOE88YBZLzXSR9
+# data F96C6xfJ2YqcUVA+JRhOzoKgGoxbKDkrjTkPCrb9DrjBYtADVu3gx31PfxDX68ATYOO3hCE4R96b
+# data gxf/ThhhP8f9QVDh+PvhwnE/CowD9X8nbMCuace5p5ucxem+00/O1XRODMWIY18RK47/MGLH0rEb
+# data GLfCHKLn8OFvEeCOIufyGPH5QEbM6OcAw88HYsTnALUx4nmePAMgZ31y9idnvxb6jlhD3vuTd/7k
+# data vT7YnIX5B/aDYdnoN1BDdSlVTisqeeZtoroOWgJWggfA42A92AJeBH0kngljAowCt4B61MkJrQbr
+# data wGNgA9gMtoPd4CDImTFewKXgfvAAeAJsBM+BLeBFsBdUWhDWIq65agPygHspaALzLaIdWZeMcQ93
+# data iUV8zhcFeuDeaxGf+eynehRaDzZTbbeIz/+6ocrlyAfUgEvBHDAf3AI6wRrw6HLx+eIJqg3Lxedq
+# data Z6AtYPvy0e9Qeql/iKoiR9Raej+O+k1UC6kepFpH9QTVhsD1+aKeo/42qook+u6F+vNoPuG5osZT
+# data zaHXl1J/HtVCqlVUa6luoeEbqP8C1V6q/dBI8mwfPA6WJIr7aL9W1OY7RD0PbQMvgoMgtwJlA2NB
+# data B+gB94MHwFrwGNi2QhwvPuggGJaHdqPPmvfTZ/p66jdRPUiv74Wuw7UtoJM8gwfrwTNgC9gO9oOK
+# data leh7MBbUg+vAGvAY2AB+AHaA/WDYKtQVXArmUM2nWgAWg85V4vPbSmgVWAvWg2cwPxqhH4AXwIur
+# data xOfh3dB+cAhUrsYakIL4UPVqUY3gutViO5RAnavF5+1VVOuoNlC9QLWfali+qBqqOVS3UN1LtYZq
+# data I9VzVC9Cw+5EvcE4UAPmgQVgCVgJVoO14HGwHjwPtoHdYD9V5RrxPUC7TtR4+DPAnDWi3Z+/RrS9
+# data tlCtpBpJ35k1UP8HVPuphq8VtYBqDdV6qoPJNB71n6d6IXCfqnId2hvUgAXgfrAObAdj70JZwYN3
+# data idfPQM+D7WA36AOHwLC70SZ30+fm0ANgLdgANlPtuFu0PZX30HeiVGOp7g28+wy8O8V6rMe9DDAf
+# data 3HLP6HdVNQE/9qU6uI/dI+oJqmeonqN6Abx4j9jevdD+e0TVG0W7d/AeUZUFaA9QDa4Dt4BOsAqs
+# data A4+DH4AtYD/IrRdVCQ0Ho9aLz9b168Xn+mTeLyVusAT0gNXgQbBxvbjOEz0HtoO9oHID2geMAzUb
+# data xLNyDtUC6BawFmwAm8FzYAvYCw5S5TaiPGDURvquM1lUzUbxXcNSqiaiYAlVD7gfPADWgcepknYg
+# data 7ysaN4pK/M1wnwfbwQ4wshD9WSiqHlwKmqgWUPWA+8EDVOuokrMP0ROF4juqZugFcIiqfhPyBEs2
+# data ie+lKqE14DGwAWwGW8CL4NAmcV8i79uU96I8YOy94jsdDTQDzAPXgcWgE6y8V3z3Uw2tBY/dK56P
+# data mu8deZdN9Bz1R1G/BtqBaz6Q24w23yyek9RUjVQzqDowfvPhLgD3gtXgQbCW6nGqjeC5zeJ8I2eu
+# data C3BfBH0gtwX5bBGfb/RinVDDHQ8uBXOo5lMtpLoFLAE9W8R3XVXQavAgWLeFPj+FHgfPgxe2iO+J
+# data Oqj2Uh2CKq0Yt2A8uNQqnicjNaLGUy3A9RLQA+4HD1jFZys10DrwONgINoMXwItW8V1dr1V8/zVE
+# data VbFVVPLsOwJuNagBl4L5YCFYDDpAD7iXvIPaKrabdN8P2AUBOyWwv5dQ9QS+AaF6IHG03XIsYA9Q
+# data PUe1jWoHVR/VocTR9kkY1QiqaqoaqhlU86kWUi2m6kkavU7uTxr9LUkN9Z9IGv0tyQeBcFQvUu2l
+# data OpQ0st5K+1E9pj+XUs0L9C/VEqpOqnup7qdaQ/WYZuQbE6JnqJ6n2kb1ItVuqsROJxqpHT3vYiXz
+# data T/pNSo529HwNfLPioN+0eKjupXpQO/qbl2NUT1A9Q+2581QvUL2oHW3vDVEN04kaoRPnLXk+KHwr
+# data TP2kHkQ11G+k37RkUM2jWqgb/c2LU/KtBdFq3ehvM+Lps4DjutHfZjTq6DcMVM9TbafaQXWIKumv
+# data wH4h/RYmkmrcmG9j8iTfyBCtHPONTOCbmTqqxyXfzpBnqmeonk8e/c1Ob/JoOybwDRF57xH4dihg
+# data J5FnVbFU46kupZpHtUAvPs8qpuqgWkm/WdmrH/0NS41e/C6hXi+++ybaTP3kvXq7fmT9JfcVKaJG
+# data UNWkjNgzxJ9PtZiqh+p+qjVUj1El35CR59DnqLZR7aU6lCKWJyJVVDJeicamit8N5KWK3w2QcRA4
+# data F0jPD4HzwtHUkW+F/t63TGSeEr2YevO3SUTDDSPnVfK8UEOVPFslaqT+HKr5hpH9kKiH6n6qNYFv
+# data ngyiXdZAlbxPItpM/S2G0XbhRardVAepKo0j52SisVSJ/Sf0zxxRTVS3UHVQraRaTbWG6lGqJ6g2
+# data UiXvrIgupelHUP8Fev8i1XNUewPp0XBO9cizmVjMgV7yjGIK0gfPgM3gObAFbAMvgt1gO85rvdB+
+# data cAhUoP3DwAgwaqrYH/FTxecWS0ETmAcWThWfbXvAveB+8MBU8R1QHXgMPAE2TBXPdOfAFrANvAh2
+# data T6XvbJHnQbAGrAXrwKXYYwbBo3AfA4+DJ8D6KWIc8vc1XtQG/Akj77ocHDcRGhfEczPJ+/HzMu5W
+# data 8hwSnAUWwB9F/V/f8JeTeEFwh+FPMPQ8/KHQOTKOm0Cee4HTaXvK6V8ZSQfhIqBTwFtI+XeI7v4Q
+# data jptKnm8Xcdw08rkYeM3vLyfOG9Aa3PdDSRo+aDz8V6GOsO//Wx2lXzbs9jn+/8Nvg7Z8xN2O9u3F
+# data GB4EFeRbtLni+wryLiMsRHz2fwH32tXiewHy7YsR10wh4u9TGujvVT6gv1dphDaD58AcXs51Psdx
+# data z5znuOv1Yn5+Cf67f2MlzeefkR8DAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwPDPxPLs7PT1XEm21a7tUyt1SXq
+# data EzUJKQupi8vUIYjVZt1q5/g4OIMMCZlccGhIppJXyUIVUxXT+Ah+On+LPJKfyc+SRfHRPJfoLnF7
+# data XB7rVi6xrNxjS9xeVpG4tcLuKE6wF3OJ9jKPzeXkhKslVncJl1i8u8y9u1RUj0u8s8vmctvLy0Z5
+# data NuOey+Yg4USH0+Eh6dnx12OrxN9t8OBWebHVY+USM9esTLRV2osruURbyeZtLmupjZYoMys3wWPd
+# data Tn1Oa9EO63abmNRmq8tl3S0mFXCT5IQMXeVCKa2l9iKUrNwj3uISt7rdXGJReWmprcwj5mv1eFz2
+# data rRUem/sf6YsJYAgoAz28yFjJfQXV2SBPw9XyImdKwvFU54N/8/vLSbgGXmSkJB0FpYbmTcKd50Vm
+# data yNHb8MtpmHDQSP0kXFiQyDmym/PNAP003/gQkSWSfGWUK8EbNFxNiMgtnJivTBK+EFTRa/0hImuL
+# data RtdDCdpouCzwwA6RBbx4/xZJuDJa1mCwwyEybJx2tkvC+RwiM2SjwxF6JOE05SIHf3pzensk4eKC
+# data eIHKcfKtkvSvBmEIIy7cHK5aDOd8CGr6mBdI0gsbE+6QJL08hCFUjJPvC5Lxl48whOpxwr0uCedE
+# data GELPOOFOg5PomFl3XiZwbL6EvwMn03AFCFPwLeFaaT1IuEKEITyhuznf/6RtTMIp/TKBg3RcSceL
+# data V5Ke+FfOtY2Tb68kXJsQRs4Z37853ys0XRIu/F/kAk1tITeFG6DpaaifhJs9Zv7y1IG0nIHriQiX
+# data PM48H6mDCCvJm785HIGjfLu9DEv0f+eeogEMGo2gmptUqwMC1+h1g16j5dSaf8aGV+H2WF3I8v/S
+# data /T5mbtJWe1mSuyQ0Rr0231SQkGcvspW5bQm5xdi97NvsNle6OnN5fl5CMiyB8jLH7lC3zaNOsFWE
+# data VpRa3TvUGoMhdKvVbVtW4vE43elJSU6r2+0sd3kSt9oddkKyFSZVDl9PEIZc0n22rUk7XUXlxbZQ
+# data a1FReUWZx70sieyfSY5KTWpSaYXbXpQQuBNa5LIJ5bE6lsUGLiYFMgjdZrU74haq71c7XbAntqkX
+# data 3B9danO7sYtHp0fPc0c/UFi2QB0dq41eooYF4FFrl6gfCEXVHMWjYs1zi6HUe9U/dJeXbbM7YJug
+# data qrioiyZRQp0um9Pqsm2mRdjs9pS7bCSNUDWwrdylJrfLPGp7mVqoDKLeHyjvvKRFDyCZ4nIhMMFG
+# data dUIxQohxotWb1PPn49pcdULezVcTVo+6tnev2mXzVLhgpA0n57S5Su1uYhu5l8XG5WVvzszLW5at
+# data drjVCQ5JPgvHjVyEPiRhRtKIJrW4neC+RXtvp7hv0cLhuEvQnG5rkZBEcXmZTXDYt4lVIIkFaj62
+# data apLrS9SeElvZcClKdxTb0eSlaqwXowLqfpBUbNuVVFbhcJDi05aTZjC2UtvsoZI2/h5FkbTz30v3
+# data u1p5OO7N7fwtbVzsuq8yQUChGs2LZsXfopLS8uKbmkGSorT1hUYXmnxkotCybxTrOer6mEZHkG03
+# data RZU20jh3hGa6KbPxOoBe04R+2/whEckMVi/obvhF59PvdL5R2/nQ8a4XHr50+GBH45Ndb7zs/dmv
+# data /lL10ILQ+8pdO9DmpTs8tlIn6dckT6lTWC8SyDqQsNOVWCBAaHpxqoe6rbtsxctCPS6rU73AVSrW
+# data laSUVGKzFuMsgTnpKiXDTrwMr9icZbggRB5uMXUgunh5Caq4QG0uyF1HUxdzXKDOuStfnbtqnXqd
+# data ec3KUJdtZ4XN7cEqESe0R4x6je2HtiKPulw4yOyxFaOJsDJi0XWrbbuQy30kK+SndttcCIO5ZXOX
+# data LfCorcXweewYQ1Y1iZgopFfhsJciW5QrVS8OULqcVbgc6mVqsv4Flj8sbEkVbpew4heR2wk7t7nX
+# data qhMSnK5yT7l6gbiGL8CFsnJcqtytXrBogbpweKAkJBSVl5Wh7Akee6mtvMKjTsa1Umul4FcbqAcL
+# data p42UT52sM6QapfEz1QtWlu+xOxzWpJREzQIyZP/+tqFOMI3tLbEU2+zb1QmhC0PJIoshQRsZYcle
+# data lLTdVmZzWT02cQ6Kg6vruaNdp37a3fRi11OvdB6q6Tz0S/Fv12Ove4/u66p7svPxnwmjbCNSiRN2
+# data BzhI+tHqBRmJZKdaQFJLXxiNZtWIA15MelRyda91N9V0Hnmx490D3vcakLSQKFp72TipCmdJ3KMp
+# data h+6w7f7WYOJuuRlBAqHpeoIrwjqyYMHeRRvnWhP2ZCZs0CSkbU7YhHWEVl6oZOejb3Q9+SvSED+t
+# data JqUKLCGkxvfHIJkH0LoOG077Rmn1xo8cyB2lJ7kLnbwg0Jt0go/uzJKUwPUE4qzwlCS5i6xlCTAF
+# data bl+wKHqkfsuEKglLoZDs2GrU1Xe+UCWtRqikGigPrUaKVjdONcZEHlMNNVpwY/p2TOeS9E2bvjNj
+# data sf1GGxBCSnvVwzvDdix66gTzTvWCe8c0T+Fw+xR+VwMV3r4RvYq+RccmJqXfvmz+5nmLf5SwaXHs
+# data gu9Zw/mx96NkMYsKb39gvljT6Pljmnx+9PD2832qHaM2k5UHO796KwpdjJVslemOtatXYUErKncV
+# data J6pzt6mtZWpbGcnFpd7mKi8l/nIH8dnLYHljJfBgH0RS4jbhxtJWanXAkipFarCnRhZJeynsuXhh
+# data XSQtU+6y7xHiqh32sh1qtweriposFO7E0J0uTKKRThGXP9otZB0UVgUECvT9TtfwCLbfnbV6zX2a
+# data Fcu3ly9aOLxw7XRtFhea+3e65s1btuiBsWYTDRAYQcNdtTiJjCFkJd2tR8UToywjO754CVnEjCT4
+# data gDizly3Yu2DZsgWB3hlJcGy64hzY6SJTYLtNrdMHNuyRy5gZOo3eOHIjLk68p56n1i/E6pZg2xlY
+# data 34SMAnNQ9AjZCTb8ZuwRpU7PsP07sm2Sao21Mr7FNo/HvA+4SE+OsdhpYmL3CWnZHG7bdyc6flLD
+# data icA2eWBUJWB8vPmOt+a4dClXZzqdanEKfHnmQOfpX3fWHe967Imuunc7Gh+HTdL9q2PC/Corv084
+# data RxRhQ0zAqE/YplUnIdmipAon2RjJ0cFWVryMNHQcAi9UL1ZrDSkLF4Y6rG7PMmOqVqMNva8Eu6bY
+# data HSQI6SeynSGe0JT01OB22LCYJIsm97hbn7Pc4bh97FIqDHjsmh57WYUtNDBOvu8mNyoiJq3H9q17
+# data lCQBqcUrRBqeYwRCpYcXePGKJk2zUCgYaRaS/3BEoRijJ/SoLu98563hfkI/jttP0Q8sGJ1bsjGw
+# data zA1v1Uinu+nRrrqXxHQuPfpk17P13sPvdZ79Kd1oAvE1I4uDaNTlW12oKjkgo6Dlu+xY4hJg5Fdg
+# data 5Vpr8yRkl5fvsMPaEY2YRPUqm2DZ2d1Oh3U3mSiliaMSLBLCkxOG9b4d6gWj7qnVnnJH+X02V1ws
+# data GuxH6qR7cSRPEGOkb9yY7nZai2xk90qiE1MKd8XWuKR7N96bvmnR6LDx0dELl6hRHrsH6cY746OX
+# data CBdI+EJXbFK8Ojo6Xu3cqN20cMlNqWLqIxIpy0ZT8aaNq8s3bVxZumljpnXTxlz7po2ryjYtSyLL
+# data jbTgcxF6ibQIxeWlVnvZssLE20dti3EblxS6RoLtjV2YtFBdZqv0jF8MUkKhUdaa1641Za7LXDay
+# data c87bHL8scXFhEtk3kQgsbvcyEv47UjLhmHMXjPFc07KNSEWMXGEvHjfuA2P85lUmrA0kPZIdaQTE
+# data XBgYzVihlqjJikWuxgslGpPCgrEG8OiRR1dcOl6iRxs8ZA5gTItzAGO64+yPO0+f6ny6vuutn3XV
+# data PSYaqp1Pv9nR9AJOXd7n94tjXTT1hLVNmtX/y9PbqFEoHMqGj3IjR9wkwSQSnxHRw9zNRjwtrlBW
+# data 7+O/7qraN05ZpSbZcOv8YPhIh34o3SU9zY05z/7jWdKDpvSSeF4cOaViebCX2RKEh1vC46sEW6XT
+# data jlz/Xhgh3A+trkRPped7hXOUF+0Y+8Ak/Vta5+alVLIBitXtqj7Y+fhL4go6KhXhuKuhi+KwFSLs
+# data aeLCHSo8FRKb0fvGY52/eURcpbt//UjXc78ef40NZe9g/5nY6Upwlm3/781DeP6fkjL+83+dRpdq
+# data 0I99/q/V6tjz/38GHjTnWXh+5I2QnIsT3g99EcJxevJejRdemAbpOTUXintR3K3CO8YIHccFqKTv
+# data uQLvx8i7Nr2EGbzIwH255D114F31THqPH/N+iqBBJzKIvr0i9+tuEPICHbhQyYv5kvvkPeSxG4S8
+# data QPKub5CWa/gdLT/6nXqs5B6hWjfCGk5k4N6dnZ7i8doymL4XX4P70vIVI49ifqR+RCNoOyxfdRfn
+# data SJ9v+PT3//FYsvlPu6483PFO2V0fpSVhPU9yFCdgja+oTLC6Sku2JbrLE5Ol7wP579G/sUGBfg2V
+# data vG0n/lu4/ZJwU8GNEn80+KLET977/mBMeH6M/4dj/IvG+FeO8bvG+N8dk59mzP11Y/wzJP4poGHM
+# data feUYv2VM+H8dk1/4mPBRY/zctm2OCncJ56zwFJVg0bBuLXd5OLen2F7Gbd5sdcNC9Gwmux23bbvN
+# data 48Ydl8NWxpXaSmGfE1+R21lGwpdXeMjVIudu4WqJC9GLKq2bt9nLrA77Hhu5WVq+y4bLGAZFm8kS
+# data 5dlMjGPOZbW7bRy5SoZDKrc8Lzcre7MuUc9tzl23cjMMRNt2u9tjc61bme3A7rvOutVB0tleWl5G
+# data 09ksBh034PAYkQnzaOS/8XxkJj4uabcIu30iiVtD/WTsk+8sjlId9PP0uwuZoB3wT8dk6CaKcdpL
+# data NIzjfEQnc1w/UTT8ENFpHHccOgOT5gRRxKsniknXQBTrVSNRdPoZoiqOayaKYf8B0Qkcd44o0j9P
+# data FCVtITqJ4y4QRSXaiGJgtBPFBL1IdDrGUUbCpTMc16OsOtutuJjQqbj4Uueki09fVPp+01l4FbPg
+# data w6f/POffDvy58OqZzoB7ncSdJ3GbJO6lErde4o6XuGMl7iiJO0LiDpO4FRL30Dcj7n6JuxfuhEu+
+# data 1RlX+LmfD35wcueKN/62d9k10+Q34iwbB+WaWSX+gYYv1ad59URcP9vte/qHuXGW3Sb/wLNfLi4M
+# data XXylNXv2qa+5B//6h4lX2rODDnGxk2Li1632+XUHf/nRJV4XZ+Fjgp6X13CHeN/M61zcJy1BtRP7
+# data 4lWc77khrm9yENenDA177QvlnZYqS45lR9S/DnIZIYc+uhRmenLQmMH5Fn4TbrnTwvnmfcPHXI58
+# data bFCpkV0LHQjpmyAL/slbX1eVv9U28esvt63uP+M65fTPvf/diVcedOqq0i0P9z+YPeA8VVV++ZaY
+# data Uzv9A7u+TLZEW9aZf/BHeQoXjTjFq31VoW9wWeb01pB5q32cko9NMr2ZtbrNdFmZ6ZvJ+XoHNTnK
+# data uZUmzpf2TVLOxOhcC3HnfpOQE/y8VnBnf7M4h4ueIriXfbNwxf2mjSUTTnK+Pw2Gqv0DWV/OW0Fa
+# data MBItGPxldlRBVkFmoTfkMK//ZOcE02kvNzeo9qNLyqm8r/bqZ9CCkxNuC+r5Iyf3hcgXXZV/FTHI
+# data Ncdflstj1vHaanN3a8gRXneb6Rde56bVf+vbyaeoTbyv5EaYRdmj4IQrPuuNassLXq7pqW94YX38
+# data cC7HfY7FrB38D/DfwXODPFeAe6jxBHCS7MwPLYoGvuHzwcijQS8/b8I1ubJBkbMBm6R/4F/+6h/o
+# data +Ov+AV74zipC81JnhPqlTrnm6Ysy9SEvdre/zPYn8ev9/ssOhMkn+15OyIqQOypN95v2mB7OkrcE
+# data rfhjgfxk5HLncq7pXYRpBO8A88ianKNaUWlS3XG/6dZZe0wfT+Z7XuZzw0fHOYiwB8AokHz/pXw7
+# data dEXoHST1Wyt3nFYhZMxJJVqetHIOStvkD17BR99vmuVUnt2AOL1/47kcst7DnQ5+gPaR3yYf5G9T
+# data hT6cdbXVuXzw7dmIv6Hktkp+kfbjwkrZoqSWFytnrX5dmcA/aAryaYLMlyOmDxb6Bzb8tXKTf+Du
+# data v0YIPc0vfqzpGLdMrfAtVZguPxtR3WTcRMowSbgrWzzp47AVwb7bg+831eL60r+GruBQrg1bBs/C
+# data wJj/795l6q9QlkmkfjA4/hPlbCZlhfsXUOfbCotylTnyR6ZXsrhW51lXScQgf+vaKPcW+eKT6/pb
+# data /QMv+/sQ34OwA28HWyZa+DenWIyWCIt/4Gm/Yq5/4D/xVwPfJ/6ok3MtcXD9h//zQVMzF43ZmazQ
+# data K5bVZCnbPs424s4uIcbv/PJ631n5opqmk4W/LFyRoZyb/RV29jTuchhXdXmtfKCV13UgT/XDjV84
+# data kWfIPE79W1Xm1aB+hY9X8Mt+2/NbmbznIfnqyxmyiGvB/Z++9Ye3Hr4skz98WSFve+vSH5xnB9/m
+# data 4xSWSZbZLSFzed8t19XxXJ8shOvjgya3hPSYODuXwfEa3hd6PYM7xoXquYSg9uCYZKfRMnh2lvpr
+# data r+cuflnsLLTbgq+9J7/mVivfTvwDHxfWGhqzPjtyhUz7s2vyaQXKetw53oRaapRnZcbguKltn3dz
+# data PsWU0ClTwsO4CTHya7yP12SEX/ae47q9EwV/h9eKcZRxxapT5ipz7jftNlVijXN8QVL51Bup/hj1
+# data fv211177E4whP4yB524jY3HF7AWLQz+es2J1/wOuOblzEG96shgz/4uZK0K0vJGU6FZVSNxtYhlC
+# data o8KjoubPmHHHHpOs52F57Q+VZyOou2DHoHcqdUc6rnjDqbvN0eudhBwedE3MnTScw0deTn0RZerz
+# data +Xwvoky/Q5lewvz2wF0CFoL54FKwCPeugeELnW/L2jRX+X5Vy+QV70ZPzg1HegW0xH/r5dPyoshY
+# data u61EjTBCn6b9NfyL7CBfSNCJjJ9uis+uuSuqhNdHbbns7cXaMg1pngSNb2fPDrKQlohCOV9z3Zob
+# data hXR30HT/rRdrvIKP464p+hV9CsXqy4qIKWL/D82MkWmCE7hr8q9e7guVi2qQH+uRK841xS491tci
+# data P/V112rVxyqk+yuXMlc1nO4fvGqL8SzXVINyvHcrx72AciyFuwjuh4QyKSqP9U0PqkuQtx3I4j+u
+# data yQptm4T+naibJLRiFS3d3l7ZNcUUft75cN4XwvP6oKt8n2xTzMmsy7z807fkdxnPRsN11fs3tO1t
+# data SHsT0sZ+uTzEUm15xjLbwsU2ZIV9in3x0d0z+RRlLR+zBvOp2b/S/LdPeb3Py83D+hw64M0q4Xsy
+# data +fC3n8kK/SQS5fj36MjcSJTjGVoOYy+3aO5nD5ccyprd+n6JrCdLfjhrZqvcfihrRms2/k5r5Utq
+# data uCr7yZ6HJk/49KGs801cDB+zP0vZ/kxWQxOn5tWRpvCzXMzXXi6GUw96y1Den87iuBixvKsf5UL6
+# data pgQ9Uh9m2WfBznMt6IraMhF7b4juD+G8zj/Q1bPYMs/JR3Nzg9VcjX/gSf8i7NzBcznB92O/Koab
+# data O8uitIT0qYLIlQdwRYnQcRbi2+VXxqiiF1rE0OX+O7GX+weUN+r7OOWC9tN9wZMnfRZsCI6RI4ZR
+# data iLHJL48Jjk6jMe72B9UT22LWYFB4UMyswWBulkWWxtXIjFhR/XzKcbOqhUv8snWT+YvWAS83X9nn
+# data X5JiueLlU+vNv/+Mm3ev+YrX+HaQZUJJmEV+eropMnquRX0bZmHPvC3Gs8a35QuDLGGW0I/D0fK5
+# data U8Vxf4K2/J4e/8CLN8JyZbNX+xZyu02NTSE6jNUpC03PfNPMPfNNsTb8mtzX3PNnjoy3/tkcdysO
+# data qKfRtu1wh78tr3y5b7qiLl7e9gTG2aGsCW0TMFozXRNyJyAX+dcyt5iPpUd2TT6F6/kvjoy0jEpl
+# data JufjOfRZ01NI51Qkx32FdMMbFJUHsoIwXuUfbxpUrOBiDncRdS5Xvl1wmozgvmhxHZBfmRkjpjyr
+# data h6s82jddXocZSNawr6LFNSwQ4guv8qweeaxHHiEo91S4DXD3zyRjY2B1yKJqyy0W/uCEj9PJChid
+# data lpsuxF5M0798WWn5fLDtqH/grJ/YDfss/O3/0yz7VC70GTc/xcLXbrAsRI9X+n2ng5OCsNaF+EKj
+# data FyWlZi7ngnomKDqyyWoivzgBf/eDJHQGwm/x77/MyYnv07eIP/YGn3Kv6ZfmP7VO6OMnnPeGXgvq
+# data b+i76/YDTVwsH/sXL0krFOtIv/eVa6HTVl/eoVD0rFX83htMUsdux/sM185nhTXxsVzsea94JfHa
+# data gZm/EWKK/vnXwky/9l7A+v0NDh6T0R5kXcccyQxZON0y4WMT2iA4OjvXJLRBCm2DksuZ2NflPVVc
+# data y6BJl3HFkJ95+bd8aEyYZetUfgl3TXblocsmxWCr6fK+2P39xy0/9k0N7pgW2qIna060PlcvSe1/
+# data eS1XFV9FW+Q+Xq7EDOL1/oFXrwfHf9X64VdV00KiyTWMyeuqWGX0h181T5si7N7PXv/wKw5zLkS4
+# data +/R1ksYHfZN4IZVoMZX91yfHX2mFe4F/wHtDYbl/9n/dSu5ZYE/yBhLSP+C6rkq60hqy4H/0TZb/
+# data +VaSF7kr3iu+zt9+pfVYn1JG7HblXPRv5vrOFqwhX+OAPQHjpTlKXF9fhf8/I8W15Xns6M/Vh1he
+# data GKzWfDZ4sJ7/ieKQ87T95OeDsWn/Ho2/M0EVmQvT6VxovvRuHzdZ8Zn6yPNmvj1ucdhnnw8q0n6P
+# data sAqEVUjCdnv5I/LF8ra5R/hk5eIdH38+2G1sQbjuSFA5Eu6C9/PBdmPGlc90GKm410buXakQ2vtD
+# data b9ugQiM7JHu+bTBM8xasg4l//HywEaH/jNANCN0gCf2m9xQNcQwh/oIQRxHiqCTEi0iP4+60BB3y
+# data D1y/FnQkPG4iylWF0J0IvReh90pCP+rlo2WHH8p4JmvOJwqNsi9cGWlSmBqQxy2fqPp41aSLoX18
+# data KH84H7362nX5wcmnucTaVswz1TJLoyXPssr8Uqv8SEPPbycrhfbytnLqJ5D/LcLs4xcojqw4mWYh
+# data sZ+4ziNc8+S2piUW/hBvUCT5WldfflzGzZ2iK7BMfHNNdmC1/2s3F1NrmXio3jy5deKRl7MMLZ8P
+# data njdcQbuevwUMGWnXOO8SywZLXIliLimRf+Cza3EldyKvfdeQB+6UwO7+47WekhVmebuyj1eGp1zw
+# data vlay+vIlOT+3pbD8skpOzjMbLKSmkZlLLMoM/8B717q8Yn1113/HkRKT/i8w/A35FyD/Akn+3V0L
+# data b11iUSzcYDnepMBu5B+ouzbxMKfeYFmRRdZRknpB0/qsJZZcwe8fOHBt4pGCkIWoUYRhCCmGI8Vw
+# data SYpNXWrLft91BamXElavB+Ffz+r/NLTPn7xg8WQywlJX99e4Ph/smAEGk558SOjJn3f1xnZjnF3Y
+# data tjCaP5Jv+ZEJK/rWNaafYI/4yTfN+TKMh93X+MMKoTc+GNox+7bFQQflh0KR5rEZwVeejcE4Cs64
+# data sn0qSe3+rkXYiScdJ2dP/8D8bvkRfn5B8g6TfFDtmPQmaW1jpVZoN+yBV1eaQwb5CRlf/etDSyoL
+# data MuAO+9L72aVg7MpqC7fgray2Jj55keUw8uW6J72uOnTanN6us2D3MK9vDzpinXklMsYS89I0pNG4
+# data 7oksWa3MNNB6zsSnyo6cyvqkfb1Q4p5r5G/kNcVs7IH6Arh/N8TN7wgPsZhn/4WTH+ISMtp/3fPB
+# data 5D1o2/aUjCv3oHXbpoNBpHXjhdYN74ocDFGrLTGVoYfXZsifVx66MfDUl/IjqI/sz+u46KLZikM4
+# data 7U6b8JNanKjav1E8P3WQv13xk4KMcOeE53ndT7O+bOcNL+GcHFN7OEvRFHx4zazIQXk4n7xvnexw
+# data qOlZb3DCah+vUjYFzQvqIaNLJlccUvX5jcuxksiWnfAqnn8V17lFyqZay0eDyirSvq/0KHnZ8wWW
+# data oGfQ0kPVp+VHgg6fypr4WczzX4UXWP5YeCVb5guR8anTMmXPiyvh51cbsULJWkj7/96LHJXt3gKc
+# data ePwDS4YUlg/nvJ3VfOWdqnKfPEjRE6R65HJnpXL+8Z7OSlVPkFx26MM+hTwimlvc2LQxK9vc2JRt
+# data icYa+3HIlP/4sC8k5HJUmqXAIv8JLKQh+fM/u5W0tHxI9jy56h+4cY3/wX/+gU8JSvhj66TX8y0z
+# data LWRcbf0mZDb3VX3Vu7Cl4j67yxIWk/m3eTsvY+/hhb3HHDTYar4cmvJmRIbvtSqs4MpjfROCg9BS
+# data WssKSzpSLg3HWL+qg4/kw6f6B0qv1sOe4g3BSd2tMcJ8vHyVrLMZvsf3cdHlPi77o0uyGNnz6y0x
+# data teIo7b62wfLZJR6zbPtQgcWEGA3XJvYZVUEWs3l3Oxmz8ClXmrmv3qviFgT1+dNWm5uvXIf7B5az
+# data WdxXt+2D5dlX7lNxETE52fJrwRwX19iUkaU08UbON/kGb1TFZVyZue/P2DV/G/1fuX8Wds3/Jcy+
+# data v3RgvsAiJW0UfnUhcUcXWGQp/gHVVQN6CHn5/Mb1l5Vy2ZECy4ZNhzfBDojhYu4wZZrIyuQf+Pqb
+# data xj7Z5C9aSZ+ehqurlU95MysUluXnWGFfz2pv/Rtsy/tnp1jkh/pgW76T9eDA8jflR7h5L2b5vM2w
+# data 6r5xNeU2C2X6jVCmwx3c/Khog+UtzOQcy42BrL9mWcRe/OpqvnluK58alHhrq1zPG85m9bWSPS+o
+# data RWPh5i+y5CLML66mQxtniqV76WqaYDVf/iYOJ1LOdJf3L5/x+v/ykrDkHP/0VRI/uHWhEOp/0VBi
+# data fvx8/8C7Vx+y/Jt3pDwZKM/VL0gOpDyvf0d5MhHmXpQnE+UR15x7UB5ik/2c5jRtuDyZQnmWD5eH
+# data hHqahhLzI+Vx0fKEYHfTCiMQVtRVxbN8ahV8WsG/5WqVeVKr4vAawbcevpDWNfTeGviUTXL9KvPn
+# data n/KGT7rICCTlI/dMV7mTfCppN7O5HyO4pStUyD1+RV3WhI8LMHp+F12QWyAZPViP35MfWW+RPV+X
+# data FVP7myZ5jezIXMyrB6/KMOJlh5SLH+x//Fdzj4QsnvDxCvT0AdeK3BU5Upvl2HtzhZngH7Bd5Wvn
+# data Ht6AcnRc5dXpHRqLbC4py40Bj99sDrbcPjDnDfVs2WGsohpufpulOZzz9VyXHdk4K/hQ9q0hh4KO
+# data TMAJtygq9NDtnY26BdxDOFe+Op3j/gp79G6474f7U7gT4V4L9yzYWVPhNsD9I1zvgM2qgjsC1/8F
+# data bm8Ex82Euwbu0xHi9T/BVrs2jeNcJE2474dbBbcC7oVw/wH2278h3JdTOe443PVw/wzuZrh/gXD/
+# data cwrHzYM7D/nsnMxxvYjTiLQ/m8RxOXBPApMnclwTwv074n0VhvQRzve2wqJQP1E/2TIdp+PggzcG
+# data FvtVB3mNHFZLnHNCve/sC4N5Gh3WNH7u1CPBx/lDU45whz66JDeHH/noUojHP/Cnqz3e8Ld/XK+s
+# data w1U9H4NZrf/oEp8dF0tOiv/janB9OE50BafD0MvXoifkhgm97BV6+cZATa+88nBW8B8OZSk+9g9o
+# data viFnLJzb1Fe9XFMcyrpyAtoljDy7iTvJG8Ox9+w4zauVZ8m5abEucG66RlNz9GqWqBb3fMypv0D8
+# data T8I5zh/KcW9MJs8XjCfDVppmP2CKGOTn2JFG+EUV0kjVqYSnFPIrk5PFNO7ojcNM1PRycZdajWdr
+# data EPdZpPMe0rFPJuW4MfD8jeyo8Bby1GrCH0Mw9u50heSGCGPvDreYRlxviKZZqcRZcQ3i3oe4WyYL
+# data tndmkGWGZY6l2nLp9IaT5LlCqU58riD/eg2NG9qrUN8YKMFpICvqltapCLNTNzV3qiRMr3eKhYS5
+# data G2Gyo75omX9Sh3lmRKnP9Chi4iy/u8Sl/u6SzAN7cx95N7IE+Wcj/yvgLXAbxbJkk7KQJwzrT6ej
+# data Fptd9Bz59T20JB/2KJHmsZ4qpM6rOYyN226EIMfQVi1KtU+nydVKwnd5ubiPBhVVQZ/9y20cTm5/
+# data wPz6SQ83l1+qtKz2hSon9oWp5M+g9ZNeO609SZ6uyF/XWXjtjYEnbsiPvJc1v2U2Un1WNzt3tiTV
+# data 97ya9D++pcJJeRbuPqGbmTtLcveEl9cqr3Fq+cI/tIbOXWHRobzFNzg1j5VM8brs2WmXJnOPdE/m
+# data 4izC84qHuaYDqPtJFcddwrwohHsf3OfgDoZ7Mdw1cHeDE+G2TiLt5F8ejNP2RLTSEpTgRd2S3CXC
+# data eHHR8aITWmlqj8Iy1yITWunx61WW+j7/7aGtOsR4WafN1UlidKKd+BqxlYxCK3E9nw+eOIoT87Kf
+# data Wa6a5DXTMUJ/djr+pPz1dEuwsE9dvS4/km1e3BKNfipzzc2NlqR31puPEG2X80/fhtze0N2We5vk
+# data 7q+8R3tCuQSstipV3skcC0lzgnA2uDHw++t5lnNePvZD0lbPkbb6MdpKY1GQtnqUa9qG+j+h5Lg0
+# data rBt6uNfDfRTufszHDqgKfhf0Q7AnhOPKJ4rnS/J0+4n6Wyy1KNePLz9k+Wxw3cEXBgvrnadnHMmy
+# data fHSJO8RbIrB6yO+BvVfvH3h7cIJwNlp9+TGFxjJFX5wdou8IJ+djxY36k3di7PkHsm8czdK1LcJe
+# data E3zcP3D0xnBKcyOwKgXSavOSnU51owCxZIgVh1i3DMea6f+L9+fmyW3JhYvX8ZqHzFdbFeo7hTXv
+# data 5BBZ82QtWNFeafVyaqPzba/vbVgsmB8h6gjLxNnISy4/NOGT+WSv0s3PnS+08ZN0DGguP5ggf3NS
+# data +zSncu4SC1k/5l5Hm9aMtGkQVtK3v65arfpENndaldKyBGEmX19iibZMmtvlDc99Mmtq+7Qq+dxD
+# data zmA1uccL9ybMPT71xsC1IeIOnfu7r1Rcq5esWn/UKemq9SQdA7dnTea2ol8ehYk2B31xEetmENwv
+# data gHfMVjY5lzf7YvdVZ2VcmbFvShbnu2Vf/dWqr05e3Xfl5z1y+W/75sgVP5f1yKcRu/8lC9f05ldc
+# data VX3P+w9yTVk9Mllc09Ge9531Pfsk/n3wZ0r8mfDzEj8P//vlkvhbEF/i3wd/psSfCT8v8fPwv79Z
+# data Ej8f8SX+ffBnSvyZ8PMSPw//+6sl8TMQX+LfB3+mxJ8JPy/x8/C/f7skvgbxJf598GdK/Jnw8xI/
+# data D//7SZL4asSX+PfBnynxZ8LPS/w8/O/PkcQPR3yJfx/8mRJ/Jvy8xM/D//5kSXwO8SX+ffBnSvyZ
+# data 8PMSP8+FW5zLYZOrObVzORkp/9I3R6a+KvM5lytPkvcsnK/4NLdwsEX+tn/goxtnu4MzZNe4r37W
+# data I+edy4WPCBZyvh/sq7rMh+U05WbdMZvzzdkn53KasrOewDicLYzDmH2nrj58Ban7jiJfkoPiKNcj
+# data m4pxyD1Hx+EpYRxm9ODw0fRyz/vuU8I4DPj3wZ8p8WfCz0v8PPxkHA7HLzoljMPh+PBnSvyZ8PMS
+# data Pw8/GYfD8deeEsbhcHz4MyX+TPh5iZ+Hn4zD4fjZp4RxOBwf/kyJPxN+XuLn4SfjcDh+8ilhHA7H
+# data hz9T4s+En5f4efjJOByOH3NKGIfD8eHPlPgz4eclfh5+Mg6H4087JYzD4fjwZ0r8mfDzEj8PPxmH
+# data w/Hlp4RxOBwf/kyJPxN+XuLn5WdwbsnBqdO5vO5ywGVs4tSKptWXe50ZsBhHxicJG4MxKobi4s41
+# data 4Vyc0diE8ZTB+cIauYX9wnhtGDNeZW+v9im56wODf5WdJd+MkO9FyJcyy+i/gTKBajjV+VRTqMqp
+# data BlONoDqJ6kSq86hOpRpHVUY1kqqKaijVACaGco/lr1o+MXRWKJebY1rD5Zoy13G55lUmLqm0zJNU
+# data lEQ+dncnrb8rNzdJ+ElHZRL5At3jstnc4sfHbqfNusPmShA+800Qf1ie5NEZkxMyNcYEV0UZ+d1L
+# data gruoxFZqTdpxH41Ff/JlcyXREPRn/oEfTCTtdCU47B5b0i5bWXG5i/77ANttZYlF3Darw23jNOql
+# data y9RlFaVZdo/wKX3AiavaVHIhrqLMbd9eZitWO8rLti/cZXWof/CD4WDLlqk13HCqm+82r1mbu3rV
+# data 5pW5q0gK5BcZSIIIfOMEyyzgdBojuemyuSscHhKaunBNl5aqN3I6rRhZ+AEs7lMXKaDBQC4IVagk
+# data rkr1UklA4fpu4to9fJ0rkyS2SJ0s1l8IjiTVeloX9dxl6lV35eVxcePXbZFaL/zkaOG3FT1u3MqO
+# data xBPzjbOXeRYK/+gDaehhD+4YuK2kedHS2hSxkd227e5Ascj35w5b2Xe0fqm97G7xX3YSvs0f8ZF7
+# data 1krpvRHft/bTSIFtRY7h8hI3rieTCwna76pTYLBll1hdgdEmunE9d9U6bepIVqh/nq1su6eEhBvx
+# data 3BywqGgrHbvUJQxdToxCmoj8jgrzr5gM2MDlpeLlbKvTWmT37Jbemqc2ig37d2qMbhRG4reP+0DT
+# data 7vqudhUaDZexFJDw1DUq+Bqz2bR57eq81SsRx2ReDr8Q1R6oHSn2IrVxZMxIayB0hNABaeKFcada
+# data SqoRyOPIP/Q1PPo1Wl2yPiXVYEzLzMo2mS3Lc3LvWJG3ctXq/DvXrF131933FKzfoI6dt2hxQmJS
+# data upi48OsT8rskoqM6S/jXO8YbwGIpEkf6GIEStFyxfTupTqAstHfEews0C4SuF3qduBakLbg5nWWB
+# data UcQJpQmk9O11sW4tKrZt215i/+EOR2lZuRPrhKdi132Vu/eMtMTiJI4rsjqK1tq2k3+OLCuQG0fH
+# data cjb51Y0wnsR9IozuNyq6X02k39GGUyol4axOJ9ZpEnldeVbFtm02F7fd5llVUbrGep8JzbeyvLjC
+# data YXNjLfCIzizxV8LcNjvElW8rszo8u4US5Fs9HpurzE0TILGzMZyw6xS7OX9I6OSIWVMjImeDs2bP
+# data iIyaHQXMnj0LlMIfGj5ramT41BkzEGpGZGRU1Cwg6mb4J86YipBTZ0RERs2KjJhNQs4WEhub4pSo
+# data GeEzkExkVGQUUkTGyDRy9k3w8wQyQEEQDIQolSpVaFhY2MRJk8OnTJ02LWL6jMiZfiEYggQFBZH7
+# data oRMmTgqfMmVqxPRbZs6Kum3O3Jh58+MWJyRp/WK44GClUhkaFh42JXzq9Ihbbpl5623R0TEkiCY5
+# data xbjkB5kmEpCkh4ATJoSHTw2fNn3mzJnRs9Ux8+IWIVRq2tLbsyx3rLxz+9h+GJmzuLWW7DfoUsfu
+# data lVgBuWKX9T5LuavUKo4Ofvj3AaKdMRJV/HU3HV/uzOJd1rIipI0U15VjtxdiW4uLzUVFmWXFueSf
+# data +3PYrLtsGP+24rXljvLS8rLs8lJnhcdmsu+yu8tdQtYjvU98efbtJR5LRVkR+cF3YFghBzqE1haV
+# data u2yjayMGklyzuzGubC570ahrmQ5nibXsphvSGSMMbKFxRu6XwvjJ2k3+Ob/R127Oglz9lkzILXOR
+# data nfv/nH3Y9h/+B3nJv1EWTr/1J79VkI6BwH3yY4gfzbrxbxbTau7+aM9uJ/kdWbFta3R8dLlbdNqt
+# data ZfCVWUvJrSJXudud4CkvdxSVWO1lCeR3y7hL9x4EMBjgtbqKSmALFnkqXCSStbQ4VR/9APvFFgMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMD
+# data AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDw38XOpUc9wrIw/04GAbGBnHcRGjBAo6bCa27wXO3
+# data QhXgLPAo/FHU//UNf3kDIiMKFy/nuGDoefhDoX8BJ4Dh4HSan5yk5+c5GbQSjACngLeAJxSiuxA6
+# data FZoPTgNRPG421Wt+fzmSV96ALkU4v+jnfNBw+K9CFf9A/Y/d4IfdmqD/5xwP30iuK1Dj5dnZ6eo4
+# data k22r3Vqm1uoS9YmahJSF1MVl6hDMarNutXN8HJxBhoRMLjg0JFPJq2ShiqmKaXwEP52/RR7Jz+Rn
+# data yaL4aJ5LdJe4PS6PdSuXWFbusSVuL6tI3FphdxQn2Iu5RHuZx+ZycsLVEqu7hEss3l3m3l0qqscl
+# data 3tllc7nt5WWjPJtxz2VzkHCiw+nwkPTs+OuxVeLvNnhwq7zY6rFyiZlrVibaKu3FlVyirWTzNpe1
+# data 1EZLlJmVm+Cxbqc+p7Voh3W7TUxqs9Xlsu4Wkwq4kaG11F6EwpQjEzHxrW43l1hUXlpqK/OIWVk9
+# data Hpd9a4XH5v7e/UzGYQhIxp2HFxnLSftHBBlnPA1Xy4ucKQkXGC3zwb9hrJFwZPwTRkrSUVBqaN4y
+# data Oi8It9D5IqdhyPwwUr+MziPCv4yTbwYnjnkSjox3wnhJvjLKleANGo7ME0I1J+bLS8IXgioah8w7
+# data wvwx9SDzzkbDZdF5SlhJ78+QhCuj6QfTdYQwbJx2tkvCBebQuTHhCD2ScINBIrfMHQmnpLpHEo6s
+# data W4TKcfKtkvTvlgUiG0JvDlcthnM+RNYonUglN1KXQLhDkvSidCIV4+T7gmT8qXWU44R7XRIuQyfS
+# data M0640+CkwHqKNazuxs35Ev4OnEzDkXX76LeEa6VtJ6dr4jGEG6TjRToOPqH1DazjdX6OKx4nvc8l
+# data 4cTa8OP2RydNVy6oDOTHHS+XaXqa4X7nhbkqnR+EX4lpObnhecpzyePMo5GyiViPK3L+5nD/J7DV
+# data 7rAneFxY+7AsuxM97l3/5/dxDZCq1wsKjFFtqlZvCFwTr2u1yVodp9b8M4yMCrfH6kL2/5faWKv2
+# data 3Gcvu/Te/u53Hu6qPqjqPvAY/le5PRXF9nIVGRyqrLu1Oan6lan3mUvuStcn64x6bWoa/lNpdVr0
+# data lkob2vHuT7sfflXlPfFM58FXx8b94Qr9bu0Gg02XnoxO1aalGY0qXWoyjfnee979v1Z1PvpY50tP
+# data jY2ZlYKYBYZt5enatGSNUW80JKt0yWNiHnzK+96r3VWPjI1s1Ou12h2Gkq3pWm1Kmi4tRYPIet2o
+# data yN66J7y/bBobc1UmYu40rF9LsjVq9Dp9ikqXkkZjnv1pV8M+VWf90131jd1NdWMjr63INmclm53m
+# data dBLFYEzWkJbS6WlLdT56rPPR+o4zRztfeVTVVVflfej1rvpnup57+tLLN1U/04Zy6AwbKtK1eq0+
+# data OcWoMaIKxlSaUnVt52/e6XzyKVXnk/s6Gh/ufGvf2ARKku80ZBnNyw3pyYYUbZoGXZeiRVn0JAXd
+# data 90nBs6FixZ7t5lV3pidr0OXJqSlGrXakGTufOY6qXDqyX4UB1FX79Njod6WYtFkrzMkeFECvS9aj
+# data PZPTVMn6lOHoyL1z3yuqzuqqzsee6fzFQ10//8XYRCpK7tmVutx8R0q6LlWTrDcmG5I1BpWW9Mfo
+# data RC4dOd7x7rtjo+/M2128R2vevhND12jQ6tCQGtKfkujHXuusfkHlPXy267lXUIBLP/7J2ES0mdkr
+# data 97jNljvT9XodOkWvTTaiV7W6fySR1Gztqj0Gs3MXSpJmFIYGGVnaZNodzxzvegFD4xeqrhdfHxv3
+# data zrScH6YWm3fr0jEcU/UofooWcQ2G4QJ8e1zbnXdsS002Z1UirjFNqzNqU/UYSAbj2Hy9x9+79IvD
+# data Y6OvsGMW7jbkZKenpGi0mmSjNk2l0yWPzXj8yGtWLl+BhjNvS8dMSsVoTtPokKlOP5L3OydV3pqX
+# data SN+/ceCmJivRluzJMS/fgXZHa6HqqUYDVg/9SO5/L3q2E9HLzcudYvRkQyqiBqIj9zcOex/9aeer
+# data TarOM1Wdrz7R9ehDHe/++Kamr0T91xiMO9KTU1IxpQ0GDGQ0n/YfSaSscvv2PTvMa4rTk7VYjwwa
+# data A1ojkIhWkkhX9TMdjU9eev433U2P3lQdt+GePavMLpREo9OlpaYma/U6VXJgFcaaRFri7E8unT6m
+# data 8j5xAqtb57FfdjQ+3lVXfdMal73DvafCvGEDWkabmpyaqktJRcNqAovLmaNdDx/t/MVpVfev93U9
+# data 98ux0Vfm3XFf6h7zmrvTk9OE6aDRp0lL8h3R15gt5Xvs5kobmjTNoE9LTkNMVbIwp0mTnjnq/fmr
+# data XYePqzofecz7/P6uZ093HnxmbCLld2N5LDNswNqk0+jJaE5WaY264RJ0P/abztrHVN7XX+k83XDT
+# data nCCRrQaTG8u00aBLSSazSZsWiPyLzjcOqtB43rqXxsbcZkZMvaHElY5txWDQaZLRjzojjfmbg+gF
+# data LPKqrjef7mis6nrjlbHx96zFClJssFnTtakabbIBExkJJI8k0P3EK95n9qu81Sexn6L23roz3heO
+# data jE2mdAOSWWVIXoFktGlYj7CMYDzR6nc990j3zw50Hvl5x+mDl2pfUol71aWHz3aceb6z7vhNOw1p
+# data jRTDLnM6NugUfVpqchpZIGhzdL3wVOevnvMeOaLqera+88eHSY889+o4022DE8lsMOStwKhAxQyp
+# data WOuN2rGJkIo9v7/jvZc73nvnJjtjJ+aa1eAsSU9JNaJ1jVq9pFIvPNX95Mtdb/9ShQ7txK5Z91hH
+# data 403r/T35SMJpWL4dhUjFWo/VbmSd/H5JuDxI4g5DijEdW24qRpZBG0hCJ0mia98T4+w3puK7crJW
+# data mVfkpWOZIMMxNVlHGlM/tgTjR19bsPvuPXeY71xBtiutMRXFTyUVSA3kfryj8UXvwVNkt0NLjo2+
+# data 3WLamaU177Jix03Wphp0pNxY8ehu1/Xicx1Nj2PFVmFwdj75MFqh471XYEONTefugpLlWLftRqxX
+# data 2G9gOmiFddv4D6azLWvHLizgd68n64wWi2eKLjk1kI5udDoY6B2Nj44zWXN277DuMZmL80gixuRk
+# data snlrR0yy75fIXfmVy1PNZksxGlarSU3REFM0kIi0JF37mzoan+raf5MxZHDpt+65z2xLgSGrwehI
+# data w9RFCsm6753CijsrtHtKzTl3kF1ApzViFdfDGE5OHVsR7ALdTbVdD5/qfOX0TcVYgZlfabB6YBam
+# data kuXTSEwR/T+URuka7Z17Ks07i8nGqMfUR++SREa6peuRV7sPPkkmK/airpMPjU1hfQ7myFrD3Xdh
+# data yTBosXmgUTHORkpBE7h0s319Zxai6gyr8tNTMD9SklPJ/NAHRtbP91164XD3gdOqrocfGWeNuWtP
+# data WvL6e8zZxemwhLHuG9PS9JrAeUL3ndHv9lQaUlead5jIKNCRvUtH9r3UwCr180NdjS+oOt95p/Pp
+# data l8fGtcJ22nOnWbuKNBo6EBZY8nD/f0fc7dsQ12zOWyPGxdqKOSAZOydf6mjEUlSv6vzxk501J7t+
+# data /kj34ye7629KJ2XHjpw9y815wr4Ncyw12aiHMRw4FHzvdNbbtPY9a8wrXKQ8WKNhF6bpA+kI5en+
+# data DRlCBzsfuWm3WHlHdsWe9eatTsEYTsMBCV2IOR1ow7eqO2EAdZw9ip2m89Brlx69qRd2brurLOtu
+# data 89oKskYasM6lCrmnGUalcOmFn3TV3rR/6kv37M6ym7MzYTtgDqbhoGccXiC/I252ChahAkO2Jd2g
+# data MxoNmjQYLcOGnPfhlzqfO9T960c6D72C0XMKFcA+hXNZ58HTndX1MOo6f3zipppUuD2p68zlVown
+# data gw6rG3YrpKmlpfE+9UTX4XrVpUefRKEuPfqU96nXvc/U37Tf3INilRoq7klPMaSkpqToMKr0hpEU
+# data 6DJb925XY+P/Zu/No5q6tsfxczNAwiA4o1INoBbBIUyC0zOEcCtixbFFi08QUFAUBFScahAVnNGg
+# data AnFAcUBFIA4tERXb2tbX2r7ETo6VtiQ3CYqJgrmCwG+fm6tSfGt9hrV+3/X941t7ss/eZ9pnn332
+# data 3ufeE6LP283m3z0pTZkS7jd6ZfiiNHB9EO6G+LNnbf+/daWr2Ko7WfFO24DFY0anhc/GbhOCspBg
+# data CPZBrEEBf2tr2K6C057+wpl3TtvJmctGLw7/GPYGPqqKYVGDR0NE91oORVdxdFp0VWioPKGX76pX
+# data 50EgARbqnRAi02/Kmg/D0xZgvfQH74uP0BCXstYBB3MVW/UlV1j1wstUI4feuvaTFZAZnpgVvjQO
+# data H8P94NA4Gs6NndblTT9g4MBW6xTy/2Cul0+dtXj0gvC5YK7HYD8Bse4YkGfQ66W5esBQJoedVg6R
+# data om53nv7Qifrqd53XAr8la9LCpybjHQtyEcN6BAn9gsWs1v23Okkfk7EKjnAZq0DN4NAI0URQUODr
+# data TvwcINTV7ysX6gsr4ewAn/9BN2ZPBh2bHpyRNNYvwB+iioAgfBBiPahh+27D1svGk2VhSYnL4lcL
+# data 9Qc+g+OH7liOofYdoUxflDEJjuNSbEHhABIM4Tt2xgHB//OusmYv8xu9MDwYZuU/JjA4EE53gaBz
+# data AUE20eCutlXgWeny35nPgqkwnzXBsmngfwLADgQE4Ecb4tcT2rnVcPCYULdzG7VRravNeceUJ49e
+# data LJ0WnjYbqwd4oIDRwWL/t8+WDAVHddknjMrNQuryMcPW88azhYbPjxgPb39HGCF+q6RrwjPgWAfr
+# data Av5AHBKE1TX4f9hP/BpwiYuDFy+A2QSFgDv1w1ZEzIacuBvlVcaoVm+liq7pNp/DT2wuF9RXn6FO
+# data HKJOvvPgZUoi9PcxtijYP0II5wd66x/0lqv/WXcJC0DYUgjHx4LfAuaC/N8e4Q37lfXq7Yaqk0L9
+# data lQLdnsKubf2TP168JjJ88gI4pgWCPcLR5JjXRum/bj43OjpOKgtfkolXCo4EgcHg897aNENFtQ5H
+# data 88dPG68V6TafNeaUQXe6ilr9vne8zjS/JX5rMsM/9sM7ESbkFwL9vX2Y8D/pKn7lkuVrQsPDljBh
+# data bSDWXBylj36tudBV7QGwMCDhyzYDBfbKkLODOiQHowc2R5d39j8E/2ljZn8kTQyf8yH2i0GjxUFw
+# data doD+xox+y+H/pttVqcwT2MmLIWYKggMeDhnYToHXi2pq11Z99WbGx2w9AyHDO/vUnzlrxofgiBNW
+# data IEg8plPUarh0SX+wXKdSCfWbd+j2nYCjs67wnfNqYPTHiRB4TcGP4YJG+4eMASsaAgHHmP9JJ8lh
+# data GR+MnhseFIY7GeMPuhQc4v/6UaC/g1GeY/h8j6HiqC5vL54NHAT05Uf1G8/XXznetavo0SCTwGAy
+# data CQ5K4GjG+DEPBdkd8reO9Jc+N1a/E0qsioOFDwhOHTM2BA7vgeAo8bGGtcfGjYr66qu6fCV2UzZ3
+# data Z6h8x6jHzYYuZgfPnQRHeObJVgjepWLWBhn3HjHuy9V/phQaKk7jpcnLNRb/p8fEpBTCsWXhU0km
+# data HAsJ8BsTFBj49kDw3+5nwaS5a+YEhU+eNNYfe0ww7EE4MA9gD0jGwlqd8prhaBl+rIOndXCr/vxR
+# data +KQOHsFPKfJUYOf/k0df/SE5WhbuF82cxwMDAiDUfPMQ2u9/3W38sknTIfCaMgt8B8RM2Brhh5qv
+# data n23jbisOCQ3ybCqvGj51J98JEcLx1p0TvHrM2DHiMYH4wSZokt9brv6L5tOxTZwUHDhzbIgfE8d3
+# data Cp+NRXm6E/sMtZvxk/X/cBYlVwQu9fsweGEQbKgQfwiB/fDLidcP3/6r1nELFwSsCQtfMQlOkWCL
+# data wQEzL0bE7w5+4mq9ejOEBIZT7/jeldMYjxM6kzkBiv3H4MdHgW850H++R3/0JH6lA65LV/WOXU5f
+# data nJQIxjRkNX76hh/32I6yQa8FqPwMPC/79IlSVtfXHjXkntF9/s4Di2kZzNPlKYvH+sEuAIs3JhjH
+# data aa+7OV1erz4yPyw9bsGC5Ey8FXWqWtCSd87EWeT0NYHha2ZiLzEax0Vj8KHgteH873azZmHqhxAW
+# data jJkKRiEYdjTYg5DAt6YSu++cg9S1XULdNXn95e263WcMOVd1ysO6PRfesQ/YvqwKTpuKX97AQR90
+# data JPjtGeltT/hVwekrRsU7IUrQTOggPjgADgVg50LgbAFr7O/ftT115Z2lCVwILTPw0RwiPf/AADij
+# data gWa/Nm01m4zXNuH3V0blOye7RQlTV62ZFD5r+ViYO340EuCPd8XrUz3b1lhcoDtf/c5+kKWFjCbD
+# data J4+BDQmeKygwGGJucIlsKPT/LrP9X/pfQuqK1cnLRiQlpqQlpv//NAZ2i8HvvPdnob8YrHZgl/f/
+# data 4sCggP/3/v//xH8bwqeQBPH2RgkHeTP3S4b0J1Agvp+Fy3iIH4hEyAHK+iE35u6RfAlC8iUEkwTs
+# data PZnX92vwXZ1AJhFMkkADCfG2nPvm/hrBJHyHrR9bRvztfosNc09BTOKzNEwttODEYVJSN4Qyu9nG
+# data xeX4Ro+4HScOk+oAr2P5enN3i7lnRzAJ37Ub3KkMp7wlOBFMKgC8oFPZdF1mwn+SpR17X24GlHfl
+# data Dydep/ttvVg5fDB1NjoVOGLIjKEfhey62OHyYEvrZV7gaftRKckLRqUkjEhJXrYia0Rc+tKkhSMz
+# data Ukcy14WGsHefXNl7bwjFomwJ4Yq8JTdhJnFy5NodSbK7b3JCSCSXSPegjaK9SJL5lSiblya4LvJB
+# data wnrEEwmhgx0CnlTS+YqoPQtxvw7snbJu7D3YHuyd117snVk3dt0GsG3wvdv3IA1Cb++PebCyxbdG
+# data 8V3AEZBGsXel/LrID18yDYIUjPXu3BjnVb8p15kmHFrXd1Smy/rtGS7rxLGue045raz2XdI717x/
+# data neTDQ+sKsg6v+7Zb3YRRUye8uG9F/6zZp3Cf+LLjCkmscKmqKitY/6S7yyfF41wO1ijcrzbmf/fy
+# data ikvlV7tyO8TVG511vyvc96zY6Gz1+lE0GOB3+xXuP0x0qpR/P8AFbb0/wQ7G7fh2vOvK1L/SKmJz
+# data O6ZdKnP1+LewbT7UO9y6zCVjfMG6j/9hjF4UEeG5AvIf3Ve4i65fUb4cHn3Nde3BdTkbTl3ta1rZ
+# data 3lVP7nfKY7nO73ShC8stukv5/i74553wHuz95M549y54aRe8TxfctQu+jPg7TnTBJ3fBTV3aj+iC
+# data T+6Cj+rSfnCX8pddcNSlvrFLebcu5TO6lKu64Gu64NIu+D+74Au74Nld8KVd8NNd8HFd8N1dcKIL
+# data 7t4F9+wyP0GX8kNdcEGX+te6lP/cBf+rC17VBffu0l9ml/KnXfC1Xep/06W8qQue1wWP6tI+tAt+
+# data vEt9/y74n131JyMzPT5tNUpPjEtISE5HGelxyxLQwtS0xGW4aFn80jQUn5KakYgLM5OXJqL581Oy
+# data IC7IRCuWgQFegtJWZMYnQZgAPaSkpMajuAWp6ZnQNiGZ6SEzNSUFLUrMTEtOsKHQO6AZGEmBQZYm
+# data Ls1IxPXT8c12wPCI0Dp1RSZaiPtmPjOYEuBzIcMMWmobC7OJGZs/Pz5zdVri/AXzMRW6T1y2EneS
+# data mJ6OFq5KT85MRAvxDFFcZmoy/khh5p0EpWnpycsyF6LlGZjr1/1AhdRVielMb3HMDHB1YAwmn7wg
+# data fj6OizLnL43DU1zG9gADYOEw3wSYn5yQvHIpTHX+/EVLU5ex9ee/KU7wT1nzBknxT0C4V+zDRuPc
+# data ongYAWN++KsH8wNGBqEPpkRIw+b7jwy0xSHYj//9H/cdyv/uH/ed/mxRxR7CZguxDZ49dLUj9tBH
+# data CPQm6sgl3trKXsnJzpjLU2z54w4O6k3g73oAhA6bMAQHT2MIDt8dYB98rxpDcISDMQTn6o0hONvh
+# data GIKjFWMIPQdiCIY0BENwqOMxdIE4CkNwqjIMIRqYhCEwPAVDYG4ahmBQZ2EIjjQaQ3DQMRh6QqSA
+# data ITjvBAzBKSdhOAyhFAzB+aZhCAFBJobgSLIwBIexDkOYlxxDCHQ2YQhOPA9DMFg7MIRgIB9DcPAF
+# data GEKwUIihA76PDRAcfgmGEEAcxxBWugxDCBrKMewPtgfDgQhdxNAHoWoMISi5gqEvQtcxhADoBoaw
+# data QjcxHIrQLQxHIqTB8H2wcRiORugOhmAwH2DoBXEghuAw6zGEAMaAIRgJgWSEUctFDQL5VQOvboSO
+# data V3dE161ud53AfE33+Dks7De7/xz03Y4/Hz+/onudr++Uf9Ap/3On/K1O+Rud8lc65S92ypd3yh/v
+# data lD/YKV/QKb+jU35Tp/w6yGd90Ea9xtM6lSV1ysd2ykd3yk/rlJ/UKS/plA/plBd3ynt3yos65d06
+# data 5V075QWd8qhTnn72Nm/ulDd0ytd1yt/plNd0yt/slL/eKV/dKV/VKV/WKV/SKV/YKZ/fKZ/XKS9/
+# data 9ne5Z3YqS+mUT+iUj+mUn9UpPwXyI4zmKMI7OHLEE872c82e87ZXrZXZkc6kncLhgX+kXfFP0Q5J
+# data fhFuSatlHdaVTzleo+qmJI2MEJEYL2/Mr+GMbNI4N389K6oJhQoCZfQdp7KkDqv4KX8gcY/wcqtz
+# data br42nefp6tdhPdloR3qTHdbLTzkjLQ970XfGR/g6aHvRv42X+RoB/jo+YJxbLeHFVUz5q8O3jinh
+# data muu4deOeUz3ZEdMbufkQ6pvjc1xYyuJGOJWY1TmckVWa8iRifC+acMGUHTkOog7ryKfI61dqroVA
+# data D8CGboVAsQbSTEi8SLDBtI88yrSNa1/kYCGEEpKn6LBKmf565UwNlzz3yHFQEp79Y3lKX1k0zCrk
+# data qaPSLfY7spqE+g4fkOfDH95HoyY2ZVYi0ScmHrd/Pl/bYZ3cGNW0JkPeyr04wNIRFELKLB0BfaDn
+# data 6kaut+TZkJxH9KwEXkiI7FOZH0jDoRHPZ2AO2g+S+ugRPX6w6+hxZOgzAbFGJobyLxvxZ3GjxxmC
+# data FJM8c/PLR7Q7b9gZnkeWzPlFmR3P/BgoToNPvhgvOPlCxl0jO/kiRMgvdG42rOmetzern7w4DXnd
+# data pJH4X5BgDRv5xVyS69Gv7AeaJ/+BRiUc8/cvAeY/n9x09g6NXKeRa2R8BTLvanNubom/CyVuIBlk
+# data jm5TW5DLI7qs9FZtlCkCEaJhJuPqDqtn42TSnuQXtcBqfPNkMjmG5BUi87COEOD7/BO/0xj7sZ0w
+# data 32qVk4T5X60C82wuMs+2x2Oc4dorCHMt0M4ICXNN6z0aoQgzIYxWg748kUMPbo15EP53WIc3Ep7f
+# data 0eDerB812je6OlxurFt75MnlJSef3UjnF0WZBiy+Oun9Rru102Pti740cvoee/9L4Lyt8du1fRvz
+# data xy71vVFLBISZCe6ABvC65jMEF7gINRPEzLjucVFmV25C883lXxrtMjqspidHnpxcG/q4t+P8lu3P
+# data 0XB7xeZG+yVHnpSu/f65vZdAAZ9hQoUXuaXR/hNccqFRsBbnzzc6LdncaLf9auPN7dx7sPYBMgvi
+# data 3j+PhjsoXuMdvJMvBnNvPLcfNneN497idfeznBUnX/C4J5/Vr3TaW7ym29576wasdtnrquhTnLG+
+# data uwL5ZKy2rvn6uf3QHoqG8z0VkAvrpYgy9Y7vrfAlOfdSzRvCGtyiTD2T+iiRL+ceMSGMGXPj5D4K
+# data RwuX62xZ57hGdv+8wCMaZHnwCf7MfDLmLPLsR/IVPLInOZ3mORIBAt+NJsShtQ+Njn6gVfxsUaTE
+# data uShS0g2SCyRXSN2L1koiJT2KJktOPDu+fKbEvnimRFD8BUh5pkRY/GPsTIlDcY7JgTtT0hOgEGCv
+# data 4gyJ3dCZkt5Qsw/QBEBza3T1wW3jJTnmdm5fRTevL4xEMIJPvhfh6bDAqXjyAq7nF0YHjnOhY9z3
+# data cYL490RfGJ05jsVfGF28eZa5AkHxtoSnnt8lRJnykGvx5EQhlPTx6gGfbl69irct7F383UI36MF9
+# data QXfgTi7qVhyZ8IVxYMAXRg+vL+gd4uwnvbY5QEm+SOH5BV0gcoGWQ736wKe31zCglIt6QmmZ+Auj
+# data OOwL+ibA4T5DPe33fGEc6QU277F90S1PO5DjtMfDIuwsNzkq0q65KmO1rDtNOEppnotC+lI7h0Se
+# data BVL0fHT2nMC+yhMvAvkkPVhMmCe32MMe+KDFHjQfa6NvWlRTr4wlcpdIe9gRH5g59qlp6P3LZFkr
+# data VywRcMSIAJv3mE8OqrNFgcskti9C7paw366RoKzc/mfPnDnjHwExjQyhZ5MQso+BHQOwh5lA6R9A
+# data TEki5GDhcPkNuY5h4fJnFjlh5rfAzhYj8x4O17wMdsMerkPYXZrnGk6/L0JmKYcwX3UizFJCanLi
+# data fE/zRHdpAdCHI8cwXjDH/JMTxzycIzE5oZ5h39MC9D3tJHawcB2EFifhl+E379tbhEJ7i0AwCeTU
+# data 4zGPlA786j1+4TSaN4BDE4P4+QqpVYs8ZtMeIsJPLeXSxChaO7DS7WyUGTlOInm0oOonz/5pHdam
+# data hjDSk/yWRlWEBz/f2ZLpQBxwtiQJwCaVEebUjt9A+4QWPtiHugawHWJshyaTEpo3rsMqbxBaeMQj
+# data esqQEJKntKeJqjUysHNyZPZoxTY1oQF7owUNIvj8ZwO/sMMa04BtVnQDWNggu2LCg1f4c3T/Yi+w
+# data /JsaPJKwPxE/5oJl9ZznWHX1MWf7VYN5t7BIAm2GNkxTTw3fYH1e/tpXLGzIIZ1IQ72AKe/TgLw3
+# data NNWX4zp/MHU+SeIr7tY/oqsDo8wch4e0E/hdvuIRXR4YQ84n18rsIX88cK1MALAEoBDgQYAOAAsB
+# data OipqoXV+wqeyPwDuAPiwHmsg4R8GOnhdfywcry+spriylgjmBMPaimEdxb6UyCziho7r5+t4t8Qi
+# data 5gp97QGO4BK+3LvzvQnNp94c8GF7G+bWDxE9okNmdVh3NHhlrZcNEBpiOqxbIM81u3ANMY+pR7So
+# data l80Hl5my1PyRG6zms78YeV6/GDnE32QUxTW7Xmlj/fVeE/bgEvMVOWekm+ZsEvZh6P2TzfcToprk
+# data rh7gad6PJcw/vuSTItXPsO414HPstXildpg6rL/WPI5cK6unTjYrFzs3184SBI4hj1vcBKHP7nC+
+# data MyJHCfkdLUhrqgR/AWuJzOkt92iBWBne764pZq1PHy0RAOWg9QtbsG/jK+5Bb3YK6C35rpE4rwjn
+# data 3wWplfSnOaL1PiItxDUfeZOC0R3WqaZfafN6NGqDdd9ZXvPwFd7Qd3sr8p7YtPOsBHb0LtpbxSsc
+# data R/qQoYCdewl1MtEQWR3yGO9J0nfcT1p+Bh3908Qvknhivra9Qt7/1uCcRwveWXPDb96GUV3HDruh
+# data Jfz/BZSHRj7s/RZjoTqUDCGxj8S1HVqA1wW3jUTP7dLK292T/hUzfNhZmJUi9iBFeOAai9pMlAhg
+# data ZaurCmv2VBMRxGuWJwD/Ew5JLfcP6w+zK3HLiNfhPKzDxKaeZ7kj/TUG0NtPTTyyIgmkEycmuebG
+# data Nqy3A84+pOuCuU1pYReaUdQGqP2QfhWMfDdYu53tsN42go98+JB2DSmUch9+1f+gtOMF5+zmCDEz
+# data ykkjn8RyenkGDa0il0Yl1k1+cZ33A4V5E5u83MSqnjQxnAhx8OmucfZx0WDep4NkZ2lWvo75jCFq
+# data EUnAKhiMv1NgK3bWU6M8uBDLuJuQt0UzyoOAfB8TAeOYNNiC3CPvkrAXXApVo7y7a2osDi6/a5D5
+# data MvR6736USdjP0UI4Rpj6r5aYHPpHmOpWG6gai8Dllpac3L/BnkgGD7pHmgGfX93G8cYCY2hkofTq
+# data Q1dLFjfKVJcutSDOzPD0BiHnwk8Qs81yDfQho5r2x+EZSUCmexhtdTChkbdqkRcBPmP/ZRk7lx5G
+# data LM+YM1jmc85wRw5iZH7DaEf+Qgvk2FIsZuVVeuYRXZePYA8+KOmwiowvZfZkiwz3/CfIA0N32A/5
+# data l6Oa/viojkIWR569ZwSJeWiHMUygu9c+iWq6vtzR4uoYRs4go0k4MluLjXhlo2FlCVjZ37Sd11Wj
+# data xWt4RHrrYWv/w9J/3cOxwgvD1xSq7ehWXtwxuu9WZJmZqAAfYwDPc14KZ/owOM9Diof0mYlAZyA9
+# data BroP4CWzEdoGcAkkCdDqIbWGIuQ+BaFV4xDaAx7s7FiEPgGI1wxSN86VxSTvInHxEe1Wwi8tlgGN
+# data K7jImzSXxhFgkwEkabxeD2Pg5yPiI7peoiM6rnh3HUekoBCa8dfAjlHEilcdpjKogx2m6+TukdeN
+# data yAt5uka6Rlw3cnq6RnLjuJa7YdzmTVzus8aMsLhSy+SZpc3OPUtfzPPKiRNGfhWHvLgLkdd1Y3+v
+# data tA9QbWofeYb6fK8IZLft3m/SwX2viFNPT+3WWgXnplB3Eg3dJbW7X98fefafbad0jwVrl21nIbq5
+# data 0nby5eF2Fo7Tr7VoyEJyJcmz8Hg3a13pbtN2hJfVovejTPwh1bW588JNgvDqWmL0qLDl4VGmfZO+
+# data fs4P6gG6wKN5O2bP49HcmO9qv32+ufeEIbPn7YCa9uaJ9jyaE1NeO2HIL1BOxFylXC8JI2RJG5OO
+# data SYW3uUnKGOG4++f7+nLvhLZwn9+3R7+4XiX8N8Y2Uo87NnQQISJPV5qYyFWnfVBqERLEMOKus2+z
+# data lpP2nCKa5dNRs3yalr4l0tC3kGv/tA9CLvFAD+YaCFKr+nBg/Dyu+TpH7sPT9DTLXbhawlNYN4y0
+# data UE99ne48gnTdN7CW8OR4hrl/0r9YStxFXvGzQ67yPF9QXM8mCp81zzV3X+9U7kkS+YRFgiKzeH7d
+# data aV7MAF6YiR8PezbGN6w7zC5PCrgXRFPjnmg9SVfRDIgcCLHMW5G8LynbxCV6Lsk2ZYTOXJxjWhGf
+# data YyK4OablYZC8foo3ar0g9pqJo1p/ic9dqI2Ir2in7s1a4givIghWzOXfLl8/pN3lBwwuaDMkXjHY
+# data 2q85CoJ8aBTWRZn85xIN/nNcRkY9CI76xiLiLgIpRsqOklGmjEXcA9vg82fa1W+cbIcJojXJOFm2
+# data qZt9mAz8hjzXhBy4R4jRUaZPx/ACP5DtgpMi54hGJhlZLYsyvZrLyS+AXuiPc010cK5JYF9Guml5
+# data 5TeMyJ9Q3jByTvQf5B4AtiD/hpG3HGY8aBbMQiHFM+ge+wJ2dPf1OOKYRM6GM1Z/8jTlGmlnHmT/
+# data rUVkP8XEd3Q0cRzjW+ytUQyvq+K3mVYtBk6XcxVOJj73sizSxOXOlO0yIeDWRXIS9nW/8Furtx3K
+# data XcNZRl9yJnPcCH+5h8bYf2UOLXKdLuWYJ0IUOJHgkdG1k6Uv0JcWCZc0fbzS3jfK9K39nVrJWOTB
+# data sYiAHsIRySZebremPw3oton+JHYTHS0OcKISecDZJnqOOMABDd1EzxVLvLwWei27IO31wHPQMJIP
+# data bWGWE79Pe89hZ9p7TgO6fZhGwIrnSZ9rReRVAy3psA68pu4nIiVg+/9o/wP0hw7jwU4SCYFLcR7Z
+# data m1S6SRr+TLsBmGjZdYvEfpLsstTuXrt1Y6PXMl+Z10LoJUcydCzZbl3TOHHk0IUvHtps5OX2Sqnj
+# data vcYBArD3kpGTyLJayVB/qLWwURJsotDQVioEJMKswCChWkCGXPWG0pFwVm/WECIrWBusy3zyaBXy
+# data jtaMihB4rpa1W6VPkfd0Ld8i4I3yEEH9W1A/QrNJ+oGGN2DDcNmdp+8ZgFrWqIG4xr6B50CSfWEn
+# data urTkvBxH9xP1sOf8PGIc4Su+027d1MhN+jh8Jj1MLKCJcQ1ankXOJSYskSFPLi0f3htaKdU9o94j
+# data N8g+pnnbJdDrtsZNUv5dUf9QUgyc/P4kT0UECUY81QrrSi0enHk+/DuevlzN+76EJsb3dy0SeVRh
+# data XSJELaAHNwMR0j8k8JxC7UhXiFt7g4x2dRTiCExebeG4dHuA3q8Od37gONkXfJ08zq4hT7QGxklv
+# data 9EoiArwYuzeMtGvIFbVbS54g7xcaIlhPhQXBWZsUh3x5XujjcrfUEsfh+3DulFo+Rtj2hLJYMGBR
+# data 5g5x2gdYpi5kH3JzFT75F7RpmDiH+xMS8W3cQrzjOQxODkOIgJzYO0bi6PRw8+07NBJFut+EuG5a
+# data jKc3X9tX1U2FvNbOJkR/UTEQ4fwmnxn+8PYOXEOiiVkBlC/l29/jKmaG377jOo+zt8N6roNTTORz
+# data GghhEc0FT3Oig0cW0TzIlXTkQA6fL5QdhDLMxHOaYnJ0ijEhp4s/D+bITNxArpIXhseWmRx7HW+O
+# data jhSRNc3y1CW3nfw4xdvC+9xGo1Zo0MgMTYP7YWnaXQ/HOPMgYvXsCbIbzzd355kn8uLMG4gE8wZe
+# data clp5WnTdTzExvjptEW0vXuH7B0ABjPzPjioLcrh3v4gWAvZxB3cgofgJMAfApgHGUdwCzBGwiA6O
+# data Euo63bhPFLvC6cxBLDFxXfEpraQ5RlIFfH1+G3h1XXThnxckpu0isPVi3/cOSwffzXaKM7swfF1/
+# data zvfDPCWnXQcOkXkiwliseQM6nWZIs69bpVqm2jCcf2cJzEdwd93s98ix1MVmlOpy+yxQiDu+ZDN1
+# data VGib2USmRzy7lDQT1JJP7GhaW3mxOW9Qw+0vqRLLMu7983a+dneme3qCje1pJlzcakUiNOqBZon7
+# data Bend21mz/419RmjoMB7pQnJAa7GedVhzX4FmzDwrfXHbLulZjKcPX4s8oSS0O2jNw2trfQK1WD86
+# data rBmvcpIOSe3uPotZ7wO+KqA0lhA9pIhg5Ckicd1v25H3zxrm/PeqFGr+CDXH+nwPNceQpdD+iw7k
+# data fYMpn8qUX4Py4T4cpqcH1Hqfz7Q/U5/AOcE22nhmNA7UmedzE/R/DGNpjkAfx5g+hjN9HOzUxxNq
+# data ns8D4OdU7Kmkq9Kqu31oe9htw13OagTmR9x5vqc07da9j7lJAbSbWMkz/XLEZnc+AMtE7qrqsHKx
+# data HA5EheMd0g3vkFywLHKwaXZuoEGevgO0nHKRpweMPQNm+lhzCJ99fA0aB0/iNMTZXoSCa4bzuPJr
+# data IyKQ7wONW1ZVi9wsEd6hRvjyate658RqaEGJNvzfd9utUx+70Q5iIsmP7inuz//ml36TjiXtCe99
+# data 143miIF23b0JpQq14b4Od3x8He76QgQiYqIP3i+E/7FYA5Xo26L5bQDn7KhRbqR37aj3/UhslSsa
+# data 7MF7LJaBJ6HF7u3WmMfTH7s6tltXPsY8ERDXOSPEw3bBmZST55o3zdsM885thXkvOC/l3uYlHY1Z
+# data O0ygQR4S0hlKGTsR1WGtv4YjHjg7tG5M2i8V3j0as36YnRbT3tTaPbjcqfKUxdUO4kMR8pDR68Yf
+# data t4znIsVnkSScYNfKuArkNd6zH4kKnS3THGW0ZHy7FT2WeM4hcZx+GuLnOxqck7SCJTo2I1yLLVF+
+# data P+YUBzrkzy2KJmG3gUV0ayhTn7K4Ebj2oA7meQFu02Ob9HPcxnUrnOIk5lY54Y/rf0Xtj4gmsT95
+# data ZcIntCfMucC59Q6U7Q2XPNPJ8RhroUUO2wJi/hZbqf1dXLZ+GGg7U3KTOm5J4RKKnEiIpYVrZRzF
+# data cE/kQRTK6LSD7dbiBrGnHzMbaRs+cyyvxPk7LcDb+bnhtU3JlXdsp2GY0YamBZWEP6dIzM6pwhSt
+# data Wsac8cCjmbxVKWz+mCmrJqppQzryGFJ2A+QBPrUB93qO4VARLrqLT9eePu5a8CMLsG7y2jzJUxZ3
+# data wrl5L6zY1Ve49v4Wm3xqm96vfC0hATunQ3DSxXWetRmp9cO2aXpTnwybq+2wrmNlwGVk8MkwHqMV
+# data Hdbf28Kp13JazNbhMXXmDZvYtKQSS8bZUuBg43oaaePaieF6BsuHB7NO22I68132qjPfcQzfY9/w
+# data 7fQO3z+yfO8HvueBPFsrhgPlHMxhQ9PFCludWfS64chng7W84hf65j8+MnK2Bqh+MVb1DA3PaBBy
+# data a1+UVDyip5Twm/1Xfk3fHMlv2OgJoy/iNPtntsjGkWI45zHeuVm+sN163GTfLF90UvpM+7WxautG
+# data PaolRiG0dSRC/4D0fARCzyBdwu+AL/WKXCsbkJSj6hnhOmW1zCFpplRz/v756NpoadizMVxeKyfA
+# data y4zCHGNDrjp+uF7mnTRJ3W791ciDHTzJFCuBfWsivHxj2615puvnH1NLp34TGnOHQFMh+UDCZwiU
+# data laRi3s7Md1YTIvu6dutgE7ZsvcU9m1DsM23IVRzduYBlm6QSZIWoBGTiwHbrQJOchGjHpUSNIzli
+# data dFV4d01v2i4fv4l4BtbRbFTP4yZBnCSaSXuIi6VPNBREbw1UuVQApU1GaDscj9JDPJd/7+d2q8l4
+# data Zp4N/4R/+2dC9BMTU2J7Gq0SXhBkSWDcdmu90Z4sIYnAQjh3vh75c2lPjRs7shn6vmg83WVkHTOy
+# data gNRThKiewnMWq1CWSOU8aPabKBL7gW86XkeRtnj2EV0udyGxFtIy0JlpInIY8EAb7MhqFY46Dxrt
+# data gM5zFUP+sSFJtUXqeHvzgFUjBA98SD8yBKhORhzvYD6FFkIosAgEagvX5Y4WeXlm9VDNcV/lK9T6
+# data quYOVMeIhrlrhMP6a5Bnyyw95eVDaCQ+LlqPLDiPBXY3P3IhoNSq7UX2oIkBomEtgNGaB1TLLCLQ
+# data kbxD9STvU0k3mTjxA3vgOyU/yky45pEvYd+LQBtKVGgo6F8Q6F/YWWmPu1elA28vRRDLS71rJ5DJ
+# data YN9/NojVODI+aUCDcYxvzuWRDpEnGuwcSvrNIAmPOTRXPCCp3VpnsJNtDL93l3lzFVs620B5/0Kg
+# data esT4P1ivvuRPVQNh1ZD3eA0366cLApDrrfaqC2hk4EP3yKimkuUDJq+VIYUXySlfIxORxL52q7tR
+# data BLvjevqkZ6EeeATewIH3YTfloyEvZfYNm73x3uzVEqvC0fSfhlCSQ2JO+xsJ5rlKu7WXkQiqkBIa
+# data 7ghKi/GPjDOxH8lBtauHIZQM6ckI27kA69O5Z+s+7LD60+CpMmrAU+FIZa2PPdgkEekMZTY/lV9j
+# data ix0G0jlJRyB+x5GKLTZQ/tGtwuZ/nBs4KAD21pcGCVhrrEFLWvA7w+3ZOE/QPxuJnLBwuTkn+/2k
+# data FohfJOZPs7+OIALEEMOslrVZ7zwVq709+c03luP6H7Z41F1jbHWb9dbT6Jp9dJ5fWM3AShGcKZEn
+# data 8vrBONALZNmapnoIOcInw4IIwf0fQMO8PVSToZc0HPevNGAJfNUBY3sppHJzeLZn0m2IayTmiGzM
+# data /VHqFDtG8VM3dQmMfmd5LVXK0vKBFgu0XssvUUdY2pan6B0utrYi7+80b/m4cV/6zHX5Nvxsjqit
+# data jWpas5xo5ZqPtRJeA9y+NlZ4XaR2sr398yn2nO1yzGVaR2lSIfhNq7wFVkBifi7HHLZbExg6/27L
+# data G5kXUM6wd/DTKOwluWWge1XtVjuD2DOUkXvlSyz3fzO9huO5l84EuX8r/5nx+1wRlv11+VKQvYSV
+# data fX/gYyWjLSNgtGLGN3FFn/jwGD2A9W+ZU2fj5r1O5fN8pmj4L24tHsj4JptfGlT2LX6fab3+FPdm
+# data x0re77Zn0k8xnr4jGK80Bnqc93IffesfNWr8JuMcXaiaHBHCSETT6K2exOa/awxRkZPHwW5Ay/Hb
+# data 3jbrLqbX++22Xl1u21bTnpHKNfBSIsa3PYZ4lWBouPYNtjbJ1p7IlMRRfhESZpSDjSWgXbcGboV4
+# data oD194J5BZQMr26yxzEgn2/FsB+PZQpwqAu5ROua+ncZ8T6eR9w8aEctteqNYPZDNp8CJ+rpmAMs7
+# data yCgWcy9++hnw+BFE5BObBlSyu2u3jetHL0/r1/s0aWeB/1vvjdApSGJIjpDa3kfIDOkspG+HInQM
+# data UgmktYBPBGgYAudiSFeH2vY1fqOD3zR8XoVXr83a0hgNc5G032eiUd7t+2C9T0M8agerG00Gs7Ho
+# data YTXh/z0TM/m23we4H04kp2NsMRqmN/1hf5ajaIlEQ/EboPGgeRyION0EdvvbrDcbJaB7+Enschrr
+# data 3qNsPKI9HjH9Muy737JtY46FaFCbTfjziyQk7rPN+vuT6hpc19KGxzwgtb97BqIXntabOQ9MpvvU
+# data 4aj3B+NQYuhp3P9PL5Ngxw/tQQxLtyBkj3d8DxH562RvDyzhT5mZft92n4lu5GYlHpeNW/dm2+Zx
+# data lPqeXfmSJ95q0Md0nsWbiCa/pb5h6QVPkPcCLe7pJMsV7w5i3kw7vfyRwpKzal/Lah9b4++yqqEe
+# data 0Zq96H1ny0HBSxmWlYQcem7ogTZrIEhqGIn7fgD+9ZQG5zJYfktu27gdO0wJ/USQ3qyMpjypAjvE
+# data ay5Yjmtf78Cfc9g2W26/neEAdobfgJZhbi/RRkrBzsnniUjtwawQpy2F2s1SBz7B9ofLrJaYncnW
+# data u3iGW97McDBL5zAz3KV5RPM2ovf7nuUqaGZmXNCCaIc+MLdvnkg8pzNzW9aB4/QxlTjPw5zunQxx
+# data ul/lay3Y0OQLUXooOY2d4b3HVWpe8/DlmL8/adzK+Oo+G6H2qXw7wzNyG1dfUrER05gZXHuMZ3BQ
+# data jtv8+xXmdE845tQWV+P+/OlfqddzucbWwKs1781qfUPh1lWvbHymvNkfi97I4Bjbrjcjgx4sHbfa
+# data x/J5/M06TGdLf6ZCIm0x+0GHtTIes2OmgRb8QBeCfRQ/ea0Hd+DMu5nRg9Q3c/608rUmbGjKAknx
+# data il7rAvm4hF3Hm4ycZr9pk/BGTgKWg68ZPWi3qjrwCeS4ZgaLn+44ykT2kZWfAiWFiezjK47qCY8d
+# data +vVw1rCvYGzCbmewKZLBCM2AxIf0xAuhqZD+ie8PeoIdgmTvabM5+eRGOPdy179Hcirg7Lr6e9Kf
+# data RO8HkmjPyzA4uw8IIVERsZcIBl/zuD9NuBLFnzfLNzhCSSPEf/1JvyzCvx9NOJ4HKnjLAK7s/vm6
+# data GDug/DHLDDXcyP7kWang/o5i5DVz9k7le3BC5jLPmQn/2+ePxghk188PjTk5y2PWyRg/mRvNjf3X
+# data +biY5ZIdhy2ziIA/2Gf6uSPOPUuZ57GnJYKf7wr647rXUQEeoMEaUdUif55Duhauln0i7A+0vQ3P
+# data GZpbPtQq/ETYD2h5DSGqxghcp826sQHrXbncUYl8kfm43DjFjcRzQ+/bketkxy08h7k0b3c1ROF8
+# data LRHsHcgf1aR1PBhYJ4FagsdbpE/vOipPNiBhKMltEKI261zoT6dVWzguwru/RZy2cPmOSq7nall0
+# data vzbrugaxylEZKetJE+NFvre1H5JoxDKNY/GSgbdjRD7xmnbfRXdKyLnljkU+JLb30Q34fca3LKfD
+# data G76OGMjMos06tAHPaWDxJ0JR/nsK5COoxbc7hAr89hpHHGg4qUW+EvOx7HORPxidA52bc724zefj
+# data ByThWU7YeJrRaCcFpqsicMlqmVsSeBiTQ/51FaaWv6F2WLUvsYx+lWP6qU70f77kDsQ36BwUaHi4
+# data llcgKLAv6FmQ+cd75F7qIT1cLiNLKMeDMJLgIFXMvJFss94wYb+yQy5UYv5+lkNEL5z84maGkyIH
+# data czpuD1vvM1OWajf7FnMPM36hfAeLezJ4vrzzrIq0bzEHRQ7by16TfT7yXqeRsy0l0HKNdj2LjQEs
+# data Q7uWxfwBS9FmsZgvYIna1++EjTSXxD3FaLGEkXm3XKDgKVLZ0t4MPxXZKeyoM5jnKCezk1l8MoMf
+# data zl7I4lIG358dz+JjTTY59lT8WjefpYlN+M1tSmUMi3ubQGJASai8SyLfD7QhkYkUluFU7XhVERk0
+# data NQik5xT/Ax2SP4/yj+RRhFcApNUU5jdYY688yeQitYTXD7RrlUDxAdvvKyPyJrXhLNYE2EStlMUa
+# data jTa+7BVbYSy8UjzFD7So6gfau6p/JKzaChivCsad+RuUvy0zU7aca9X3DB0NR+be2bZVdmI0D8rz
+# data oWY+rPiYH2j3/DkU8uIpCC+BAnl9C3x/TUlWDUD58wlUUuOMYv/qg7aLEJJDWgFJBvbM7V8Eah+E
+# data 0JeQrkH6YiBCQ78l0MeQd4IUBPjxbwj0EODT9yDuArtXDHkFpB2QNrMpC1IqpIWQ5kFqgLp/QlJB
+# data OgOpFJJQeZTkKYD/5bmRggIHRsth1j27FSCvHZ4/GLt7bY7kH1kr81Rsilwr81J0V3oUf2XZwS2W
+# data oucn5D2UhG/o8zj5p5HOzU9iexThiG4tSHeqCa9IqPljeRbEYlCWWEXiiOwXY/lp5+ZDi/jFOOa8
+# data bCFcIBa1IC6caTKqa38xVpxGCr7Fm9tmfWxMiJwZjt9a46c19vcXMVFru/Vlh0AtsBACGHk0v3nL
+# data bLegC9KfHuD3KqHPRfL5zGjPFgcxo8UwN1J6KC9ICXNP+T3jscKZTKwbQqph5CwL4jg030ivrr1n
+# data PF6I9vKL26xVRjISeUaGpzcION3v2xWFMLFMrBrPDs+NDyOfgUiM08pH4WDFmgwOzVvmEqMdLG4O
+# data 31Gvd+lPcLoIinRSRJKgJ/lv9AF0Ya3epinDI4+SWNrYft3WEV6p+t/om/9AvsKH9s3+aXAmbBGp
+# data 8NgCiFHmaD2LsF0sNtiRJTUHL3hlbb/gVYRt6F5D7AVcq7ldcsH+xa1E/IRjTovrhUER3oyOrzPU
+# data qX4zVvj3/PCQdGUDh+h97zdjuetOyCO+y71P+i9oQJx+pCuJfDj35kgXNEiR5IU6oEiaBlHroPvd
+# data lfbNWz52CybGdVdwKaynaKY9o7e7IfV2R2j1AIS4f3V0xEC+6isCNQL+KUBef4SIob/RVf59FL/R
+# data F/37KvoonYoJ375KfBOktvY3upopucKUKKQ2+jf3nZV9ihXSbsq+xYrQ2vv2oAd8hT1oRm/47JUx
+# data AD4LMtxZPzA8G++8YdleWdjqD8l+RK/rZ9vZdgZshd2z3ZWgaYkcRVSTaPkApTf5iI4dRih6K9fI
+# data QMeUbdbLhkf0tH7ejFb9CPHNFu0jWsb08cr6+9Mk9SN6PIvhU/8jWsximqf5qke0N9tS1Y4tV3Ll
+# data I9qt32oZXoGydmwBH8j/CfG1gG3zGdMfYrEqpr8mNxtW9tQN+nvstlr2CFoYWOphhvoAqD8D9Q5L
+# data 3ctQNUD9F1BvsdQ8hnodqNeAeoWlrmOoF4F6AahVLDWdoR4HahlQS1jqQoZaCNRDQC1gqTEMNQ+o
+# data e4G6iaVOY6jrgJoL1CyWSjJzSmGxfzB1EqDOCqgTy1IDGeosoC4G6jSW6s1QJwF1PlBlLHUgQw0B
+# data 6iygBrLUHgx1OFAjgOrNUgUM1R2o/wCqG0t91RgCHLmy2As47X6MzwVutnX7hXlKv7MC1qGvbd1K
+# data mPtZmyAyPJf4iK4/daJZkmGncFe2yDiKGeQAJdYjrD9IYVfIV76yFj8VMXFVjXygMgxGutjXrpB5
+# data gs/0E1vBY0ovZbsx0UDBRjdlLwXIlq21j6n1IYy/iaXsYCgyaNf9EG5JZ6/7EyTa18b//kasQbEs
+# data tqsRSzuaxfIa8fynwDyu6UGSLHUd00LCYiuZFoEstqwxFsuxr00WUYws7IEXd+gjC8sQ6uHdg+tG
+# data M/04sS1nMP0gFpvMjEz3WS3LhpGb+tioEqaOgcVCmDp1UCcV6jxgqSOZXjUsNpRpcZPFREyLK9Di
+# data I2hR3cfGpeYVls/Fc4/ocigZQrkr5RNe7+4ZJKHwJvHa4JX5sfERvYNt9QfTqujcOpVX1hLoNYsd
+# data o+mJGLAUFtM/mYT1tY9NE75l2vSqXK8DbWVr/PqE0VKo8QRrKUv9jqGOB+qfQA1hqdcZ6nCg/oa1
+# data lKVeZKgioN4CqjtLPcNQXYH6BVCdWOphhsoD6mdARSy1gKE29V4tOwtUc2929RmqAaglQK1nqZ8y
+# data 1DtA3QfUn1lqOkO9BdRtQL3JUpMY6hWgbgBqNUuNYahVQM0EajlLncFQS4CaDNSDLJVkqAVAxVYv
+# data n6WOf4LXeBOLBT7Ba7yOxUYyLdKgRTi0SGGpnkydBBZzZ+pEQ50AqDOLpboy1ClA9QbqpN62df6i
+# data dTBg43vb9hK+n5gG9lzM4qtabdFeL4WDcjuM4M7Sb7fild5WDivAUhYwlOzyh0Z7/zAThz/bJOR/
+# data qHkbf4ep3uYHZOGdXSwH+faytT7DtF5Qjn1UD7A211n64dZoFRo+sWk2jFTF3PRttyYxd16nlGP7
+# data MLHp2bnuh85Mnvoi1gu/FRHU9iT7FBeznvH6s/Py45HgJ4txPKQIPV7bXcm19OKfrCO88OomsKMs
+# data YUb3Ku+p/AnmOI2lBjJUNxhZxlJ8GYoLUAJZiidDsSt/OzcvdS/ga0PTq7O7qb/P+BkjjY43Z6VX
+# data 1qmPkTfFUAcUYmq/JIjTWnCP6ZWY6v6G2tjiHbahaVGlhunzaac+hj/G0phbeZ8C6wfr1Kc4OTI5
+# data 4ie3vsV2hQsgUiuS4rnXRyhCV8sGs/Nvt37T4lZTF2Gbw/UWg/p3Nn+5pVr9gM1fbMlT32PzFS3R
+# data 6jtsvqzFW/0rmz/WglT9gvrDjMO0+OQxodOJS/G3Ff+EwR7Rg0sxpUU2ncTc32qQ1wRCZOZ14asI
+# data m5beaDCrkBe/0IN0UbRb01twTLApuzfgsE4tG0mMr8t2Ud5Xo5ETmyLO4lP4hqbwsyS5+4/3gIPf
+# data NNVMnLN4I0mGkXA+cdjyp7vKi9G4j7Mxjvngv5FsaEuJ+u8rEAJz/bv0R7W4MN/4mpQ9IgiNROZ5
+# data 2dXMiW/OxssAJzbZne1dhM/+77eJ1Xwm59mG6/tu/IicSSJPfrM8EY/ssjfyD3MEB6U956O0kvYO
+# data 1xgn9JsbQj/2g/PKdQJJAY6DFAiJriWQGNJiyC+EtADSsWsEmglwPEAZwBdXCRQEsBrgcICTAaZ6
+# data I/TqCoHsAT8JkIb+pwE0AuQAvAdwBqSKGgKpAaYBPANwLEAl/mMXAHcA/OYygeQANwFcDnAxJG/I
+# data T+uL0GFI2y7BmMDfr8CLCvAzkEohuasJVABwJ6QtkI5XA68QAsdBfi6kmZD6YxrACZC+/BxiYijv
+# data BskeUgzgFb0ROgHp1QXouxfUh/xnnxHoUyjfBDAV4FyAsQC9AU4H+AL4kQKsBhgAcCPAwQBll2z9
+# data OwC0A3jrIoGs0F8xQAPAaQDvAhwI8DuAdTBmDcBjAMtZPg5DmgL4boB5+I+CQH41wG/OQ58g73qQ
+# data 9dGeCPmrCDQP4EcgwxaQ1Y/A+4NKkBlAGaTxkBZ1R8gL0mJIm6Hue5DWQMqClAEpE9IiV4Sm40SK
+# data yFfWsSa8w49VEF4ZehelfxC2ejsrHtLjS4r0FuY5EMSCJi4pYXbE9dO2HXHltPeEXnWY8jlLuXA6
+# data jHSss2nsOZZWWjGT/AhOW+Plj5ieBileWTmmQUqBamBxf7Wt7oHTA1VuxT3DJjbtPc1jYrIT8gN0
+# data ld8gBY627stvR/RmeKgz4jtibrVY03+M4DP2YS+NvKdov2ex7YCFa//FYpsA+4f2GxZbD1iw9gaL
+# data rQRMrP2CxVLpaTW1bD6ZFtVcZfPxtFldw+bn0dfVajb/MZ2v/pzNT6dj1ZfYfCQtVl9guG23hsMI
+# data GzT9ggYx0eZ2+WXGamyTk6q/WwM/GlQw6DdjlX9BhM2WKkJ7KatrHYJ6qgRKrnrEhJKp/EL8Pcp2
+# data 6wBarBqs8mPe1PamkdprAvZnztotkfh81le5toHL5d/fx9pOMfQ8d0KPIjgjx+MzMqcV3/lygxVf
+# data aAx9dovTQ7l5WugzDceliAjIntZD0WG9XQ3jO9zU2dbl+7IcOKcXhm9o+qZs49TeRZ/KxGB5dIz/
+# data uFrGL8LY7wz2WRm2Q7DKJY5UALPa9tRD2rXEl1rBSKbNeq0jRJ3B5quZ5/sZlS5BaRQeSa75SNXZ
+# data HrZZT3XgXldU9puQzjxB6qfpcchhhPOLpOiyWochwn1lzdsSMadlzYJ4OL2XCBRCZXG4k9a+EPoZ
+# data 4fwsZR5+toufgfyjaXvlPLKO+oV2m4B8pzzkN+9Ia7MqWrJJiepE8x3Ie+Gbh0JGq4S/0MivuIKv
+# data +IXm+dlBxDoqi/C1Y8/Gv9ACP1ziBCXza2x6mivvrxyg7mc7bWSPrzzRfCNtDEhlc0fZi6wwWxTy
+# data pxyfh/+Q287DdXJ/1g/JmdPwfbkXOWryGllGHX5CdY0awTwheGVdbOApOWS+GvnO1vZnxros78fA
+# data z+TuKs8s5AO6lO052ZdcI5tdh+k75LjeFS2updYSXg0Uqq39mWCeDaicYc9DSnVBaAmkRZAWQPon
+# data pHmQPoLUA1I4/tsIkMZACnCx/bBcazeEFE42+7UN0jdlBNoFfTkC/V9CsKFQlgPpqAPYeHL8WSyD
+# data fqTTXgdFm5XAcgh1UDoVC7PQsPGaUzDTEg8xObjylfWmAa9suqbz89Qlmr9HNPEMrnwTjbRa65/i
+# data u8gHGFvSav39qasKR2lRTFSgmIzrrZENSIr1CAEt328IIJHHX3WE5wXqfVV/9Q5GWteoGPDW8aqt
+# data zDq0Wq88naTyInOBMxW1BfT9JfP5gtoMn8+pzUyb49Q40pfCu8Gb2gifQ5hPTwqN2tA0oZKZ86p+
+# data ZAiJ55zbDnOWOih7ZOEn5OPILOh5E7WPLhF7qVZO5ltKuGtkFVRvOm+8lypj8glLHv42M5XOPEVr
+# data tWqeHqeis770WaZF5qforPdibU+aMwr5LIEZHlrgp4ocWBgjAr3ZKBeCdREUIq+wWT3/dpNlmCp2
+# data MpbxGtCiPgYxyCG/A0tjZwfOpzP51A4cy3bX7qPdJygv8F+4T8f7otW69ynh9TXslM66DpIVwU5Z
+# data jZ4VTMO7CGqmR5AIdml5+wmLN9eNmbW8zUEpUEtBKtJJEeQPRiIjS4b2PzTyvVqtrk/tlUSAvQI/
+# data FcTfKXcLel8vKCQCpLPiyF51hIVwkvgQGi+fjVq3rP4kEeBqu6PjbdUyM3MUecPMvGlNf5DoxKa1
+# data lbjFkWH12hVUP3IFhaP3f1Ti3TWxaWxlP6UXrKuDAsvyx0ZsZ0ZUilht+aZRpBqkcmCi+gUVv9Ci
+# data iY7FyNet1pPsSbrh9df3AD3eJ0BoAOj1HkgZkEIBnwPwJMASSMWQJgIeLrTBMZAGOiL0FOiPIF2w
+# data R2grwAyAI2FPLLJD6AmkOfa2d11oCH6TlFvlqHhE3wj8wcgnopqQK/4OpPMLNy53b+mzB5k8hQc5
+# data JLbNerXNnhSohiaR6hCy1fppIyHC9s2eeb/GU0aZO/xLn93KLG1uibdXABZgX3TDiOxE5InYUCPH
+# data 65U1sb006bC07i6+E/KQubnwyvpJO5xAAtfKnBU/GwlFZDj/Nr7/7kZzxet9B2jtlcCFwL54Ji0Y
+# data P4PmDS99caF79zCJOSgbzmaBgmL8vfyforNk/WAvjn6KuQpsdBJdoMAeeoz3LG2mF5Y+u5LmFwt7
+# data s9F2k6fNugU84W0NjjTeA34iw2/ddmPukdzUOoMPwVy1WuknhWqeUkSWNrfGtVk7XuLaduzdi4vs
+# data 3YsqZgalFMXcf4ERnoSodGz+DvMu+qFcRAL/dq+shjY8ktz8M56Z6BOwlv+Wn3x2a61NBnfxW+XS
+# data mTD3+7ZbLeJ5vk5aKF/5KzNi7W1/GHGeTw2MeCG2mooGbmrxm2y5Jrzhdj9aAPUpzVqwukfkE0eg
+# data 5wflNyJONtOxmJOCJ3Vq8LaCk83Xk6NJQSufFjYIiDbr9A7cjqsigvDcCttsc7vBzu06M7cLMJLA
+# data QnC/h5qvrFvaTjab44WKCubtBXCXtVbmpLgD7Rz2KqT827Z7q3jdGN7Tbd+Y/Dfzjcn1+HZugCL2
+# data Jn5fAytz8tm6tH4g5x6NwiKJpwQ4qAEf+5cG52a03YHxHCCCuH+7P7Myv2mdICYQFuI7/61WnyfT
+# data TEIHL+3EER4PYGZCmFm8BPaYsJX/ktsghLn91e6g7EkLxT1hdjg6wzN8n52hip3hOeBHS5bGHmZu
+# data 2nwHerGJNjH5NusGOpPNraEJqiecRHMrvlYvZ21i/WNvdSqb//1xrCoxUlCcMum1FjY9wVpofuws
+# data StOXAWc8haNyGEkouEqk4BViC9RuHfSSR0arP1TNn5QFfYifZJNuKi7jnQvlaDBur3mMht+qRSJC
+# data 9KF+EuCznmwkE+qKyQV1M8gIUgKUW48FtINknQfOz3iCz4lLNMhCCNd54PqTQP/iNdtoJOGl8YsL
+# data 8bfOwbJIybCsvSTyjcE1HYtoJEI+H2j4RdOghfxxtdoObNEM7biI1TLcx8rHaWquEnvFKE00OUDF
+# data VWKLJ9MGRuCZJz2edsFROQNsK7owjOQVRkIMeIHmkWjkYY2dBX+rA49ZqEHD92sdGJ7aH9sBlwc0
+# data JQ1CBxxnOWgcLB0B+O6Vs88ejYPPbs2F5toNu+7iGH5dZUYW7gX51oFdxd/U/oJ8SPcqOY6f71S1
+# data ykoou6Jyilt0mSprNifdpJDvXxpXkGY59V0VnPPw3waCcOEYQD6kdrB1mZAGQSLB9kXY2aAI0gxI
+# data Rfg3lwnb38TD332Qk07k8aq+pOCcN/bbrb0uxCI8Y0/SjgyFmXSDnB+Jy9LaUkgxUOgGDwbv1YY/
+# data 17fibwC8ssa1jWGowrbB2EZmE6L7lANJkFxRq/W3K63Wfldsf6MI/32ipMzMtIyxo0ahBcmZ6XGZ
+# data iWhFesr8lOSMTIT/Wtd8wNCCuPglK9KY7MK4lBSMMsiQjFFDMoZkoITVI+Li4keg5IT5+E+SDUlJ
+# data SUCZyZkpiShuRWZSajpKWAE945/eTkuJW800TU7MGLF0RQb+AeylaQEwZjKKW5W4NHF+cgJKSMyI
+# data R8uS45csw7+uvTI5ITEVMzcfczc/Dv+hYMR8zl+amBmHdJtqqbMn9Ps211/eDisfD5UWpaavRnHp
+# data mXgSGanLFiGqeBPKyMRU5nMEVMLt9Od2sM0RJENVKUpJXpmIdFfUugIVqr9yUXdiN9LvK9KdO4ni
+# data U1cmpiN93m698jyqv1yu23oK4R+qPLYZaChhMTLkHcZFugNluFuq4JLxyAVkUJ801J4BQYle/48M
+# data V2ugpF6dj6jLlWxOt+00dbAEUeePGyrPId1VleHUFkTV7NZtxn8wHPen35OrrylGut3HjaW7kGG7
+# data Sr8/FxkqL2JGZZMRlXdJV3oWWD6u33QE6c/X6DflIZ26VnfwMvAFIx3DnRiunjRcvQrzk0MOGWrz
+# data ddvKkC77hOHyWWT4fI/+3AmkLz+mqz2LmdQfugazOMgMfuCE8chpDPCokGXAgau6nQeAoyrMsz4v
+# data n2G9UmEokzPSrDyEqENHdVt3IurEYYwZTtTqq6tRffVWnRKY2LVFt/s8ok7t0RdVIH12vvFaEcih
+# data jNp6GmZeqD9YjurVJfqcSqSv2mM8cBHpdx0zFp1Gui17Mai/dhIIIIEDhsqdCP8EBayRLn+nYc8B
+# data WAxqax67HjiXnrg0OQvGPU/lnGJ5YtVFV7FDv+8irqPLrdTtLgDCIfz/5xexNA0XD1EK6DVPWX/1
+# data IKiQbtcRXWkVLM8+WDZdxXGoXajfr166ks0w/TA5KNdfhmXddYShQTtYJv2BEv3OI2hhSlw8ik/A
+# data BcazhVDTcLGMbYaGjAwRZ7z+K8qwpcYOyRDi3STUb9sPNYUYzRAuXJGSAtAB4T8quCJjfnxqQiJi
+# data fkHetoWYzcvupmULU1Ho7FmT5odHT4uYES5zQJ6gx8kLV8+PT0qMX+KJOmPoo/AZEeSc+WGTwsMi
+# data HZAsavaciKnzQ6fMmj8rYtaU8Jnow9Q1ySkpcaOCRopF3h8nL0tIXZUhmjpL5CceKR4nAsLowHGi
+# data rNGBw0ShaWkpiR8nLohMzhwVFBA8MmC0yDty0qwPpwwXpSQvSRR9AMOlDhOFJaWnLk0c5RfgN1KM
+# data /4lmxi2MS09mm6CEpDVZaEVG3KLEsXj3ZCQvWrZuBf4jiHjK69Li0jMSR2QkxqXHJ7FIAliE5JR1
+# data zGxGgGERjRwJsecbFOEe0Ahok5gAIDMDPlbEofglCWl+SYFzIzNmS0PEoz5cuHJVwOjoiEUz/IN8
+# data P54emhKeHDx1yoLU5XNmRU1bsWYpuXjysvTVWWMmffSBLG5mZlgiGpIwHOHfD1s3ZrR4nX9QUOA6
+# data /JuukAPUL2CM/zox/APxBPgjGYy1KMl/7tKM6exYH+Gx/GYEBo34eDYeK2vqlFWvx4q0jRU8ZtKC
+# data D+JtY72ZP+o8f9R5/uziswg0GLEwPTED6qSvWJYIxg/kYbPd6C/5Nkjb0Zdn0Zc1kNsBCTbs+UuG
+# data M4ex/aivPoi3rq6mVH9IZTitwpYH73MMoAZYBGbzAwDMeETB2gdMBIwhMmaCIew/jXO4Y7AZGFzN
+# data Y/bFviKqbDtakrkS7wn9Z3nYcBqLdhqqcpBuZy4Ddhca5UfAPJQAsG3X3WxOv/mYvuAauItFSZnx
+# data qemJKAP/IcoEFJBA7aqkavahkNcZG8Cd11/dBYDaWIGMuTttCNiOrfU1+5m+C47p9uTjXP3lHYac
+# data owxtdymVzxgK/Y5c8A9IV3Vct3m7MXcH/I/0BWrqyn4GfF6GjOcKIIfikqnaGjy/uGT8azRMBncQ
+# data l6zLzwNziWzU+ivFbE5/ECb6+VFAMNApD2NgqL2IbE4CV8R2pWwjrmijGbZtZGlUpRxc1LL4xPRM
+# data RCkv6rfvRMYT5xhQWokBmEMQOwaG3MtIX72ZcXHVufWXLwM/GNFtLgN38Xfk+CkWx78FtXsveDU2
+# data Z1TWoBXL0lJWLFoEwo6LT12RkQnO3PB5JebfcPSA7vhFDIwl5xinmgQVEpmcyJbVFxUzUy8qxtMx
+# data fF6mU4ONLzwBBHZy1K4qYOH1/HZf05VAhbw9+Cepzu3QbwXrffy04VI+NsylVcwSllZRBUcwf9mV
+# data SHfiKkumaq4Ytl7GLkYv34+M5VdY409lX9Jd2Yj0Odv0G4GRjeXU/j3Astyw+QTo12f6Q3Jcmdp3
+# data EJp+ps+H5cjP15+6Ct61yKjcB44IdB/0u/Ai452KDxhr9kBEsEe3Yz+4paO4az/8y94HPkP4l1Js
+# data Of83lONsDuRrVG7BwHBtD/ITi+urz6Ag5jOA+fRnPmE9cDVD7WH93nOgytsN8s2GnaUGuRzp9u7Q
+# data qS9Q56/BpsQCwj+IWr2f2gf+Xrm9vga0qfqk4eIp7PapCqhxabuhchMIT6XPBhnmbcGi1Fdd1F/a
+# data y8QJJ67oj51Etp/iNCo/w5njIIKDZbrsz3Qnco3ZuYaKKhBqrTF3V31NkQEzV7UbONKdy8fxCbhk
+# data 2EL5GGBXf+4AxDEw9hEoNpzahAwVlxmTcWgXVQRRwIlcnbqG2TIXYIeWXNQfhc1WWQNOGIKZEqoG
+# data Nr36om4z1MS/KrUD1tewEeS7bSPYHAgzKnU7YZtWn6NObcfKg/eDPmezbh9ET8evGM5DeFexFUQH
+# data 0/yc2lqE9BcPMIqzPVe/7xieez1EPjrlNaqgpl59EuzYaTBGsBaVhr1FbCzATG4HM0fd5gIG27LN
+# data RrxoA2cZsP0AorZXYBnoSyv0hzGWT22vRsaD1SAbHNyANAyn9uIcVXuFiXa27mHo13ZTVw9Ql8+g
+# data N7/EhMMiHNBQRdcgB5zk6iqg/vEz1OnLSHewisqHLZN7htr0GSzn5/qL27Hg62tKcQQEGxoMV4Ht
+# data h1Rh3Q5hOlWcq6vGc9mi26IE9aw27FHWX65A+Gfbj+eCdl2gruHAsMRYClZdqdYrwGJcOq4rzUb4
+# data 58/y1DqwthWgeKcv647sMlQchf1yBDNDXdsFgoAZQh9n9Xl78dLrcJhVdNV4pgyUErg+ZTygxj9I
+# data V3EWTFMhcArLfkFXBrGy4owuH5rk76Ku1SLd2ZO6MljU89d0O0Gmx6upvM+wfYAlhJqbIHBjVvMa
+# data WKH/j703D2vy6vqF952JhEFwRqA0DGoUh6g4a40h3DKo2GqttbaGSYMiIKBF1Mc4a20VxSqKVdpq
+# data a60DOLRiVez4tH20TbQDFa3UCgmExOCUOADfb98JNs3b93zX+8f3nes6J7v9Za09D2vvtdfaSQtM
+# data 3LKzdJHr1h6+dfozbJU3DCch0OLjhiKcpbWnccSJoeIEFdoemIKfvEHNdWPFxxw5toYSw4cfGCHQ
+# data +pJ11Gw3vlHRcLaYmvIwwjnbXrux/ugpQvUyiOMW4wz7DRX1m87Wb3wL2st46j2s/yH696VK91KF
+# data 5zh3hsOH6R+PPbKRs6Z37Kkrr4A2IsY319AzULoJw8WtA0NyyyfYaobt5YT+iUxsvIZd0AWfcnY2
+# data zF8Yw/VnP6aXUP3hd+vWroaWnUsvV2o9z8/JziHz6AdmWX/ygGHzmrrTG8iS7OS87JQMkgIbc34O
+# data /X9Np8DGyVhEz35dFa6Xqo85x2P7HuOePXTotIO6rW/QowhtgLlh3bfQo1V/+qP63TuoH0DdgVun
+# data N+GgGd+EujryAcxyJBTXnzhIDOtXG9esonYsOGJYfQTqE+M+btiwDpqohPOvMAu4JMbTHxlWVdJN
+# data 2/AR9sTaPdSNgfRwYWAcK43vvom7eCuVBMx95zpzbsK6Ui7G/ck7AhYCMRzYQbOg6qD6HAqvPamk
+# data rK6iAoWx2BuNmzdCqvQiwITowcROhikO3b6/bn05tAuUDzTpjvo9G8AZqyrhcLxZt7Yc+qChdC21
+# data QOr2H617q9iwuRTnRNuwejNksbV+DzbFGxV1VTuh+k/UrYWQj7xvXH2uYf0W4vhDoQT6s341rqMD
+# data 2+FUEcffjiX1b2wDB8PpA0rqVh2uP3GI1H9aQWPzkgsLibH4Hc7UOb264fjK+h3HIMRF6XnQ7jvq
+# data 3n63bvNaktsrhaRk5+UlE2PRQRgftEx62gJSV/JZXTGciQOfGDe8SXKTc4gmI0eDrTE3OYPKhKqm
+# data hnfPUS8XShb+JDFuPI900vDR4XrtO3Xbj1FVZ6A35eZN9C8v78fADn+Ik43NsINadOlZc+FTaEh+
+# data 8pJMePPJaelw7efRGz8LI5DmadLTc5OzSArMy2zpAhiiMEUy06ivT5Izk7Okrydnzofz/Hp6Xn5m
+# data xhxqBmTNz8iSwmSdTxZkpGqS0zOl87Bj4atTZQ5J0t2Bw0gPKL1S3l9LcNXcOl+Gy/cE5EMainEx
+# data Qf9uwWGDPj2y0aE364pKuZtl88a6DbuJ44/wcZdayZH6NVVUo906+wn1JA2HdkKFwMg6gu1GHX+H
+# data +YcSp+gJxEE0HN+GEVADmG4vquSPbqpbdxiXHl23hjIYOdqVhk1noWFP1pdBzMdKub+XWUxVieH4
+# data AdIA73vtBlwGJDcbrpXjz1eRlPQl2VlpxHDoA27dT26H+02tBmNFJVWdUNfcsD99CzrhUN0JXLQ7
+# data S299Vk4tNbrJ3tkGpV6/c23dGYx/R7nx/f10Y9+qehfN15W+R1z/2By9Beje3g+nuXQvNuat05X0
+# data DGBKGPQm7CDnEwOp12rrd35IRsihiclI7rP+9DFqLlK9VrWOcH+S+336qFF3roIS44frqJKE7m14
+# data r4Q7tVu2UWLYuL6u/Hw7t/8k5bLhjUKknKrhPAruOJw+RjVRwwe7wJGnf2aMXkFQMXVbNnFX0/lP
+# data 697aTIzlR+q2bWk4s4+ze7bg3jhaSQ88JEr/uNjaD+sOnqRix4zqNu0Hd5BefofXEtwQWB7DgQNc
+# data s6XnYDAR+leMN54wvnGCE/Ku83VnYWJuew/WPd1phiPchV+/pYhL2P+hkzMcLuUWmnMI6BsCfa7B
+# data IebIugP0uMML4Z5MthypO7/TsHUvJL4Wh8p4FMt/9OO6k5sbDuFyKVpXv+8A5kUfRQwflmADQgtu
+# data 4xTl2m30iNYd+wT/ci8oh6FnzxznTIqt6w3HjnL31OrNnIlSeZZOnw61ZB/+5QzKLYewJY27ILy3
+# data yxtwjGjFTduNRe/UvbXHab8g7VblDvxLjLs+Rgvcdb/xPN0OWHLDcZybT+veLCPGrR8b38B1vJru
+# data Tex+45EPGt7m+qN/we00Ncd21L9xgBs30ta/zRl/GM2x0oaPTlJdhmscBjZdQmwD9MQp4D07DRtx
+# data TDbTP/5VuarhNJRx0WH6t8WPnTSWv4d/b53DEX9zR91WbT01o6FnS2HbvUX1eMP69caSrcYt60n9
+# data WxvrTxxoOAGlcPoN7BZuFCsP1J35lOOO7Kw/9ha3x04cwAzoJCgp3kC1JMZo/PSEsXQXZwSWb8f4
+# data cFnVbdlKHH9TmNp4DWu31RXBXt6/hx4zaptqETt/CA4ktWvqT35GnaC6ogr6GlT/9kmagCNnOLqz
+# data btdBp/vofFajj2/Go8fbPY7da9o57oHMGXGQevg6MI/oLUkdmzcq6t+pohYSTImGD3ZQjiPry0Do
+# data 7HC6nRxM43Zu41uI0FPb8O556LmDxreKaP3VB4nxw/exytTmBYdL+da5PdR3dnKGozD336aabuMG
+# data ans4444IfQGFGI9+AjdtH1aP6jLqQqTMXUAdFjqsodznEO5zMPc5iPs0ruQ8X7gtDieymHp09BZ/
+# data 622UxmAatu0jAxwPXouz0wakZi9oj9LHrYxUR0rKkvz01LSsAalZZEBeVl5e2nxHeuE8LrW9yFz6
+# data qOSI5tDqOQ4+eUH6gsUci8sF9xnn0EMbHDvCOfS7jjZod0MaXPKeTcZDe12SP6qgEcfDLFeg/U3E
+# data kXzKWfrpAwn38si9zjo5Zz3HgwnXMPeK6uTax8A9oHBPgtzjqpNz5jreVZycs5x80OAh0UOHDR8x
+# data crwyRhXLEsJ0IGT/0bYV7X8TKsD5t2Do34Qizr8PxXP+vQmaT//o1L+CWr9nVUlkaTj9Ix7ho8LT
+# data 0lPC+4Vn5znYjOQsxOgrPOKpubA9+udnZ2fiws7I6p+SnJeO3MXpuXkZ2VkoMHw4ovQtKgPCyl+U
+# data SyslL0gbFh2+3POX8TzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzB
+# data EzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzB
+# data EzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzB
+# data EzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzBEzzhf1eoeJkhp4BK4CxQBXwJjHuR
+# data If8G/QGoBjSI3wRtAH4HbwW1AXXgW0GFMxniC3QGngHuIr03KA3fTGPIAPCXQH8ChoIfA8QACcDz
+# data wAxgNpAB5AGFwBpgE7AdeAf4EKgAPgO+Bn4EfgP+BBoBG9AKCF/BWICuQCgQ+YpjHJNmMWQm0B/x
+# data 4cB4IA5IAqYDamAekA/8C1gHvAVsB0qB94CPAB1QDpwDvgeuArcAC2AHGPQhBvyBboAUiAIGAyMB
+# data BTABmAYkA1nAv4BNwNuzHGPdA/o+cAQ4CXwGfAF8B+iAX4HfgTqgCbgLPAKYV9E34A90B8KAPsAQ
+# data YBQwHogDJgPTgJlAMrBnOkMeQjYdX3TISYO0RcAqYAuwA3gH2A98DBx/1THOFahXCf4C8D1wFWgE
+# data bEB4hqMM8xrGBCxE2QLAH3wPIALo+9pf5WYhLxWYBwxC+ghgHMC6lHkReZMQnwa8AmiAbGAxsNyl
+# data 3GSUW4P4JmAbsAsoAz4EjrqUm4Byp5zxKtBvgEuvOfIUyPsJfA1wE2gArIANaAW0c7HXZmOvzf6r
+# data vZGo0xnxZ4DewABg6GxH3mDkjQMfD0wBXgJeA9KBTCDPWS4K5QrBrwQ2ANuAXUCZSz+RKPMh4hXA
+# data aaAK+Aa4BPwE/OFs6xmUM4G/AzwB+GqGeANd1I78bsgPAy8DBgLDgLGACkhU/9WfP8q9gPjLzjS6
+# data buLpjjxK1UifBywEHrnKnsocaStc2nqEPbbOJU4pbYO2ScvTfNrfiWkOWZwB/xbK/wD6ubPPP5Bn
+# data BG4DO5G3FzgAHAZOAGeAr4D/AJedc6W66Te1Qzf9SSlNT2ZIAPAM0BsYAIwAxiU76rTrOhbxScA0
+# data 4LVkh96jOi8FfAaQBeQBWmADsA3Y4WzjC5TdBb4M+A68DvgQ/FHgFHAW+BJYj/TvQfVANXATaHC2
+# data cQR5J4HP6HiQZgNaAWEK9h/gjfSZQGfwQSmOOvsQ/wAIQ1wGDExxlKdl6FnnI28Y+LFAuXNdS5Cm
+# data QjwReAF4GVADCwAt8Aaw3dn+ZpTdC/4AcByoAi4CvwG1zjJ0TgbwFuB+imN+baCiVIb4pTrKaFGm
+# data C/hgIDzVoV/6gMqd+UuQPxz8GCAGmARMBV4FkoG5znJ0Pq7rQudI1+WJU6/tc67PQmf5bMQXgV8G
+# data rAbWA5uBbcAuoAz4EDgKnAaqnPXa78LvENcBvwI3gHqgCbgLtAKSNIZ0AkKB3sCQNEf9ZNRnwccA
+# data k4BpwCtACpAB5ACvA2uAzcDbwD7gA2f9E6BHgDPA58C3wI/ANaAeMAP3gMeAMB37I91Rj+6PbuCD
+# data gXCgDyAHhgPPAbHAxHRH3amgM4EF6Y5z8TroSmAzUAK8B3zkbLccdCra/jTdsZfOg34FfA/ogWpn
+# data ORZlboCvB6zAI4CZwxAf4Hfsv65zHGesxxxH+XYbRIp4X2DQHMe4R4AqgYnAdEANzAUWAkuBtcAW
+# data YBfwPnDE2V4k2htAx4n4eeBr4EfgN6AWGEH36hyH7rGA3geeAHzoeT+gOxAGRM11tHeY2jJzHXpq
+# data zFyHrooBPYN4Aujzcx13ygzQFCBj7l86LAd8IbAe2AqUAh8Dp2gd4DvgClALNAL3gFZArMGeAp4F
+# data BgOxQBIwC5gD5ACFwBpgM1ACvAccBs5qHONutx/abQxqR7Tf/fQstt/v36D8Jc3f7Qpqb/yEtBqN
+# data w+64Cdqgcdgfd2lZQAB97gNQ/fA+5pqPtrsi/qzz3ugDOsyp+xU0DXgeeAVIATKBxYAWWE/bAUoz
+# data HHYjtR/fA38MqAS+A34BajMcdosBlN6zloz/3uZrt/Habb52++1fThuum9MGu4M2HgJtgHAe5gR0
+# data BALnOeyldpvqWcR7zXPYUe12V/95//P5/Xfzap8TDcPQbizwEpAKZAOFwEbgbaAMOAScBD4H/uMc
+# data h3uoRvpN4Dbw8L8pQ4NoPu5HIGg+87/0IyKRPwAY8f9STon8icB0QP2/KEtz1jMOuhUfvtTO8ME5
+# data pOduKs5ma1v2SQZyQfyWCPcJaBof+p76NCjvAxoAdHW2x6fxNh7hgZYhvwtoR6A71ecShuPjQDuB
+# data SqmtQPsDQp30cVtbNh1LK6gY5dpAaVtW0B1i5n/sd8lbeU/5LpjX/0lwD+/64QzExIySylTpKRnJ
+# data WdJBgwdED5D3H9rHyZHxg+m1mJ6ckkEYGVjh8P7jicjba7yYkfC8BZ0EnZkuTFemOz+Q6cEE8UKY
+# data cOy2PE1efm5+cgoZkJWdnz5gbtaiASmLMjLT+mekkQEZWfnpuTmES9Uk52nIgLQlWXlLFjhofq4j
+# data Z3F6bl5GdtbfIrORl5ueScs5mJzMfNpeBj7z0wvwOQcRZGWnJecnkwHjX5g0IL0gI63AOY7xyvj+
+# data +clznbGc5NT5yXPT0S0Kc83lZnNjSF6QkYp+s9FeSl4eGZCavWBBela+o73k/PzcjJRF+el5/5M9
+# data Rfe8F0B3Vj7ORj5EEemSL3DSUOf5ouVKUK4EkR5uZ4+GXsAD5z6nZ+0kMsqZv9oROCF39s1znsE0
+# data HDYtIHS2JXCexRHOc8hzntlbIsdZde9XAbSfL3q2duAA5riMn+fEJOd5pDw9k2KJo67Qmd9efhYg
+# data cabRMx4ncZxx13nQM57uLKd06gSNxKEraH4Xl3JZzrGKnDpJ7OPQT+7rnOFSznE2CHmT9/dyFPku
+# data 5cpwVsqg5LzZv8qJnbTQpRzVgYen/pXn2q/WRb4nUe4kyn3f/b+u8wYHn7OK1oEu1s53tOfr1l6x
+# data y77agHIb5jvWz73fd13KHUS5g/Mdc3Mvd8w5BroXSpp5AKjvfy131jlXvlNfylsJqXXK11VuX7u0
+# data R3V8QBv0Mvmv6/y9szz/6Y3A/KPcfnS2J3dZsVC380FR7Wglhzw9V7AJ/uEcMU/7dITnkWL8h3L/
+# data J4cFi/IyUvvnpC74/7APOcJwuZyjcnc6WB49ZPDTNGf68KFDhxOp/P+PBViUl5+ciy7/L31nXhE7
+# data kWWYv3Y6j8i4fd/SiyHRoEYBp2iF0dAs3sjrQQI53SQvh1xx6VCInee3/TxT3RDNgeGgQAUF81c+
+# data p1+Y9juO4e64Hs485m/nzhG7iL4ohM40mtqvhYLHYQM63BMn5vql+Ty3fDvidue4nup2pv0uZri7
+# data ONIlj2JEOQXDYTvi213ynq/LT/tHm9x5n76AfNf+f8KAKAQu924X5zpMmPwi6fEkaFL3uZ9O+blg
+# data fcRLL698cci2dT8PzMxIGQibKTMja1FB/+TcBZo5A/KyB3BqLNlZl+p6b67njoTBAqtEvrDXNF1X
+# data 8Q9G48JlaC5fsoonWBceECAm0k1SHyKVHjykIP3V4WKemH9hVufYAKIQM1Jy4XmxVE14mqC4TlIF
+# data kap5qtqvZhEmQF60hnzppxDzvzUGEK1OEhZwSEoW8srWEjL2oyKBmMjUf9OhQuddI3be2d4uNhAN
+# data fm5r1slp07f7A/Q6DHTuhyBnWjDwrJOncw4DIpwy6w30oW+zzvx+TjoQoIs1zBkf7tIntXdGAqOd
+# data 8THAWBcbZ7yTj3HSCdQ+AeKd8QQnTaTv2U5+Cnd/EDIdeJm+6TjtGxrUTpritGWo/THPaa9ku4wr
+# data x21tcp00j/z9vn7dhS+g73DAazuKQ54/dTBgek1xyJeb17edmj6oZei4uyPe/brxvYf9ZpzX5q/y
+# data 66pY4rN42pjtWR1mlsyyZvrvuHj+j0vjfI8NnDz2ATkWbVxqnL7ZqFrwuv5i5vLPRHUlb096Z5nt
+# data 16qTX64+Ia5V7dv+VXb8c7W7Lp9Jqnln2ecjAxYzEQ/3b5CeDlnI6oXvfFYcooz9uSntlOCV5eaO
+# data /mfeLg55Zfdo/0OHfl0+fLSy33i05b3wpffHeP0knDoxq/uM2zuXdHmv9uoPkxZf2ff+z8b8Tk0f
+# data Lr5YLcybsGfZu/s+8j+mXt+24sXrC5ep9yyrXH145ccLvnz8znSvrfmXzu2uXjgjZML+lQG9w7sm
+# data vTnhZp/gfb+c67f3dqczf25bpgv6vrvk3Jag5CFz/H/9LvWWeVuedcji2p8faCd1OLvp4LHUxR+v
+# data Wly3Y5l54Mf1/PCP6qUXzpb2TTq0MGDjrmWfnPG/33Xsil6Xnz1bPOVBn4B9u3c97j3qovDBjhBt
+# data WM25/vLTq/yWdf/lRFDw2/feNoZWzRLfKKm6+lLwPJHhzfPrbnfo/nFh0dn5HZdELlrld6Hu7WUv
+# data XeF/kmjtE/DmhAcHi3rU17LMIv8ra5dY2yoOnXz5YOmr66w7lr3+a+myrSj/8x8L/cccGel3c9f2
+# data ZQP5g0Lunp/wXPGSzklf524wuesZfxfDhJ4HpeCvOPWXhwv/fr6W8f8ef1Pw9/iLbvEpbvWXu8V7
+# data u53fVLf8yW7tDXWLR0BRnuY7BhWAky/j/T3/stt4k9zyO7m195xb/4PR/rexPk/b3+xWf59b/Uzm
+# data 7/GzbvFdbuNh3PKr3fI3uq1Pf7f+vnAbj7db/bNu8zG5lf/Rrb1xbvkFbvkBWI+TT9e7C/nObXxj
+# data 3Mp3d+u/k1v7ZW5xm9t6fOoW93eb3ym3+tlu/Y91k99vbu3x3Npb4tbeV27tvepWPsgtv8ktft0t
+# data LnFbj2Pu+8ctf7Hb+p50K/+xW/nubufhV7fyCW7jX+UW7+nWXqhbPNZtPfe61T/ktr6+bv3fdJsP
+# data 49b+S27xk27t33Frb5NbeZlbfphbfb2bfEvd6le4jW+WW3uhbvMrcYv3d2vviVt/I9zKB7rlf+eW
+# data 7+2Wv9ZtPLPdyq92i2vc6jNu8xvkJs9n3dqPc4+7tT/Xrb0St/KH3OI93OSxwi2/g1t7Q93KP3Yr
+# data P9ct/r5b/fFu8WL38bvFz7m1l+wWX+ZWvtgtX+gWv+UWv+M2n3lucZKXlTYbLvTstNzsnKeRvNdn
+# data 5yTnJi/Im70gOTMzO5XLSM3PnJ2emb5g9uLkzEXps/PS82dnpP1DFZpBHdP82fma3PQ8TXbmX6Ve
+# data z83IT894Gp2Loo5a/9SDS9+0cGpmdl76P5Wbk5vulp6Rxo0iK3nBP1ag3dLH3LnpuS7zT87IIrNn
+# data z12QneUc/ux/mFzqotxc+qTanpObnpq92KWZv0r+bVTZOelZ/2WI/7S2SH5a8W/t/b1YbnryX4v6
+# data tHEayclNR4V/Xg/uAXtOcqpL8/9VAI5lTk5OVWFqaem5s9mMzEzXuIOyuXRxXZKT6Chc4hPS86fm
+# data Y5wL4rPmZLtmxLh3EJOdNSdj7gvJr5McumOS02bTt+rZ3PN4e8qCRfnpBbMXZWHB5j9NnJcNkbVH
+# data UvGZn/73JjA9iDJ1fl5GYTpkm56bm5U9G00k59MX+hxuFVOzs7LSUyHR9Kw0kpWclZ2XmZ6eQ15P
+# data zsjPwf5+2nw21icvY25Wcubf+0hLz8vPzV7iNtK/jTMvPXPO3xuirRPuMPy93l8Tx8Za7NJAfl6q
+# data Jj2NE9U/1EB+Tm52fnZqdiaZk5qVn/kPZf55nFxfeRhsej5JL6B9olRW6oIckpORk06w4BlZ85Pz
+# data yZzs3PkY01xuc2Zm5OVTYadk56Jyfho9OOkFaGhB+oJUTS7B+aJLN59unDncStAUmoSzg22TTGvl
+# data ZqZTEWDL0WqYAU2j36KkZEAQtCUMAvXo4LJz8knaopzBJCcbTdKvaLLnz87lCuUsIXl/FUpOTU3P
+# data yY8mixYk53G9pmctpsNOzUZjGdm0s9mz5xRgU2BKnPhpmUUYWSodJ9UM+RlUaeTn0onQk5XMTWsB
+# data TjmZQ5vPy3MMnw5v9uzMjJRUp7pYQBXIHOyx7FzCCSQjGwLG8LLAZuXPQWnu66jZizLTMhYvyE77
+# data KyEDCU9j7rkZ/1TavQBkkpKcl70oK40+tQym0Tlp8/vjlD2NOwVP43Ia53KGUW5uKuZAY4MgR+4b
+# data qNmzU/LyHPNy5aESHTGcFY53Unp0JsTEzB4yYCiZMDFeGTN78IBB8r/Y4U/ZaM4m4OMfHvfJJwJn
+# data nM+9jvGcMYbLb09xpNJvWgWAiIsxT9txlOD9rcZf7Quf9iF42kp7D4522kcjeNrHX+3zOMo8TWGe
+# data 9su41GSetunaM//p+BwvfzyR442N+r0v9lriQ1/TEkTtr4V8Yhc68uk7TtHWHSL6KveCs85OLi4k
+# data rzrjXTIy/OhLmuZpfYYYnfXJ03ze0/x7bTzSFbaEnVKe47uPbn0IiaYU9UZQKoY/RSmMGAWlsBVU
+# data lA6BHUapmpCJlM6Dn03pfEKmURpFyAxKU2C/UqokRE2phJA0SrNhF1KaA3+DUkwwh9J+hORTOh1+
+# data H6VesHcoHUGIltJUQtZQik2zgdJc+P+UpmN9KC0gZDulL8EOpHQOIXsonQI/j9LnCdlP6WhCDlIa
+# data Q8hhSsMIKacUxuRJSoPhw1CaBf+V0pcJuUBpPPwxSkfCZqX0BUIuUppIiI7SroT8ROkw+NGUhhBy
+# data jVINIbWUZsIeo/QZQoyUwthsonQMIVZKh0MulCZALpTmw36nlBpmkFO3idghlPYkRExpOPwbSuMc
+# data 30l16wE5Uwq5BlK6kJAQSqdij1EK2UdSmgc/hdJnCelH6STIn9IIyJ/S3pA/pdMgf0r9IX9KJ0D+
+# data lHaB/CnFxp1I6QzIn9I0yJ9Sb8if0rGQP6WLIH9KZ0H+lGZA/pTCNs2kdBTkTylOQD6lr0L+lA6F
+# data /CntBvlTOhnyp9QX8qcUm/tNSvtD/pS+BvlT+jrkT+kCyJ/SAZA/pUsgf0pjIX9K4dwepvRFyJ9S
+# data FvKntDvkT+lsyJ/ScZA/pTMhf0rlkD+lHSF/SpMgf0p7Qf6U9oX8KQ2E/CmVQf6UhkL+lA6C/Cl9
+# data BfKnNIj+xgN0MOSq6N9QwicmsfacUVDbv05Qu6+uQ+2WWrH1fJ2qjiEFE1oM5JstN0O/f/Om4v7Z
+# data unZ+hAsvd+FlLrzUhQ904QNceLELT1x4+72/eKsLb3Tha134ahde58J/68JfcOFPu/DlLvxBF77M
+# data hS9x4Ytc+A0uvNaFL3Dhc1x4jQuvduFnuPBTXPg4F17hwo9w4eUuvMyFl7rwgS58gAsvduGJC2+/
+# data 67L+LrzRha914atdeJ0L/60Lf8GFP+3Cl7vwB134Mhe+xIUvcuE3uPBaF77Ahc9x4TUuvNqFn+HC
+# data T3Hh41x4hQs/woWXu/AyF17qwge68AEuvNiFJy68/Y7L+rvwRhe+1oWvduF1Lvy3LvwFF/60C1/u
+# data wh904ctc+BIXvsiF3+DCa134Ahc+x4XXuPBqF36GCz/FhY9z4RUu/AgXXu7Cy1x4qQsf6MIHuPBi
+# data F5648PZml/V34Y0ufK0LX+3C61z4b134C5Snb2YN1iSeTMS+W+7H+uknavbHS9klqjZbmlnEEpnC
+# data WqKVs2Hl54zWLXzZa8h/x5k/zSyrPKjhcpJ41vzKEmd6nFnA1ROtPKhhrJsfe4WOqdkW/1YCzfvF
+# data vDVeyybdC++0RDWCbbP9YD7dTPyFbGQNkUlrGNb7kByprEVW2aGUfy8n5sR9RRKjk7EBtQF722xX
+# data zeuUdr0wTIEy8yxEdudqm22Pha+RsT5Rfro2W/5tBcvUEhlT02bLuk3bz7y9xsqI9hqYyDbbnNu3
+# data DUKM6xvtwniNho7mThMd53ntzw38VEExHe3wxwJWzjLWIY9JPyGruMrrlXSvMI//WPSYsa60v5pI
+# data wrWsPzutUeh9qUEcoWheryX9eDVS9DTsNtOL9G97kHFsce1M50p80URXcNy92cemO1POOFOmH5vq
+# data TClvkla2r2GHc5OdqR9gZAv1jLTZkBgvjvA+RFOJ9VAbkZ3SvWOXqT9oHsQXRB2rfsfeRx5V4R11
+# data SP+Ova+cRH2glz93wCDYJcMcZts1J/yaZRLhrukRCayUJdY32tQVol2i8DiM94JFxForvJyxMxZ7
+# data BQkTH6TjOQOJFNcwVondh1XE8tg8kxezqea4SUxSwc2IXdhMmEs1qwzCXlKupgyfpy1N9UyvBwbS
+# data p+3B4mPPJi5VCYtD8SniPr2KfzV4H6WSjW5SVATFkbACzPEw5jhWx+v1Yz0TRvNam2acoPSQpTNX
+# data wmwgVWSDmGitj3i/w9bVAd8Ai2E334dtWkTTYOP9AtQCvwNmoA12Dws6ARgh8Iad5U0uxQ1iaZ+5
+# data TVS+bbYCC+n3H/046bcT22x9LRpIftSjbxKXqZaqpOqDmkA1Yx386MvEnpqlqkC1LObwT5/Hk4gg
+# data VkalgJ0U2XQ+sfyR1no+fqlKIVmCMo7cNltg0xkuJ+meYvBSVRirkHhvD1T7HDyFVQhSB4S32TTm
+# data E/FJ98ThMk7Ok5u8QkVXyxPhBIUtVX3ZQJjFhs7hg9DSFyYhS3ewt4Xpb7nOjBU2a/nzVZ3tM5Z5
+# data D6zXh7Hh7I6JcjbAzoyWj579aPWTs80Sf3LnltbrMTPoXSW584eWGfy20nKNROxKKFR90UA6kz7j
+# data 7sUd2xlHepNwElGgIjsZ6/pHdDeOPcaE8aRtth1NRYl0xjRtyLFsqw9vJDeGzCY6PsZ689HGRAF7
+# data WsmVuXtCuz5x/aSlquWqYI1MQ6KI9Qdtm22NaaB6NVoJRorC+sfKlZOWY8269dZyaasrbtifrLSr
+# data 6AlebFqeuDyOCV+qKsDatNn+ZaapASZGyljffVzAlS+ueD2Rrkygps3WwTyrIh+pz2jo57OaPHyG
+# data aE4+WnMvTbKQKz2/Iiex6u4rW5hwWidIncXFHLUtTfPp3DTiCuwwU8ZT/qxp7lN+jjn9KR9oTuXa
+# data DK5ImUR6M5HLVYyUZ/35MbHefzg7IYq91MBjClWKMLJTzq2QFzszLunehbyZ8QWqQdB1MPFtr5mE
+# data oZKapaHPRfGrR7FUqoub6C6Rmkk/hXX6yil0bayXHvqwk+N53O6SaMhWxnr24ft1JCzMQMJ82GcN
+# data cZOS7mkhnXLTcpVMLbTmtWlZmYbqTYXVrFVyoxyNEX/b+LWdaMdx8fu1zyXw2UJVd81LlTijjQPV
+# data dwyjnClk4Lh7UcdGYFd01ZD+2fpAeuYah9KVVZN+K2zSY9cMFwoDyPhVYvIV35vMu8kQMV9ApoGu
+# data yqG/fxGQpaAnQVv/YEgS+Gsotwq4Ct82HPQTnjfZDISAvwdagPOaDzoKmAY8YryJClQJnKllyGmg
+# data G/hOwB3kEWfeAKAXEA7sIAJSibO9F21FonwRaA7im5F+HHV8gQKgk/PXPTPAT6NtRRXrnn8q135N
+# data jr0uNU1KxD7puVQ1Md6LpWc4kTujidw6JFBew33ibJPwzxtIxIT4JSo/teOTdfmMxSfNV3E1HZ8x
+# data Lp/ySiXkLMN+eNAwUD3JILRua/Vi1RVjk1aoRiC1qWFM4lg1ldrdilGo0ad2FMrXG9psvzeMSBzI
+# data 5WyqGO48U9H6ociNrB3qiENeiUeHfDYYaYn1g7m0PysGcfTjCr417yGRNegGOMveuDakoh9KMpFR
+# data 3AmKru/LxUjvgfV9kPKLQYbPKwYZd2abDL1BjYZe+LRxnwfrE4g3GQxoACWgALKATOD7Vj78OQlp
+# data BC4Ax4EPkGYFLEAtYEfaTYAFzgDfAv2AMqBDJvVjJeQR/e0rymqANMSN8wiZDHp1HvXDJWQU8Bn4
+# data E8AnQBWQZCU+QAfe2Xms4CRz8oY9sEz4/m4V0vjik4K4mXbcC7YujW22KaYnvzCkmv73CfJ9dV2k
+# data ++r48i21PGmxgZAX/gxtG8h0bGlrvIUyOvo+dKoLXRHo5SmNDP8ZXcdE2AOLEx9ood3LHosEz2pI
+# data BGyD8W22zY1+rIDNrvDmds4LFR8+FjEkos22qpHHlgWONwkZ+7lRbEfWbrjXIiHnn/CJDlR+ioR3
+# data myRg350l7uur798nUp9cKAnv+Yh3t7OVIV11/fsE65nBtw3d+9777d3mZL4wivebfKSkT0A1Mziy
+# data 75/67fZIQu8bhURU68g3cPm3fpOfI9InBiJdQ6ynSISATbJqlXuUC008IrxCpEJ2aiNPJNRbz5WK
+# data YxpX5W0TWw3fBCY1TiGxJp7XSaWi8euchSYv36TGF4WiKx8EJ+PmDwyMZpErbK9x3SA/pWsgU2cG
+# data KtVazSplz2vVAXyrl0Bo+pMfppoZEjWrTSodTyL5CjErHkFkAdcSQrOtXoT0SWq8zCOPeXeqq0h4
+# data R9XnzWIm4hFjlcbIz61WhMR0wp1Wj5HbDPwCHtsWJdbHFPCtVsbaR6jjYzPdjBLpiDRnwpd3x5PO
+# data VpH/Q11RAV/iH3VPd+HuSsIfEVjFIHfEKSErZn2h2661lVTML0gpmKpgovyrPy4oK1jdSHidrL7+
+# data Yr2/7M0qImWk/lEbqrRY8RGOVSPKgpUF/aVf3B3P/+LuBR4z+ksTvzNGPIQPrckzdeykm6UgORNI
+# data VcgaQlYWxBSI4z6/u5JZbRXzClSrrQFcrS/vks5T7GFEp6hW0LLTUZbORMQT9RVjJh34vKguVUn3
+# data itRJ9wJycibg9sCn/ZQAYza1CWGxdaD2VZsXS+2si20Mu1y6PEYT02p743YqbYcvihJXSa18QmTi
+# data KjlrP0dIh/iAU5C0aomqQMZjD1YVhGuDigOITPWIf9fLUjSKZ+Xz7RZDIWNazS82k8K5lvWFUktv
+# data b8O1gHMHV0Bt3g9IJaaVzAYl0edM0KEELfW6Zf281y3/LqxtYub92cQU3jYUmXkzP7GQUUVmwbwi
+# data lNCZRTN1ZnHhUIsowWqZMO+G+bmEWMvqecMt6YU3zGNmLrL0HrXPPLrvDfPooEhLz4Qb5lEzUy0H
+# data Ri22zJ35uuXrwnTL/pnDLH+CX1eI+gnDLF/NW2xZg7aFCUMtPWdOsHyZMNzSG/0whYstdfN0Zi+U
+# data j0A/fUa9blnTV2sWFEZb0jEefmGK5X30Ezmqt4VXGGGJQP4B4KvCwZZ/J6Ra3gVfV5hnmTBzuIWP
+# data OqkJiyw3Z861rCocbkmlbWNMB+ZdMJNR+ZYPAUPhBbMYcQbpE0YNs3iB90Iab9Qii2DUUItqptYs
+# data Qhp/lNYsnEnl/JNu0HPHt+SM+/XEq+M+eyty3PJg1bhZIcvGqZ459hx8rRh4R72Ly/cpeTWdqd2/
+# data +iesn+SIOjOLlRSVsc2WuYWfsIchc0GzQnIJeVjrwg7N4g507gHyw81iX8gC8lhfGICUyQCVU1zs
+# data RbP3vPYc2spFs2TeD8j5XQ+PpjlSAru1jVofYW3Xzd6FN+xFtYLmON8ANo3rs1V1CanXzb5c3Uug
+# data 180dnHwH8AFOPqBwr1lSeKqJmXkeu+EBqN5M5qVbRIWx6Le3RVjYFTJ8F7skPrYcJYqwK3ojp5ul
+# data V+FBpGLMXNpclGKRnonx/6xnhi827IYef2AhhXLsxxbLhcLuliLvMpMuh9z1J+R4zgQ+y7uvVm/D
+# data jOKZbWaFN5017/4UdcAp3n1pGt2fRVyKQi23eHnvM8dhZ3t5n7D4FXpZ1nOlt5m1yJeradl95vFc
+# data Oq1z2XwB6Vo1Xbl95jFP03/i2gtQ8+6XpTnqDHPLu4A8kuaoJ3fLq3X2E/U0HbsVfG/vNtumtkAt
+# data 74FYfcPc0zHqB2IFqDeolJ7HG2YpV9JRK5Tmk7/iwWj9c/Vf8UDEV7rEu3J1t5lXge/s5HmFDy0C
+# data Z+8T22a8EABt8WIM0dbFkLJWFRG/G0tyLsWShZ0mkC3bJpDaL1XwrpTkSXeWdC6cQK4Ff0NI9BeE
+# data dIrB5X8mZ0KMxnrKp5JIrecEmvQQoTqy4E2lTc+MFkTGwGIaryF9rDqRhhm5CHnDCsarRdYVXl6m
+# data LzsPE/n8tEt58wo8kqk8TZCKp1ZqLgcp1Yz0NwMz5qb+Z4P1lDLUZyKRZltJrHcv3Abj+JXWc/LR
+# data vx2X9BFXNwS9+1jQvdz0qz/vmugxkVtwU9w2XLp48aL91LqQzN4C1o8dxRJ4lK224xavBCZiJBuh
+# data LVRFsTSlxMKMmOfU+dCXVWte494/xndngxN2lIeixBqzADb7PDaM5UtbbTyLlpVXSJHO3ibSbvS8
+# data rhQ4XyZI0h296J1WW5F5rdKsZ54byQ5macn6JiFHB9wm/W9dP6q8qVvao7OdGeMddR0evZddqL1q
+# data oH4t+p2wi+2buKGcYZeqtrG9Eq7bFdpATatNaRaG8q8SqZj2tz6LfRYeYavtDHxXGSjv9vuhkqjb
+# data 1epQ0izlfEJpiHcfg570PsmOYZ9jvdkQO/OKfKzpuCTqWvX+x7wYZni/Hsxj0ZAYU93i08rb16Y1
+# data ivg/6mDJ5JKIKWw82tSZy2AbiHhf1fCDkxqNuckmERMTu3X8SdylRHqGG2/TFYZ4nfKSZqB8eVNB
+# data JVMiSdQ+5g++0J2+kVwwvacguz/v/sVjPsMvf9UueJxkbZMzsHdW/x4c0/kUw9Xb3pRTSfaQfr41
+# data TAksp4TPu7fa7php/a9Qj1eOXSll2EcGhdKfe5fyZQfFl5ZvY3lHsFKsOoL6zL3bpJXSAofVE1/b
+# data N8mvWeAzEyuzQjUSPXibZ7IjWSELE9ImAC9CjPKtTVqW9L+pIwNqdUT2u24kO5NLvwPPjch+0VMv
+# data 7otWEUt90POtzAAt2/16UmPtUtdVGmNWxC40+TDeV0dyuynEHFEgq5xayUip7cCvjSiAnxxl1wVz
+# data r2VhnLQumD4ykKofZxFyAcg5NXjShvLlqn6a6BPyiSSi/2TYkkOXqS41MMPI27wIfngPVoodILAQ
+# data mc9VJoK34xI9J0/T7WYiC66JmCg6JPxomYqm9Goqr2CknWqfjY9gwzkfstV2EqV+vBrsknIYKd9w
+# data OyrnnKiURNXpvA5ir5uIrFbvtUuqud4gTG+1/d6kqRSaYnleu44rpRpZ1WCMf4cpsJKWaIV/7lXS
+# data arM2/Zu+yyzkkTN3JeQQkA98+Qohh19xnCUhG5JUVN5ma2gNTvBrDhCvUBWqOmuYIZ3VgQmYDSMP
+# data gw1VrKC7rikgQcRSr3kkt1bfmOjZG8yOB1/bVK6UskI9rB2zrCKAO3n0dD40eCX2ZWn5pSoqgWYD
+# data 9VNj0XcvPUN6gYoAdUTAKcWDEbm+aCnNXNY8jKd4wMvbrfSu/lNz4r41W1QdPKTcFOPvy+3vAM7q
+# data s54SsV3YIw9Uy2lN3hF/9EHCcL6beBHU4mcGDFB/3cBENKkD9NJE0aGlKn6z1LcbG6h5WSMekhrL
+# data /2Ywa9MHauTq4CVDFp5EL/zfiNQP7VnP9atIISNZv+bnSKst0tRpcnA0fPqYPuy/VGkknJVr6EzK
+# data lAa9X7OXQA6fggkPw8hFZkZ2Xf+O3UvOi+LphbA9A9TM6BnKGeOvQAZTYfmVXWSICLR/gy1Jy36r
+# data 8WPLTvRKTNBQf2+3coA+MnEjx+9SyrCSodjrvmyPz27YtWWb2Bv2ZUXDhj5SPVR9FstcYaSBtVft
+# data JOBDkw/vN3hLzDbmsU+z0DSegZwamd2i0B5XmWh+P7FeOoynp6dE0kakfG6nc+U5HXUNO8pSIx32
+# data M1fC3qo3NOmOKxuvnIA/+R+MeWKzhIwBQoF+QP8GO+yhjWwRO1fjNZCpJtKQ2l4aehYvPhGyXrIH
+# data v61X3rsiCI9nywNbbXsbCyrFw761E/WBZjH/W7tAHqFhpFGqCHWq5pXgVPU5o331ANWK4F7quepf
+# data DHQvQsdobti3a73Yoaxd1a/gVsWsfgL9vALSd4yON/SB4ZV+A3Sv9hPp/PoN1Hn366+L+axfv746
+# data fvh4bj8OaAr4rItVS3dJJD+SRPRTReWMUQ8piGaZYdKoRzoJzjrV9MNMJFyqWqMUXg6AnpdG+SBH
+# data ghy6Z5kIZugXBhLx2MBEXjcQO9O/0UCi7ukvGkwzCPy/pHu+YTvLca4aBaHeT++dbxpH4NaBBo2G
+# data RmuSst3L5efoXTOzca3yjl5QWiq6rb9roPpkUMTEuC/K4+MLVH7NcP9yWm0X0ZLkalxcLNJabV8h
+# data 5oeTr8TJZ8L70BPdQMf8uymqQB5l0jcbuh2ifZKISw38IUfsXeSttnWNgdydd9F00xD09La7rw/B
+# data CAIxAquef1QCedMyWQ2O2+4Tk6T/f/RR8X2hGanG+baByL7UM4fpPi4Bf07PlPbaXaysrCkN4kd9
+# data ci2ce5EhMuYqIy03PBsflEBrfdMgCH1QQ8LGhHsdFG1ttV1u7HfIsSJjnGNaZao3iI6Oc/Yud/Ze
+# data YCL9r173j3f0fc9IZFd0Y3b3Kt2tXHntB/3Y3b3BfV+z1EDEYkLvso5Y+xDgzEvw8XGGNoO+9hKn
+# data v2K6sc+w75RTL2zDkw3sSroPGi818EpEx27YC7QvhkGHpYck2FUhkyNLC6G5Bfx/qSLYESinaeyS
+# data IOT0WTVOBD0Pr2E+QTXzQ6dGda2mWqvVlt94EHqtAz2NJk0lykkHsT6JAZw2O9nouNV4ta22DiYi
+# data fYbzD6h+ew5jtE2HbsMYL02ncvdFPyuTRfTGaxSG+l8/oPTXQZOwijte41ttpJHIvq0SsoeVJzlb
+# data J4fTcIz0EfZMZiI9GV7ocX+5Hxuseb8yI5GEZ8QvhdcYpKZv044XUdyZRkFot6vYhUNlbCSngZMT
+# data fA4HhknZQoz2TsPsxDCWlneUNqL0bzV83CtBTlkdbqw1vIQ7oIs4kK7aokIV1fq/NEyN73h0YvgS
+# data Fb1D9xjHxvB1SejxUkPYiMmJ/BLHO5cvPGPtoKR7ZBDk0Daikra3ppGPG2hVo6BEZ4Beb/BCmhU7
+# data gMiUekkYg11yAbGAihXg0ozQn42nlXa9oISBFt+PPXGnpg+3W/aCb6rpy/LC6Cmfh91ZV9OFG/E0
+# data rocp6KHVNrmxXxwTRs9QOKQorOGhlVVGWkrRSMKyrXyemJ4jYwT33UKrbWLDFwaaO5irPaCR9O9a
+# data wy+hN8gc9Nfxqj/XG6+BhMvYjs5RCK5iZzfwNYKouzp+SbqBXyKuaLUFNPq7fCOggN7UmCVkBjAF
+# data slf/hyH9QQf/h/6/vAiZ+G+GNL5IyJgmCVGDqoCrJgmx4T4LTiKRK1Qj2Bbb+ds9Ekew9PU8RN1i
+# data e+32AWWv66EVEm5Mp43MYWoL/YSxOayWKRibCGOzGIlGILurUyiFtUxpZ+sKwtd/edcLet96LiYk
+# data 5i7LJ1HWa9lWAbmPud81XGyUkCeNEs52I71u2MX7Pyq/YRdEP1JR+UoCOmzrWCwp3avUWu9pO5YG
+# data a4aceJy0QjVW0/XEo8QbdmPxUtxGV+xEixtFISnt0+N9k8jnoEnAL42VVZWy3qWzVDPZkh6vqVps
+# data 2ttlsd+h1K96GWaXcJtEjFbrDY3c61tjouP+U1j3ajuU3rDvKR4S06WKiSARfsUPVbeQ61uMHuQk
+# data SnG3XEvCGei+zhGdj1xtIIM7x/hWjb+zIVrx4PC0cJYJo63vv01kna9SOTokxUjbbFPariQKWdoP
+# data P4rcyVj5bST/sUDF9H6v9rbuh4nLVNi5L4TBwmyx/W7xCvVB7Tiu9h2u9qC2b7jaNwwZuq8cL4yx
+# data X3KjjqmY1ijkC/VttvhHFxIdO6AqcUyPqoRYkyFnKWwppCguN5BBNT3GmwwL4UcNquRqRlTuS9yj
+# data zGkmJPbyDftPq+wqqoUOVpyg7dtJUWUz8e+gr8DYemq+vq+N2KfsVX00XqYaxY7FyW+xVVt6qj+G
+# data JqBv3ofo+7D6UNKhxBWqQ5xmGKsJ0UAiqrTg0uA9SllVCKQRzvZUlfTohbpnLGPVnQwttnUW3M5F
+# data NYY224VWv1Ihy4/hw7Luw1kJREbu7tXydDvRdqphJ6yZy9x6K6yXtNsT21fyO61jJX1LsSa+Uxp9
+# data +cT6ofYtLr838t/VbnKsV6fxQZkmHq8CN1NuM+EJr2BdfEn4Wu7Nfg1XXojyG7Wj0UPvlWsqZtC3
+# data 24VSdv9jfkSppGtxi22VZVpi14Mvx3TbSsJabNGWgrgCzKWv5XWHJCoXO99+22zpLfncN2N5iflx
+# data 9PuqEE2L7ayZ9Hv5+sKErsfa7ds2W/bDrIT2WCa4ThrRtvmOmcbipojN4CzgiZwFTE/llNtCNp37
+# data 3igdt/Vg7nujFpvSIghte3D0KL0xWmyzblOtIjIeqB8hG3gtWCa4tvrZgKjev41mhbW9EsuaQ3hX
+# data FHwrw298NqTvnqqIpF8VUxNKqrysjBftn993R9W3kZh5Pg+rSqJW3Hvh2ET6zUf/pSpxlbBnkDqe
+# data +5YiytA18UvFVcMs2W09i5ThBlpnR72AHclxwww12E38MAVW6JHFnyV9FNZtWtJ7DLdTkqCjGNKF
+# data XJmUEkB9N3pnvUtID0ZLulwgKhIAfVQPvXANoDriG+AMUA48apCQN0AJMAL4osGRtsrIJxpAB/4b
+# data QAysAeYBGmADUABkOdNSnOnfG6GDgE+A3UbajoRkAnOAMoOEnAXU4C+AngYKgUeAFRAhPQgIf56Q
+# data pq8ZEgyagvQpgBKQAVIgMJHPfSvJyFts+dxqjLu35FiXxCQrI75hn1i+VOVf3CnxMbReQLH/7tFs
+# data QFjXgz5FLbYZlgD4vT67BOFUzsRMv2l97Zi4mRGfbhb4r7g36ZjIeQI/qJfVS4hfEu580MCvGPJD
+# data nUOvCmC5B6wsLe8Ai7bNNswuhM/qj33yQ9O4RAXynpT7NcvE0C32e2WPVY+4s99iS2siUsmh2DvB
+# data 4yWITTMPT1CEKdj2vSrZDetv25AEXjG1aMhLLTaehe5KWcJK9nmWSr7FZm/ih3oVD69JgH/WYguw
+# data eJXGxQayg/UtttOWohM9ned5aiOP4en+DJqDswmraXC/4GcT5ppEIgUsAAHraF2B+pfNQjaI2/k9
+# data sPM7OHf+N02CUBFuZtpDrVmKzzcsDm+a6paLdA9Kn2c7cPZSiy3E8iX2Hd1rd25Bvrf4pORLhlye
+# data RIgV8bLJhOT/yScvgN75giFxoJ2Rt7qAx3a28ohIN9X5io67QSqQ5kzwOiWMYKAXJjYxh3jQCHZ4
+# data nvSm74ibvsXW2OR413DIYJz0yP11r64ub7F5W+j7fNAjYWjnmu3xdEabE6g+VWO9xMWiGhFa6mLW
+# data VIhLWmyRFnqfSC28CEmxpMQPLTg8KL/7RQVhLLWO9rTSb+xu2H230V/JyNiHqnjUGIV1kdekHQtj
+# data R8EabrF90iRiZZWjM/76jQx85dqqjBZbXNN62Jc8XYvNYv4aGrnRPJiNZ2mvZfDNzuo18bjv0EKR
+# data mR8qKj5ZkxVO1zrQPKJCVHIL5e818TW8KJPuQ4OohK4Ba5YUEZlVDytwxODDE+h33W374X35FYtK
+# data +WEqe8GYLgfH39neOeZBSfjgxt48WVUQ/BZGomp4pkTVELxTZU/b02ITNBFZz6tUvvQO/ENHBvJq
+# data qP7bw/3+h1dDd8QO8wTnt7QttqsmEVbrTXNMPOF+KdFiU5jo+q0x05lozWrDdV20PXfMb17qn0l4
+# data dKKopCPSD5tEoTNqfCP87n9bqLKLx3QM9yuNZ0nxVOT9hNlP0E9Dqm9UjP66ffvWFttx08rYsXo6
+# data An6NnKWngmWn2XPGnIDl8M3K6IfzxtBfNXy+Eu0VyLlXiSttgSfSSpkoqT69tHvC+/cfTS1WBlXP
+# data 2ZUYykR1q55bUoaxZzZtrOwWL2MDuF0wy1TeTHzENUGHXuYkV20iJ2agr1AziRD8QXsN4tbg86ss
+# data u+mP8fBNhNRHAS68xHC+yhvYs5cSCSm7KSHfJRCyHfw0+5Qx7X7Zr5hV3JvYtSZtrF7/KXTQYLFf
+# data c5w3CVc1SCOEYTO42a/kfpMVu7KCu9t8izUfB7I+xa228w+J7BPd4XgqU69iGeu1m76ywU9pIbJD
+# data 2Id73ut4yKvkkarDtufpXWTqsNu76Hk2Dvx0k3epliVRO3VE9rauw25HagLWebP+eoM3g3sMXsgG
+# data /c54BSfBMY0BlTfs02CXtNpqWnisD3YlXVOfVqoFF8G7GvMeXenN8Y9gb1yFfeZd/GaiHtqL2nQ+
+# data 26rtAim1YUbrvEuKlLH6artY6gNOoY9jLzV0GNRi69bov6tDKS33PfSEWENLBMHafa7pQswFf1lF
+# data 2kfUts1oI7Jh+tef7rUnDYsSvXdTnZuf6MNR2ssz+oVcCWtljlMjRxhoq1kJaFUOvamGL9xKuG8b
+# data 9QY68+oG9CxHGXkTvBNvzOq6ToITld943XDDvmYr1QxTEtpP9JRG7Atx3FUqncAmJoIJf8uukQd9
+# data RN+F5Kxf87fiFlunpneQxsMaL9Exstf1ZKBPzXiWFzGCZezisbQk7pAmeo7spuH0tWDYNLtmzGfK
+# data DH30wxTs3XQd1nPJCO7tcnErZCUj1lJqW8v5UQrranC+crrDP9JiL+JkJFmJ+E34nr4twxKHJ1Bb
+# data M1gjKHb80oBf7FtKbZcpYWS0VwlmHcHDHoKWaYwJXcVOjuL/Rs/wSdMOA4/12kV5YloVq2Dv4X44
+# data iD3xhj4ysS+niZZyp3kVVuZ8I1/jE8XTCWCVLDpKwqagVk7DadyGK+69f3R+vZybU4ttg4kM3Hq1
+# data nP26TpE4kbMtxvwhIQ04CxSHgeB4QjbXSkgJUAhEA0FAB6ATIAaMNyTkPZQTgAaAtv4OW4T+z0DC
+# data eVGYfb8V91Yce8b5Kwt6m8dzntALrcjzXWign3TFmXCcFIauucrEyIT6Lli3zhX0BB/VjaDjHd5i
+# data k5sO0vJjfLgdNAV77AF8TMnVgGapfxfOH+dag63wM3xyO+6wUIxFd91xv4dFNOAGj/QRFC9P/A9u
+# data 3qWqiUO8ipeiLXEx7j95YIEYGqTVtqVVVCBgyYB7OkEpM1pQ3EXn/bGw2KvUrzlaTHoWG73Itw3k
+# data RWHpt3bxlNWI0dv0ZgMzolUm+I2+zWdwN89rA0Q68S6aN5N6yPpLhohZkVEWvTrxIzbwKLOD/oZv
+# data u52U0V8FDtfdrxTBdqGlyxqp3x2jlzQzksrmAP+fq5nSu0GiISful6348fLziaJhhhB6bks3sHZR
+# data v1523phlIVcNQ9jeLLP7eBAz+DjKfXaZGXamean/arR/Snemebn/cXzO8u+rTym4XEn61+lJxJCc
+# data as5LoGe5c8x7uoDDzC6GG0EnaJfdesrdMeZyLZOeOsN7zXJG0mfzb8yuxUHMsE/Qy4bLc0P2hszM
+# data OW840/yKfyJ6eNU/QUf6f6I/0yzzP/F0BuMe5B+LjOeHSzltJW8UV34Yst8Q9jRF1rgKMy7V86Of
+# data C6O9Khu8uN9yvnyMH8wrFpbyi/mlU+2CV/jF9I7q18ArXa3soO/DBrG0tMIoZEdUzrD3lZK+K+6N
+# data OxZn71u0yODdzHifaeb7/6EfamB6LjCQnvMNkacZcnACIcOANpaQyUA/YEwiEzYGp5K+3lDdceT+
+# data 1wsC6SvJ63tmiEEvzJUcKQyRsRGwoxYbRaxU88T2y236W9wZ+k+V068w7GDODlBgLybpD79I9yyr
+# data y0LaUOjIn4zl97UrxtCdES0NpVrND+3TNx/6SvNyC79AyF6pYIZLB5qrX4vqilN91ihT0ffOyKhb
+# data +ig2qGBVpV+zQEzfGBXc6hBZtZ5ykcYhmuACEnVVf9mwtO8PuuV9L+pm9RXqZxYEVchHSfp+/Rsz
+# data hBnyu6E322ig308vh1Y9j3NxHudi1EmG/MT9DkfAeieNf9C2eIXKt5J+d3dS2ZOVVQ1laX/07e2b
+# data trVKRp8WfJv7PvB3rOFL9J0raanqrXJ6oi/cKdVOS1DcWT4edqpdPGSTUnFnm1ZeednuG1EadOL+
+# data wBUXrG9oJ04i4YrIzuxyVQArvK9d9jF7lO3IzrKLs9f1kLOv2QXZ1+yCnPEmL+Z4YEwz4TNjrPoX
+# data GvmiTNhbm429WO9wEvEuW8a+hxuJjxtwjfFSA8O8YhcM/KLi5wZlHikmuwj0t3AblRFTWqLkle4a
+# data 732FlHY3ib2Eu0+zMSZv7+OB3dj4ZiJhosVDFf1u6Kc3SvjP4U6lLQa2lt1/tHDCA98UPrtVKa/G
+# data zaIVHZUmBIZJk+zQ2HJ2hYquefcEwdOXyJHsE1vgbWFoj5pBbDgkMhi7g+6Ea0Zt5UnsUfoKOZLt
+# data 6LSqc42ySn/uzUAc8SVWx4/TE4PZRMiV2gBBxs+471x2YI1nnWLICODQpwyZrIJtEkNIOjAMcuvv
+# data XP8jD6KXU/kTa8PKPom+R+XopYem1db7obwiwmmNJhgFoWFXI9Ar9t/gIHUYPPEntjSL1PHrxspn
+# data na/FvOv+YU9s6tsh8GBD4hy/HIWlbQziyt8xL7npfYQXIe7dJZwJ8y4mO+FrFUdh9gJLV6RE0V9B
+# data 73xie2LO4t6PW2waY3UFpTOMVFdfMAiJmPT/lU/eA4pOMKRbtYQMA5QA5Yt+hR8LdEHeDXt59FJV
+# data iJr+tvzmQ9JvP6yl/dMAeF7705bjs0ywTPUvFR0ZsQzUPFsZwf1KdsHKG/Y3oz+9b82+Yd+wfQxW
+# data Q4bTa017iBrL0uCtlf1LhTta6wsLjV98yCQWHlCKTHGMrKonm9QY6zMT8+FZ+KUpwYNYvsmHvECe
+# data 2B6Zn2cFJjHxaw70fmLre/uGPTp6VPB3dhJALZcb9n7RjjegK3aB9oZdGv09Z1V9j1iohgwQXqMW
+# data z8WqydgxhKXvdUtVr2pIf+G101x6LE2PfZLY4lhxzRPujeWJbf/tR9y6DzOTgcS6Z6U90c69FV2x
+# data B0T4cHNt0ZK+qTr+PvqaSSLOsmMe8qKYIXuUXzxexdirw1kSAalZ6Ct7i+3jJ+X3d6wIv6LwNsaP
+# data k8mqxkmXqBiTlhcmZ0wXfKfCT52qft4ul+MESjubJPzx4PU4ybBaiNIk5l1EOjPkc6S02ZjWam7H
+# data QKfNjoBcZqwmYbA9/5xwR/7ChAdty4Y/5I1e/ZiMDPaJaZTAhlfcPaF9/35jjHw0z/Q+Py+WaWaY
+# data 01V5bGrswapU9k1lb9xft6qPJigfjOvMN4kixB/JeUS2+jEvN6nxz7wvTeFDfNQTHtzo7H2I5h6Y
+# data vPqxaLEjpxe8a941JsJH3Vm9d7KjvjBChtpJjdMk9HeLfs1SsWv5RK4lWqp40urHwnT+XkdOT8z/
+# data d9hdieqp6t9i0/XvOW2VC3d+1pZNCmf5u5aroriXc0bKk7badj6kt9PMo7sTmIgoNeedD+LWrZkw
+# data 9NXw7YnLVFLspeNNLbZNj4udb41Sdiv3hsp9qpnwIqesVU2bnb+mDtFQ6vjd9er6VtvbdgF3D/Y8
+# data Wli/jnsLf2KbbllXvyYuqVESUaDiq5MaxRExaroGtvqY2KoHScdKA+Oq+ENKAxxrzsI+Nn7+Czuc
+# data JdInKmjZ4Fm4RyW8j5Q9rr9gl8qfUb2lPFjlx0JqwVGdJtoFs16OUVUx99vGrxj0XWfIJiSwwqeZ
+# data 8REMy8W98buh8eoM1DIHvaU8jVp/GhzfTwq3PoFHKdxFZNE10kFh9F0S98b0tpDacff+feTl2HEP
+# data vjryE2wNf9XHJsbnlUCl6Y/crxCHFm/7HivzGc7CuHtpx/il1E7mm9bzBcXQ4m30NwZ+LO1DsOsJ
+# data PHUm9Jerjhcdvv/neumgFfdKjjj6krZtq8Pp2kp6KyaCvvtQtUz1SHXZMC5xHGdtB6mfc8rU9+pY
+# data bv8+sVU3jU4kMvr26HNVKpfoFtaNYkdy34h9aM+pGMq9vg1t/y6thupA+p1z9HKqs+WJ2VYBb6lq
+# data et1Q0cTUF0+UhtUeZ0j9L3xSAB02GZgI3IL+Pou0T4DXgMlANBAIPPmZT0J/QRnQLNDWCoZcBH8c
+# data NB/QvdHWRrRtbSnlDGm8wicDfpaQ4z9JyFfgRT/xyWHQg8AOpPUDvgC/DTh+BbY68NxlPrmJdu6M
+# data hf1+lCHbkfYt4keBGYi/CUpvkXfKAyv/7fBDPvtm4r+5/1IjTEPXZ4SZflPheDsvruS+Mdvy+SQS
+# data JtUsxz6MbmLCZGpqCQ1oOos7Q6Neyt0Ypa1a7s3sRKuQ/TSuA3s0nu7aAU2C0KlXT8KDJhLHivar
+# data ebFRxO+jK4+nmlUa8QJnCda3kBMk8gU2Ava+t28A28nOmI7C7pz9aOXjz5ol/gt+O9/s7d9BP62R
+# data z/PRHVAuNvF5Xlf6B88x8UWn7hdmL24morlXSK89cQURSpYUF6hGYyy2Fuqh12l3xvFdUpta6Oma
+# data oyt2vkVvc5zT9cdrRc7vbYXFT2xH4d8rKui46Ym2Nm3kdsReg/fTb2+t+ut2eRnWC15Zo75j6bNR
+# data huuJrCBc+BGt0dQokN3QZyUKd+9W1uiFYTTtDLy2n3XIM8FLG30F9ki8iS/5wVBm8ib+sn3X9j/2
+# data Vfj28H3M58eY/shbaqB3iLc+k3sHFKTsVoqrPlB2qWJ6kV5vGOZy/w2KIOa2YQ5Gthu+34OWVTg1
+# data 9FfVz+lS6Or6yCNmYnWzramkxTa0peTEy7BV6PqK2Y7t/5VL63msbtBvL8Xzty2BvOABfMbfPa2R
+# data xw/RvRe7yMTjB145YxJ4Kx6cHpJu4gl3xy5qJsIOlyeiTzXG7YNxe3HjDsG4eTyl6c/cH+Grz7IT
+# data 2XF9TCLsLJFjlcdzq81TSnUKjPxKxuUGXjqJUty5NlVcNSUi0MTnb8+Y0Ey89irPjQ+uiT7B9KK/
+# data z9+bfKVBHNHWN/v6PnO3pTm1Q5AWaWD65WIUPlflifS/dbmaPJCToJipM3zRwBteayADm2vKYl83
+# data 8Xjmq6UZJKpaz/RqMuwzi5buM3vNb+s7UdfbIlrKDH4Ie/jYXe5/PY1Qq/imrEPrutjb4+gb0cQZ
+# data UwddxRnMuSwhucB58PuBHUDhGEJmgs4DjQRCgZ+O4fweZshu0J8+Zsh5wBf8mNGEDAZKcPaygA5I
+# data FwDXDjFEivhp0OP0fzLW9+i1feawpS2Wfy/tbvl/2HsPuKiOrnF45rYtLB2RFl2KiiJIUSG2hd3l
+# data imiCNcU0UFAgCkgxiCaAmsRYEmBTgLVFTUIUsCaPmgJ2U8zDaorRGFOMiMgKCuyFpXxn7i4W8jzP
+# data +77/9/d9v9/3fcz8zk49M2dmzpw5s3fu3KL5aUcq+N6Asb+ggECI9+yLj51yZAQv+Y3Iy96A5iug
+# data RWhhl+Z3VUgs6tDGAI9lNwyeHsOLHL12kIWznyQn7ofEizM5rsvEHRFbH9Yb0Gm4cK9XTPVQ1tRJ
+# data /M/kLNJD5n6/jP8OZNE50OUA3j1HW55JQt3fbn9j31XhbBHAvhF80PTtoKtzmk6ieYZ1aM1asrpd
+# data Ao2YuB77kVImypQYnswzr4bh0y43kLMSlK9f7ApoQ57WLtkpmSnpMh260W1K72L5Kw2Mb+bBg2qJ
+# data 4bhnQqOUPtB2Nj8L9go2l91jrgBerha9yxR3m77qZcrW7R/Dr+Ndmml7pgWzltNIvabXupE3VzEa
+# data +ufmjTD+03qF9a0mIruI71r9EP5aPQoMwcfPydB2gC+/pdF6K6yOQMgD4oqa0IRPjWh+XZMir6hJ
+# data FrvPqCHntFPrmmhyZnr+1abg2OZPyMno8cadqa/vW278M3WQ8VRejvHE/MXGXXkjpw83+qWmwejQ
+# data Veea8Hzc4sZQLQrJcqNkfriRz9vUREG59nl0iwKdawIWM05NDTcOz+OMp1L3G6dCOpP3kvG1+eON
+# data i1PPNdHzNzWxqReaaPHs8F3r2eGSJpQ6DHBY40d5i42v5s0zfpj3xy2cd1SdIZ5rpucnGV9PfdL4
+# data Wio5qR5tfC3vd8BMhLSfDZJ9zV+QM9ZnpyD0lXWvEdjEbKjaR54rXxXcdsa15uVeFVx0rtWd2pNx
+# data RL92OJhP/llEZqJhO0jNqNlsuna7JpbmHbzJ3qnL9FrDQesZjojkpyG8CnYm7CWkDNz3xS1mA+GE
+# data UXwIxBc1vKpW8pHNawtApt5E/k2G6ulP8xOSV8LOsctUB7vfa6Ch2ejk5NmLuWI6yyvEp8X6gx8C
+# data f+ua0IYPLK6+2zTXLCvawBO67lNVentrrEw/F6jiis41MBODeehv/SbAg1WtoXTa+tgCK5VEEo66
+# data IRnCXVaLlGkbIuDX2FAUQ95cIusI8u02lfQgf33dxjhtu3LRVSF4dbU77ApKtC2IydcKsKY5mfep
+# data 349af4nsF2N5smNEN9ghSy+7Vo4EOUwrSU9w/FNH7p8HYmFFySjqMjncKIym6/wB41BDKuzgFVVd
+# data pn0NpJwRvpYnmI93Rny2zKrZMEQKhJDn4lt6lsahYUunYZ98res75H3gLpNwo0Ld2x6zl6w/PaJf
+# data vTfp8VdgZMymr29XqEddci3tMtk1jK8n9eXdQC37aNtGGiGhcAmJeVL8L9l/79PTR/Eu1Su1g3hp
+# data GH1OI0gVGoHxGsV/om4z+Ce7xY9a4bHsk3rkLa8wmyJu59e7llKwrwxumDHNtZT0p+JGcLJrmdnk
+# data dDskOQK0B66B40nN52+goN52oZo8wz9oVluerBdY/klRWVuoMUx57GXtFKtOVnBnTQEaPjHmqtBc
+# data lKsF+WKqvR3XymdKeORNJGD8DdX+8dMiYOUzm3YbyT+0JQVh4kpxAnZRca0Fsz3iP2zrzIQd/8Jy
+# data Nbqzq8AWdGyzaZ1xXxt6Ad0pK4i8k7Qg8s6ihUXqdTU0T57DOcdn/RbNf1FfwX9mfT4WmfsyCO2X
+# data sM83NHIAiPhWhl4DOU6HI+QE8Ml4hHZ8DboZwGqApRB+HiAS0oaDm/mx5VlEwdcy9CHAx+MQ5JOh
+# data /Wdp5DeOXJxIo07wtwJ4VWD021iQxLswqgHcT8FdBfDsNKWvj6g/8eLOJHsv7P+Gy0c4Ev1p4s6W
+# data YCTzl/8sD8hvXbz3fotV7fF7X6iXeUpGqkzP7JWYuTDIyV0D+V8wB/a3wUroi7dvI//81sDquNbI
+# data KBIuMtJ85JGoWG8+KiYPdqxmUyv07Nw6kuZgdLsOHDgntZ6M2tU6NPwAvx92HhWNEoptnKo4APty
+# data sqMU9+QLkPcFd7ZRQ2+ODjYgX7Np823gsW6yT+UuOIAexLVgbrX4X42krXnx4ejLF1HQJ3XIN5Qn
+# data J4bNprW3o9pnzMF8qXr3z54xZlN1ExmpUnVEjRvvOR1GMH2l9jDUhOLd4svqYXfc+J35TXymftB0
+# data mNshSh4PJ2uh2eQPLUL+Ww0O0CYHa5vWG8nZN7OpogkF5rdWV9lMJ/+sDImXi+vnh3+R8a4LQ0jS
+# data CTr6WRn6bgdGE87I0E5jb28wuA4Anadl4tlRCT83RsGTUnc3zRb5+JnPZk2fLe7mPZPlyec9dqh9
+# data zseJJxpSj3i4H2iLVMkukrec5fGxIsedaIsM26l2OB9D3nUEqkY38db5kFPXaxoDuu2yOhKf1xT1
+# data uPqxq4K08BXtyyB52N8ip0XFrBBbNOF2GOR/2vCDgLaD/AjeDXrWTrXxAuwO9z3KP/q4WfuK9rKA
+# data inY3ysT/RKYh8p/IiwjrPKDk3CasX+AZzHe4zUZmU0aTrJFBsyB+l5GU9Q1IVi/tyOlnBRQpvtd7
+# data ZIRI3/Qjw2NI3VNuDxPdultY+chvvtPvn0Jr1sS1vqvZrL55YaiYY9TtIaL7+a1e04kuyxMg5jcP
+# data Me7Arb4zsahmB/TtUQDlaRrxH2BUe4pGPQDPQlwJuE+Be3OXJd4f/KdPydC74N8McAn8d07SKA/c
+# data HQCd4J8Jbi5A4imZ5Zsh4ppnz5NVj9pQ1Vbw2Jp9Bbx78vT2grAytZ1ho9gGKkBmWIFsIRXoukWR
+# data FSyu18TWwPp4ANYHJRpGzjabgfYg47aml9fbwU4VF32hdjCgkaj5ZsE0RFX0mpqsT7oeKuct8jT+
+# data qvD9MWpUl5Y1U81xNyNpaY1GG9HhgFxqKP5gB6X8hfT9kSXTtzUlrgSJWDC/oLTgUoFb4fzC0sJL
+# data hdj3W0gne4I1TWjlVeHt9wGKyZnk8t/I+9cHBaZ2p4BqDwocuBS4UnAZcOXgcuAqwJWCaweuvJaU
+# data ebneU0FVaG5SGvLG25xY1Fhod9hYnwezWpGn/dKIJrQbUazJKB3VbGQ8RhjJu0iSCSOMvqNCO6iJ
+# data BIe8IXeggwrmwH+gg4tEAYeN12NHGNfMh5jYAx3ySM7oECsYr6c2G6Pna40JeVqjz/zDxtOp440f
+# data enDGXfN54x/zifZUWdNsTIRcmtSXjIWgDZ0G7eo10K52gi6zGkACcWsBPszrhjpBY55AVtaRl5zJ
+# data 72XPA0ECNfFz8jSyDofsbyt4QWIAWTGr1zRMXOci9iLvnxtQKC71dONh//AV+MkZNjRK1fryXjwB
+# data j/taYJRu9XHNWFFUP7W9N+vHenb69/VY6fGQ3lwQTvbw8cBXagA3gMMngRcBMgAWAMQDLAJwOWl5
+# data RkXedX0d9uRIKRG5fU0ynogDTBfp5H3Wp+ItFzUQB61Jv3W+yjLT9lfCSv6j+DSHNnSZfu45DTut
+# data imk+oMHYiLcFVBZ8MF0OO/T3k93jdxEplrwz+aD6W8OOaYmQx9CAgj3dI1sQOga+rffuGCgv2DzN
+# data RRl3k5fu9VqhnamRJW9vxIpd0f41u/jN0TZ14R3UrS+hDzkDDnql7h8d6DcSWlH3Vpy7drM6X/to
+# data /HLDVI9cdW7UxmkrtNL43z1QMWp+pjBLQyQ/1r1+r6bYQhflimll/Fa+nJ+p2W7GksMyuijqzrpg
+# data tYYu3W7mVsW1no3fYcbeK0EmfmRG0XE3iz1XTHMC6tE2ZFbMvCr8cowqGqzt0i6PkSXnatm3YX4U
+# data XBXqjqHkLi3z3i8NKHozT1amJ+rIfpquSyO7IshDaKbqxDsM4smzOLaO3GHgHp8i/j/3uZh3sWUH
+# data Fb1I/AcPjULN9QXYxyM+oF6nzm8duXduPQ6bqs2G8X+jHvmur5/QQX3zrXljNOGPJ6NNBnobDnlL
+# data 7WxgyzaqqbKcRowdL+BgcpqjcIiBPK1uxFII2SHvVtjFoWE4FELyj+qR8m49s+2oeqLBQvPUh2jW
+# data PkCzWqRZ/QDNkVaaLdqTPjq//YfqyVbJPGk6Kic+srYcbFxtX9D8RkHEdMs+KNyiX4lS6fPrumju
+# data Z7xN0qiRh2nhV/JevYWSoIcoGf0AJaNESkbeo+TLOrIeHIF5Qc5dkHNsFcdoVASw9bgMbQRYC3Aa
+# data IALi/AHaa2l0DWD3MRlaDW6uFeYDPAswA2A4gA+AmxVWQd7SGhplAqQBJFphJsDntTK0Fdyt4O4C
+# data sAP/jS+hDoBLVpCJ7+2POSIlOnGy2fRdQ3j8lQbkIM5CkOttn2PluOuoZmsN6GkAGZ/YwUytaqt9
+# data bO2+yP1R7UJmsXoceSsFYph9GV/sBx3SdJ6p8pwWyvu7D9d6zCB66PmGVdoA/oMWKfVBiwJHC4pn
+# data lcmgPy+NFqRLQCe+OU9gJtGaywbbNjRPmewwjpx1HQkrLQ/7oDqDEugKbRzJ95pudn9d//66nSsk
+# data fiiZKaoSXBw2Ca7B5P2hV7Zg5FVDzigP5ucP8eI5PqrdlGXLl6upn5F4utgthrwDQ85j/tyxVt1q
+# data CN9PTtOKa2tkr0lX8+cjFdLIm6+huDu9TlWwDl2Sq2++6hTZHIk2CbTSm78k3SRQ6BmczGuah9Kb
+# data QA5uEtjgLt9NAhfca8rq/ba+ebPlv0Vm1Bu8uG9sK3xswz5X3kZn21aooVviaarIM5nT+V1BbQVz
+# data 3xakEb0BQwyorXamNLjL9E+hdv/3AuNGdPhhHYx49uV8F6M9pEbNuwr+9Dqoll4CDQST9COCw35y
+# data 40dpAVWKvKPaFT5omNmUeDNsKK2j9HRbwTO0XtbISrao5ZfH8Zz+kXgyQoWP2dzbc5K9Ua6A/GPq
+# data LkOdJNQoFPDkvAEj7za92yVtRAyRGqPqAty3qsdchrVOnuk5h8clnW5RvAPP6sg/FAaBKccQ6ja9
+# data 3MXqsdZGi8suea1XT75M5oRLHRo91VBTL2mU0xG8O491XaZnhXVHxGfUbQ7pTB2tZxtjKZ266Rfb
+# data Ix+qQ0DP/UZgIvC4bfXkPMScrt2NSIpLYb/XxTbKqUgtpaVD31X/emWm9lGR5nEClEVJj5TwP9bP
+# data 5QF3XQm/s74D0hioazi073wdqY3RH22R279v+LQeDYN+oVnopacFVgk9NYctPSFI/QPcuXLneFY/
+# data L/5yLt1cS9cGgL7hi3118V2mcIHTX4Q0tvS5XE5/6m4Ue6qFYR9J6DK5QMpTCTb66UfY0of6N67L
+# data FHqY1TOTmDBG569DviN11xCrH/W2TsAFbs3YnjY4ePvDXvG1Xhp07eC9Z+8i57N3a2VlWlbvXyVr
+# data nCbT5564W0i7N9Iyy0nzj8HH6i3USXS1RJMEWRnXTMndmqVS1PxHgcw77masnOjEz/TKWySYPJM1
+# data m+b1SkT5H9c8mHKpYXxlvnLgx62gGwWHnxMU+1ZqKbMszN9HoQP3rgxoxTqJXuHtz9cGSGtU2Gwa
+# data 24v1Mu89goONc2fBXX8YR9BZewsO7BGcbPa1FeWjO1sKpN6krqG98rINgqsN8bv3rjkg1bn67BFc
+# data JmJvhd6f3yC4ByCfbwTFxA2CR4DZJO0lu9PNBZSIi3tf6Czo2CAM1hNJm1WHxdj2Hol37YENwhDP
+# data Iy0UtKEXbxDcbDYIQz1dDMg/wyD1gbSAq0Ly8BHeMn2e1kM7orlZAnUEQG02KhZq8lTZysWy6npo
+# data 6KFId+L/GvwbBG+R0pOi30f0f9mzQfC1ibtZ5i1rHkptEDw9v7qrddwgPALleXmSfnzWStnHPYRe
+# data DJh+0DabFi8bs2lbDwnLxJLKes7cpUM3CHIbFdBsE3AU+JCclR65BesDtHqeaTxN66OnXKH0yIfw
+# data 4RrChdflLVIs7mp6pvLKTnm7d/1VoWgYqVemd6uRKvO00hpO6aEd4r2+3h7qGmxD+oNgJPQw3oXi
+# data iD8rtmeIGPtETy/4h0IupaeuXqo/2NaZP7aG/K9PVuFt9Sjoy8uV6s8vU/r5e/fxiZ6EkmsOFwRU
+# data Sukfj/64kcN0W+2cipqzvCLMVmdb+lGLklbzShUaWVET6YZ5N77TdM04cgijP1wjCfHhI7VaLd34
+# data O+40XTQin8ej4/bE3TzJfA8c7MzHvTezZNbb3jqvKzP1szZLwq5Jf5buarzAHGpD+YV3/ixEo/Hd
+# data 64Wi/JoDa2wM8RHZaDZt7PHWazRu/Oa/rgprxypKVmpH6GzbD8M+qmg28iY0XL/NlSvKaH1JMi6x
+# data bY9RO5fQbavm4HKvMMciOfC0nS5W4+Udq3EpudLg7C3XykqoFjsG6+3KdWpLjYxu9C86wSZi/m5J
+# data iXOzgz1q3rdWprdte3WedBzy0wm2BfqVKEDaSNtACaGKGjyCHjFHoLZ/0H4ri5wxONFANCMaytr5
+# data hNf4ndGo+as1HgJTFMYjn+I/43aPFeReXkr5trehpNnJYwVuyXq3QSUuAh7tnXugc/Wd2TI0EnSP
+# data 0JugMyIz5SQp+SMPh0pLmPISQebvLIlsCS+8FhuwJ09b8lyxlGqmKfeMpzPKMy5lkGe+Y6oC9ti/
+# data 4wAz11mwiX9zP8gEGjXPKwwV32ztNDkZyfPMcO04bdzNGOlnLYx9gwH57M5IzRiVMSwXBaLmFwul
+# data +usrlHknWmg6IW9rpP220siySKBvUvuB2gNfHZioHZpLh9Jhu9XhWlqgVzkL1CoJ+Cjw4VX24MOr
+# data mi4zeheBUWxrOiAnfUk3/0bvbImXrFSvjKpt1CDUVphhNv3QTUMuvKrZGJlKtzU+MUbrNR4N+0Id
+# data 2TypcOaWuDKHYhTosHUkf7im4ZG5gt0kiY5tlrDfOHDAV0yIY+lYQTq6/VlHgZ50taksD2A+eUbu
+# data KFBLnN7mGunhjkAzU0yXkVjc1vjMe9P2RJL5KZ28QuteDFrs3eDCq8KM48dh7SiJcwgevrJLm69N
+# data b5bYoSBpzef8EHsvgcuYIpF9L2mmpUPw2RalVNH4k2R4p7S95jlJs4RzKDsYGaRltiz1GFRGT+Ya
+# data T7Efq2vvFK3GExSGK4JXgZuAA2aDTH599XP8OQi33cJ5e/jJnM0PKID8wxN3U0MfqtlvXJy3DwA1
+# data MXkr/m0ande/1GcfKvWLf4tJ5XX82zScd0VwKBjHo8CCO0GruRaphClzCO6W4safMFNsZ2aTVtYz
+# data ehjDpwY1O7CSOjv9I0PimhU0cOiwoKjnNNHTA3aTszU0kSNSFmaFpyDbHsUH8+ca7EM7TV83zQKu
+# data 67zlUC43SwV7PSXIHGQtvY8eaelVNRiYcZ82SrmrP0j06c320gCtRLf5ukO5J8ymo+Izv1B+lsi1
+# data nU3EFwG+9qat14kU/AdZ9aDO3kdlnfIOUiJdOot3ghXpd7OTPiaa/EvQ63NjbudcHLZV3fzLmus7
+# data 88jpy4PVHjG2LaepANAAnQScjsMcBOwpDwjROma0G3Zet9fvMy6SP/UcHifVl0aaTWu6PryF5Yeu
+# data k0/kkB3to28unHJNjdDFSIQ+nYLQ41EIvTIJoZkA5D7jzJEIzQWofhQhYwRCTtsGQy1O73Xk/hon
+# data Lc7Xhne41v4Slw97iRn4cpw9xAwWuFqyT0DN6wq2NZ2fL9lWwJthRHuNKBZwX5S8t0zqWlystuMr
+# data alz5b1uU2K0YNZ5G9mW/2sU1s3YhHa7xKKj2zoWCuJvDg6byUlg5BhfTnXZ3q7Vcsz1rHxjZ7Fro
+# data VqZotJOe5n07cSdTJm+xZ+lOxV2yeym4c6qAKQMsWUFg3M2f7XDjzzDyMAswNtu9ie7WwC7y7GpB
+# data K21cLy1tGgq9aDKiVHLzymHxP4gRxuF5aPLgMsIRHwHd1drxjnsi31LXAq86FB3mc0Te+hPqsGuR
+# data cofVcTd/ZHHjj/fqYP8qM7iWzfZAo/JNEdXSMvyotBiH5Leu3Bt43XKqW1ImEXsE5nOjpDju5vN2
+# data 70YvF3vjgX6Q9fXDIdIPI6XhdKfs7sdiD5y+S7vG3byQx7Y4KNDkyka5F6FV2rhRsSfyMZCDF1Zs
+# data bkJ5HKRWNsq80BRIHU5oH2EckUdykTk+jpfAPCL5SKwE5g1p1SZoFcwZBWnVL9CqX+63KumAYUej
+# data HUVada6qr1VlhhN/kZHJAbokdvZl37UoJb6dEtNHjdclIR2D4z3qoY16WaddR3WL1E5zU0YH1n/S
+# data VpB+qCbu5ilpBS9tVslBbssO12xriomVNUfKKsA3NXZ3o0wuMTrs9of0s1rBeCZV3ijDEOPhXhZ3
+# data s8LtsPFMHm5cJ33N+Dr5Zyn1H0aUxxuHpXLG1/IuNjmIYygYT4quXT3pkRFl0FvSikaZG8ErFdv9
+# data ep683h04sjpSOjlM41xPevgx0hKZfdlXLUqFb6eiq7LxuiKkwyv+UZLzG0Un2yWdrLmpoBfXg9Ra
+# data uRcwJ2rO/mWn9xo7qByH2ekc9TNhhXZY6KiT60eEyXWPXqNCY6M9L12AGtuMkXktRodOieEC9Lc0
+# data rC/cVEd7K0EW1N0k+yn/MLqxEL/flj8rShg9g2t8g8NjNdf27N6tcrB+HnQUzMMJIxByALg2EaFU
+# data ACJDbOtgzc75oQH56tSHa5z53ckW91QDDguIZ/RjKuiyV9Q6WHWZtpfn0GG7GqcyTs1SamejhLbR
+# data utTQw9Aw5D1TYBpxI6PAIdejK2sqeWeYz2+pYRX8psUAGkIIGnVVmPQ+rM2SbU0z1j//VKdWpuda
+# data escfFPyKFDWRvhJfqQ52aSDN6LaXn5LopS2UlG4b96KrgF94+YiEnAmSybbS7aUTaL3XeLqteY5X
+# data mFQ3Efbrcl3o74ye9o7goW/jQEb7U81KSl7SaXqi0dIz8vK+vpkljPY6otZckuo3qyPPM3o0CnhA
+# data TtrmArM4JpWswc4S7x/kjSepEvHmIpy3yPgRwOup83mbNocEm8ZX2RIr/5NbmA4AEH55R01B3hZD
+# data aC4Ot2lcbbOjPt4rUoo6ZeQJaIfSOFzuAvscV6hlUR7UQiD1h3o06nrdSP4p0EzvdPxeT/SD+IB1
+# data Bmhtq8MyaH282XS9owD283eZT1RHfRDa4Y3QXWacau/e6VMG3T4xxVRIqb7fIFd90eKuypn8keqn
+# data xEUqRr+7JYZ1FRxmkHahSTCP/Y7fraWP30VOzlqmPBHRjRq6RJD7H79bSDlrS4do1JqozZGuoFuQ
+# data M4UZa6D2+BjfJwSvVUxLbwQyy5pR+6pg2swgWn/CTaJzFewnScrosKFaot81z/YKHQzaB/kHL2SN
+# data VC8pPe/hDnwZ3zBH3Gmhu7FrKGhR0WJXwXGjxCwLf3a/r6iHycvNpuGdMb5Q8jw/8vvSyRYl7LMp
+# data +8jmmWvcxtm23JCO2SPRyXQftLjRklJ3PsbHTtdpCm2w03/GS1rcFB7iu3OwZ3ewaZHa/BlNH3fm
+# data Ww0jeVnpfHKvgMC2uOH5fEWLP+oxjRDInTQVLX7g9xb8wmPG4UnnDXN4eZtDvAdPt8RgMtrSUHIP
+# data lxp8xep2Q1HYGnWzeILda3w5j/XTo1WmuL2wRxnxQtOC+WTGegHXDm1KBH/5zBeakmK9goc2LYp9
+# data oWnRhDF7wDcB4kYNbVo8itFh/WdqdLdtNQ19kbHAqyzqjpa18DHR2M/eoHlcisvddQWYakFqeRGe
+# data YFM6C0lAuqspWQld7sxTbWPnBmilUBKM0AKvsXgiZabn0Xpc3gijssHLQ5fejOk5mqG6Kb5zNH46
+# data Nfz66l6BXx/Q+d10V4W3w1dqh8F+99U50jClbmd7V5arTqrf1a5YgMtkpXOEmEknheZgid7iaw2W
+# data 6ne2lS30TD4pCBDb5++C+DmCluQNkVh9rSGQ985JjZgXYvv8XSFm0/kOXHalQebrrIWaZrvxQ0A/
+# data OQtxu9oSFkQA7x/vkOtJaNaCidpHdG4Qc6RjmF5augtGj26JpKT6QUVIWTTRGfR5z6IJFUUTnXQ+
+# data ejudr95e56d30HnoHSHFRTe8yF2vLN3efitjcNGgUrrtlTRYv2rplt/kTiDd6bb8F1Hy7/wxQUAu
+# data pbOb7Oej5GNCFxpUGgkuwi6iy2Bn0RWwk+h2QRglS+Od4DcmfnjppIgCvhPmfM8tnDocZEASSAfW
+# data +GHe3egnQAp8DCk3AJrEVZ9uS0ub3WQHvNGc59Rkm1rA023pLwJ2KmDnlTWh+cMAk7OWYikh3MiK
+# data pZRa7gUUS/vLWtrzaU5NCmhHRN7sJpv5pLQXXuyjhZT2d3r+U2mPA21yoC0XaJOJtMX9L2ibArRJ
+# data gbbNqbObJCJtqv8FbUFAGwe0fZ7q1MSKtI35X9A2BGhjgLZfgDZapG3o/xFts5sooMkOSsNQWlcy
+# data 3WafIlip2tyPqu/ulVMJqUXWcn4Ty3EtjQx1eNRhYlETlptN4wTZFsetFXMGl1rCgYIDhFxLyX11
+# data IB8Fxy25YhoJDRUOiyk0+N0Bz96KR8KOgp0Vj4KQXLC34pEQDXiDSj22xAQPKnIpjQl2KXIujYlw
+# data LnKCX6ciz1KHCM8ix1J/7dAtjkUO4HpscSiyF8P2RcG8v9YO8jQH57fOrXbTM20oW15Ohbnphugf
+# data 2easlenc9YO1dBvKcgdZIoVVGVbvMInOTe8UkN9aV4X1GFaGzEJKb9sWPZsqcwslchO31c6aLUht
+# data NABl6g4DR1aIBTZl+mSQac42Olb/TK6H5JW2ZXsVehym0OGAKa2b9vaYUmpw4xq7i4hqUShkRXaN
+# data a2wy+BboVQWEZzRxeW9GN0NoRhObZxZdJu+2QVZGVjw6nGpcQy3TVlyLax4q3XdtR4w7T+S+UpKr
+# data BZz5y0Dmk/NSdU0S0AA/zFts/AC0w+F5rsZheTugrPfUx2AUGwxSWBNjwoqvVbTQuCSWPLfx5cmT
+# data mzxtjLc/j81Sn0dBnh/tMVyjefJM9GrTax5vPLazrWsRUxbK72xLzX5Zu7PtizSurSj5bSjxRwAm
+# data JGa8YtxFGGMGYmMmfRgNnJcablR6hBvj8+bB+L5kfC2VPN8c1EQBdUrxfsfxxsLU5cZjqRj4cRDA
+# data IshzDKh/yThCvE/0WJN9Ksl3rGlw3hlD+MfIz7GJkeOxs2AXzYyeBZyBYR/l2CTzmAXy0bHJPs+x
+# data yW79rCbb9eOh1OVQOtQOFCjzco2L5RHGEetzjbXgL1ifARy+zKiUjzfekC83VkBt0vXhxpi8eOMH
+# data EFdRvtx4A3ARUBi/fpHxA6DQoXwE9GMUyK/lRpw63qhM5Y2n8qYad4H/NQ/iH29clOptZDyGG70h
+# data v71HsFHigUEyeRt9wbXziDAu9njJuC7P20h7LDbuyMNNth5RTTZ5GcapeeR+0agmed6bBqZslsBM
+# data d4mn2ooyDdDuYmiVockttRikUzjMQHKCjmoaD/ES8HPg9wO/gzg7yXNidZNTXrn6F8OWpsfznPkr
+# data TTxwFlaM3/x5i5O9Bkom+aaUnxA2Ktc0jcs70eSYl9/qsBeHI9AibK8Bh8/yKiXru1tIh+nXW7rr
+# data 6a29WV5ab23knV6X2XtsS314d22H6fytHpPTl6jmn5xf5B132CMDuAEEuVm+F4G8yVOl0sfIs4zi
+# data fbZtf8yzbQt54oN2hbLDJDSF8cpk2ichmT6h5POnrYDyjt8ip5gzDNiH8oadGDKbjF2Uv8LA+bY8
+# data cedZNFJyGYepb550kQe0Gw61FYxxFp9RlT7mKD5dPtSGXhjBkxM56EnsQ+7eM5u+6zqsvmXw80Cj
+# data bxvYO61zrgqlxbZt2mQ0rKLdb2qHdo0gfQrBnvrVAoI97oKbDwINvMNU0WTbVjzTdo9kdwiPSlyC
+# data fXha12Myd/5kfcfx+JUd0bUXkX/kXV1BRZtmQUfy8QbkcCS5OH5CCj3qoIHWMxXuoLutEpB/Zd2u
+# data RjnDNcoxuXmpw9TaeKpe6vePeq31+euEOjW5c2QVeVL5dHIAv92ssFOY8e8dptwmlrfhJ4nnaWIP
+# data ThTdUQcnxE6YlqddAX5Z8myPk21ofrB7SbR/TQkf2X44tMptbCx550x8k8Npk3oWr4saW4N9kI/Z
+# data NLVrdTSjfbsGDcPD1tQH8Ib6UbGj7pW1Xv3TRezzYz0aTfbrw6zPs8ltE75WSlWtU/d6E1pzCK3P
+# data J/sCrSxmzZxjh8mniZynrnXzmE7eHBHPR/sWqcuiRounVQPqyemjlXt/Fp/r57cu33u0reCFfFPm
+# data 3kdgX9Btj1DpLhn6dqcMycGtA/ciwNcAJwEOAewGqAR4AsAH4HmA8Tst5wz8YNQu7CNPs6ZVXIAe
+# data /vrWVWFd+FzewK/UnhNctp+DUTsnjN5+rsFu9zlBCa4juF4Q5wAgBYgEYLa76lz1pJ2auqvCjPC+
+# data dr6QjHwt7ZRAO6tvYf3Bg+RpxjiDpcVXQQt/uM2W/vassjw/2Wh+5iZD+xqk/kMMV4UuV1q8q6DD
+# data FNsYs3+LsCS4N8DbsEVYGkw3X6f/CPA0eFb0muJ75og87cA78qfrsc/Felz+Y73DfqS8Ux955Kpw
+# data eDwZnadv0nSbAZfeqJf6twBep0nbTe7Da/z5qrDZ1avas0VKxzUz1ArtdthXBPMynRY4Q67rMCka
+# data rwqrXPd1FrQyPiu0EuDLRFmHiYLYJSRWYMR7t+JuPuXWYWq/SVo7og751xjQ6ETxJoQEA9JP/8yx
+# data XAY16NQHDQ76qHZTrqT8SkPsu5vdULk3P2sbaPrkvfvmZ9fqo3cYyOluSq+JjmxevJbsgif/hkZP
+# data EcuaaCBvNKStRXoU8GYdht8Nhlg99rbVTdc762aBRizT4y2ejTTN6eT6IP6KMLqIcLgC1mlad0WY
+# data VABaeSgulpbSZTIPu9J1anSnZA0qf1dNzggS2vNbF+7lyus8ukxG8UsWz+7Fvlj32h+ftSGVqn0e
+# data ubEtCfs8zVtOkB7qXBOd3xq7d9pmNCay+afVZD5o9p5reOTFoZVXhblJj1SR+zJf0YbA+nigl5Q3
+# data dq83yAny3yb59kp+62goMXiQr/g9lk7TdjGPz16/beSbCkP2+m59VzwNiu1V7YMhp3TQsKpRvCXv
+# data ejGvYm905Yjd79yg0VoAJX9VuOFCUleKqd3V/nqbgPz2juqrwvcujM+I0hVaaTDMwJukbmN1H95V
+# data 4XOXkfdKfk7EvQo4FS4Bu/158m5Ep2m2GPt9NV1ecg9ro0uglXKNmHqqOkiv0EmgxtrqQL2tzu2R
+# data TpNDF4a6DleT8XOpcVEqlPQj29S9rXurgwEPd00rIpgV1VcaAvDJBoSvCpNcwqyluolPCN0Lx0Ir
+# data Iu8MKgwrp0sokPadpr/MltsHbAodoI5fzYfbClRskap9bbXyiGLi4UYd9Ngr1QFV0ZXjqkP5vnZ2
+# data TLOUe6uH8NHOwr741mmh1rZfFc9BJVTHNUvl4/VSsS3zxXLC7/Vyg7WUr8S806sjtkqC8tun3uvN
+# data P6Y9aqX/sJhjQvWEbZIx+e3joY3DMMlxedpEa46PxBwjqyfp7aGmYdUTy21KnHLxKFX70OpxZXbF
+# data Umhdujm8DBVJH7Ev7jSlmB/dzBUpITbRjEexfGSzpnAwYEqrXXyddGReqFqpaql+Fr8T+qmD3Amn
+# data X6NWtQtVnJjWWrUrVjrlQzO14GDjeeijW1UoUNXaUCVVfdL4E4SvVTnppWNtSt20TOMputMUYpbC
+# data Tprih/CP8O48+ffN3yzhSf1+5pfdiSwjGl9F9KpGrOhtPVWFWnonfd6G0mtaa6rqzWi8tFQ6dq36
+# data DwNZET6tQiOlNdEwY/ZXkZuzdpoxg3yxmYvqMLndfC+W3OZDbvxZo85sxKig+WLBnx4JjRQV2X7K
+# data cYOa3MlV0/p2Fa3nyhVhTjo7UfNGepDYBXIzfddOZw8x9jqF73yNTYmtfkzlmmk+vDQsUKfQr9AG
+# data VkgnBuk6Tbe7SX8vqwou9xyV3760aozePQ+NzG9NrnpadBOrXpoWUuU1QckHA9eP4r3CxgDW9yLW
+# data E1VkhCfvkfP0yDXgy29/rApDj2zrJLNpahUTwkyYXOzGTymhvVW7O03vihJkYlWknoIRCq9SlRfn
+# data Dh2pag+tiqqkQxlvVYmqArSFiZFQQ4GYd1iVWq+AvN5VUeWOuZFAj1eVbSjrHVWi5DW7bSeqIeeL
+# data Yk6HKu0WHJjfrqjSlAVPl+fWSU9EOjdjmjFQQAuuogIn1TkEqtq7KkfxMyo6TE43sO8sXdT0me9Y
+# data binpMNU1YG8E2tXJG5OmM3zfV3quVUbvAYyP3XjBJNz22H2uwZ11/1gJK6VClBnfVz7Gf8zL9CBj
+# data beR6kK1M3jVyZiT5usL3y+uengsaMTW8flou1SyhZum+kQ0yU+OO3T1Bx76jCJyuU5kOVZJzfar2
+# data fZXTJPmtVZU/wZq+Z/fu3UqElKk7ZGg5gBrA3hahw+/L0AcKhDYCrAT4aCtG8TYIqQDcAHrlCN0A
+# data OAfwOcBOgNkAvZarv9AJgA8B3gAYtUWG/KQI3ZUgVKKXoVUAaLSqdUklmTMw/iCvt6+eDLJ78ouq
+# data akFL7gwmz51+6hJvZKiM2m0J/7OL9MKsyi3TNLuDxRl8WswRU6nVE1mhrdRsi4DZ8U7HdlhTJkOp
+# data M1dHQ86xvKCNAvy9Yu6QSn6rDciMQLFcMqt2iuUOq4zg18Z2mpZ3RG/GvDySpGR0HIC1h+bzW10r
+# data fUTJ4FS5KjbyDvamItdDHTaVZDY+10EVMaJkfKpjvsSxyO8Heyi/e4/DCKqczD1hz4m7xU7NnhSs
+# data 8ZISSdmJu/Y+xH/i7uO+ci3dzNBM6AU3RucO477WSIky49c9f7o76CT1ihG/iKffnjQQWXFhDyp7
+# data w/NjkODf7aFL0YhO09COoy1Se4bHPGugS+15JrjTNKiD4TeryTtova1H93DlO9SK8qNRva2H9vzm
+# data YTZFiqtF9Z4s90Gw70UBzxmc9HTja0B9h0DzXLmjp6J8QaOEKhNnfW9r2Z4rDc5Og3W2pd0mO3Eu
+# data Fu0ZrMfj/3Tz4gfpLe/NXTJg/QQeh2Fya4aW1vnyNtciydMCAZetU9vXEdpz7tGesYekHYe0QrX+
+# data Qq8p+TNpCwP1HxFY8iQNfIcEsm49u0faopB+3KKQEfx5Iv4m6JuZe46Ib+++svdSPav/oF4KpekF
+# data Iv1ORqvao/YwW/Y00or46JFaVfuEPbQWh/aaNn2m5CdAvteFEJ4Wz3dVdDF6L634hske8oZvr2nN
+# data Z+S/8X09hBtmVPeavD4j9+BRyHynF/WwCF0GOMRavmtKvmk6LGtMxsKlgek52Rk52UFZ4lfRlySs
+# data CMxMWpaTlJWNlDI5ROQsnpC4NCU3KRMNW7IkUTksRxmsDIaE+5g5aYlJmZk5aVlBaUkv/csEdPvz
+# data jWgM+Xr1mJcSXkx6KT0zcUz6okUpC1MSlryQm5KQnpCCxmQvzRizJDd4fGBaQnbK8qRAkhP15VKK
+# data 5WZlA5GBi9IX5mQFQhlAkxKiMpRoWJYSqMtRWkgkkChH5EviORaiLF6UnpmyOCXN6gQNyyFNykGB
+# data gQvT07JT0nKSAhOygcyk5WPScpYsQWNysjLHLEhJG7MwJ3PJvdZb6smRo8ykrJylSffj83LEWq0k
+# data WH/kqK8TArNTlqakLX6wf8TPr5O6M9OXWAIPJGaniB9+V8pR4IPRlq+oJyWKzbI0m7RWpCBH/q9y
+# data AotMQtcOF6iQP/yOBEc1AS1Jz0lMS8qy9E5fACVmku+k3x+JLIhMSU8LSn8pDfqalE0GJTAxx0rq
+# data A+PxQDhp0aKkhdlZfx9RK2MFkZ5bkk3GLiETCJSjJZCKEnISUxYsSRIpsvr7dabYQhEpJwMlLIQy
+# data E7KTUPJLE4JRWnp2yqIVy9OX3GtMILRkxlPB41+YETdP+3j0nDkvPB43+zE0TRuGlqanLyc/i9BS
+# data 4EmUnZnwIsp+MTkRgikJKDlxSSYin2tHMF6LoL4F5LP2WYnkJw9+FqbDmI0fS4IL4QcaujSR4GaM
+# data TUBJWYlZpLxFKHsRxGXDuKNE6L0l6QmJaElCTtrCZJSckJYIbA3xaUnI8kn6wMCMzPTFmaS3oZug
+# data JIixjGLgkgTI9VAokHwpfkW/uKycjIx00pkQTzovHUpMWrQkZXFy9kNpyxOWpECbkwIXAhlpSUuy
+# data HozLeikle2FyYGbOkiQS/1JCSra1MiBvAczIFKD8JSRGKS2kK5FYPaksBaaMhZZsyLEUJeZkwrCn
+# data pyHSeML5hFvFgYRRXJSSlpKVjAKXLcqaMwPqWpqQC1UlpmRmWabjopTFll7JTkeTk7OzM7L6gpZs
+# data llxpwGdkXiVBV1gLISEUEhwRjALTUcPrGxu27KgvX4v++kJ37XAV8UEcca5Xbbz+xgbi/FW0CaaH
+# data 7saXxSLbpZN3EGoQqotCSDiG0EwNQvM1qOCsBtXik6iZnOno1KLt70Sj5MpTqPnXaBRxFMBmKqpw
+# data P4NyS6Za8GsBX3EcoVjAfx7wqzQo0vEkQhTgt2pRzPpodPgfp1CtMRpFfhCNeump6KLyDBrbh18B
+# data +G6ArwX8BAAd4HufRBmAv/2WFjW/HI1uHD+FfuuKRuvejEbvdvCoZ8QZdKLYil8K+H6APwVwFwJk
+# data A/0hJ9FMwK/9U4uKFgP+uVNoH8MjtARoaOTRoDFnCvz68NdFWb6xEg64iQDRgK8+ifbhaBT/sxZl
+# data zAL6L54C+cSjjPBoRF3hkfv4M2h+kRW/APC1gB9sxXcHmHsSFUH/FZzTotqJ0Gd/nkLf2vHiN1+u
+# data fccjbvKZgoVvAT6qRSge8OcC/kgr/b+qUW0S9B/k/a0G6h8O/d90Ch1y4lHk61p0q5ZHP2vOFES9
+# data acWfCfjJgO8NuPEARYD/0kmkhLGr3Qfj5xiNgk3Qf4Og/RvVyOcgjzbFnilo3WjFDwb8VYDvAbjP
+# data ATioEXr1JIps0yK0HcqAcrToNHrKjUcFK06i9R/waMisM+iVDVZ8JeCvA3xnwH0SAEUi5Zsn0W+3
+# data tSh+kxYVXNCiSuY08vKA9jOn0OhSHq1/8gy6+gbgRwK+A+CXAL6NxsKDN46hyPdOotoGwM0EqNKi
+# data b6Wn0SRPaP/jp5DdBh59/dyZgsHrrPgI8LcCPgO4MWQMjqP47dB+GPsCHvpwnRaVKk6jw4BfsekU
+# data WrKKR1cWnkGjXiPjV0veXUdoN+B3QrsnA/6Hx1HBx0D/ZS2KHAxlTNcihcNptBnw6z45hWYu5NGX
+# data KWcKXNc+gP8p4N8E/BDA/x7wD0D/fQ/99xXwslSLlM6nUTO0v+jqKVQXy6OUdGh/IeBvB/xawD9+
+# data XBx35Av4PcdR5GeA/y3gP0rGU4NODgL63YH/2NOoK5RHv2SfQfL8qbzcN+rVEUi1aStSqV3nR25Y
+# data hFW5x1nV3gN05DOttErl66jy7PhClXxHonrk3WGqcfveUUWU2qoKTk5TTezMVU2YOEg17eTrqq1X
+# data n1ClPTtUNXzFLypj2RTV5NrRqs2TdkaO+3KSaqz7dFXhjSdVfs4LVc+vWaL6Zni26g3jCtW8f76s
+# data 2n4sX7Xy7mjV1z95qnI3ylQzU2+J5w+82sumPLXjuSkVFeyUSbtDJ5MyCC7BIXlJHpJG8EkcKY+U
+# data S/KQekh9BIfUT/BJXlIeKZfgknpIfaQsUj+Mw78EUjYpk5SF/o0hZZMySVkVa59RXTySoLrikaUq
+# data PLpSFXXpFVX32XxVUke+alNvvqrnE1p16bWWKVTW9inZUydMeWTfscmvfTNissv7yZNCV2ZOtL7X
+# data pdqY9NSULdenqaoXfzZl5AwfUrcIxE/iSBrJY6ETodU7jhlGe83YKLOaL3t+Nb7y/JYtSydXneu6
+# data 9cu3n1du3rhqybMzJo32UvSnH1M0w0nltgzLSaQyG1v0vzSOtMU6WC2mHrYI/2eLe71ZJ5Zi/1aO
+# data 1f5X+D5Yea+MPhxH6mHr0M+ifpaUQfce73m/p7jn/5SOMDqU9qV8KWdssSFUMEVTPpQ3doLSoSN6
+# data f+8JYZ1ZH1bJejPejBNYCmxfPf1pvlev1YZBeaE4FPtCJNO7sMe3549uJ/ZYtyPjyPxPaS3sWdYz
+# data h9Eys5lhzCx6Fj0I7ExGw7A0S49lwph5eC6OxuOwmvajo6goygUsITaStJEOpkOoEMoZrKV93mL7
+# data mN45Pc49hu6+tv1tDPrT2G8MVveMYxJ6CEUz79GkYcYyLNCjptX0PCqamgt0zcFaDFTRhKZImhEp
+# data CqGdgSqa9sEWS+ihe3f2LOiJ6gkRe927p3+//9txttpjPXPocfT+Hi09mx4G9Fj6ZCYeRA2iNGDH
+# data gmXpSFpN+VFhUGAUdhFHJxgKYXtPdvt2H+96v6u46/9kfHBPS/fv3dnsVDaJfYLNYsPZRNbQPZ7N
+# data ZDKZEWB5NoOVMBJmONi57Bw2nolnxrFadhltsS/h5XgxzsFP4kV4HlA9mB5ML2QWMFHds5hBTEh3
+# data Ap1Au4LlwM6EHp6Nh2ENHot/7zJ0Qc9aezWYVmM/2PpH4pB7Y23hZbb3bvfO7jnddPexrgNdTmK/
+# data Kv/THO431i+xy9nF7JPsIpa0EfeIrWSymHCwiWDnstHQqnFsJm2xI6yWZ3gmA2wOtGowNZhaRkvo
+# data hfR4aMX+bi2ejRO6Z9HDqeHUAjqeTqASqGEwXq6UKwWcBJzt2E34eSy0iLRR5B0qlCJzNgTmqzhb
+# data gXeY3iyYWxe6S7qzukO6vbudui2zto93SDsRg/4t/xT2LGZymCeZRUw2M5V5gkmik+gssOHMPIa0
+# data hYzNCDqR5mGcBtMhPYT+DCzBc+loWkv/3r2AWkCRNsRbaU+A1hFOFLlQ5L0+viOc50eR+Rlm5T2G
+# data yBwggus9ZRrXPrZtZ+uC1qjWkFaRB8H+t/mv+5pZY6bNBzrXdGo6ceedjvMdBzqKO1Z3LOhQd3h3
+# data OHW0CH8Ix4UdwiNcobBMSBBmCSe449xo7hMuSjjGeXEhgoLzFhyFg9xEDgsHuBZTLPe7aRpnMAWw
+# data Aex+sJ5g93E2XAq3i9vJTeDe4Z7mdrA72FFgW7vCujK7epkeppsxMl1ME2NmaphbzDkmqus7+jv6
+# data CthZXVepX/Gv+Db+J+7EW3GLuZH+ku6gt9HV9GX6C3ov/gULzFvMt0yC+QYzy5xP59NVYC8x3zCf
+# data M+lMO91O38QN2ITr8Zt0G/0zvYV+gX6F/pr+jG6l4+hjnSr6LnWXukhvoitxGr5DjaGKO5up6/gr
+# data vJn+iz5KHaV+ol+mr1HXqI30UvpP6k9KD/YIvZtuwUOxPdg91PPU49RZ6kdqChWEg/Af1G/U73gI
+# data tqN+oJ6jzlCrqO+pw9QG6jHqY6qcOk0twRfwZOof1Hl8HgdiA14J9hT1LFVGfURNwpNwHrWCOoQP
+# data 4TpsiyvwenwSz8Cf4hfxM7gUv4Fr8XT8IU7F7+F1+AM8H7+LX8e5+CWQBO+zHuyxdjm7v/1R9v32
+# data 4vYSdiRb2L6GjWCXtSe0z2ovZooZd7BFrIxdy8awI9io9tXMasYfbCHY7fg1nIzfxjr8Kn4K+Nci
+# data WbLxVJyEn8DhOBHzOIvNZJcxy5jBYOcR+cQuZMezZCYvYIfDbHajLbaAKWCkYBPAuoIlsosDu7/1
+# data X8l+NeMH8j8K5P04kPsPyXxxDXp4jeV6k8w/dHwvjBUOmcJMf7br2ue0O7XfaTO0HW97vw3mMGgJ
+# data D8kpMifA9sl8qvuPruNdO7oKu5Z1JXTN6orqCuny7nLswl0t5t/N582fc+ncfvP75he4eu4V7muu
+# data kvuMKza3cnHcXU7FbeLSuDvcGK7Q3MIN5b7iNnN/cUe5Pdzz3E/cy9w17nHuLLeR+5P7kVvKTeGO
+# data cHruD243F8T9zg3hlpl/4J7jeqke6jbVTRmxEV+luqh/Uk3Ur5SZqsE1+Bb1HXUFOH0vbsRfAm+f
+# data wx14G67Gl/EXWMBv4W+Bl7cCN+fjS7gKf4Pbwd6kmqkb+E3chn/GW/BFfB148jdshxM6Z3U+xkZ1
+# data hnR6d05mA1nHTgP7D3Yl+wiLO59lK9j17El2Bvsp+yLb0nGCncR+xOaxqezvHaOZ0cxx9hP2DF6F
+# data v8eH8Qb8MS7HpzHh2/PAlaeAL8uADxV4H36GPcaWsm+wXuwhdjr7IXuQfY+dyExkVrDr2APsB2wA
+# data E8DMJ3KA8WRs2HfZFHYXG8u+zuayO9kJzATmHeZpZgczinmf8WBmCa8xyczbzDRGxzzKRAmvMk8B
+# data T8qBt4twCbOcWcyMZNxpd7qYkTFrmRhR/q5hIkQZvJpeTfuDLQRL+G+qyH9JIJmzxNWGrC5EFs8D
+# data adzSvlCUxeNpIo0X0MNhnXy/fQ4djzlRFo8DCT2bmk0NAzuLItJ4EDUTVhaLPmDRBFxAFkdRkVSf
+# data PA7BZHUhOsHarnbTybbW1iyQyN7/c5ks6gSG7k7Q+fZ3C6yJzWfb2XS2l7bYNvYFtpVpZeLAqsDa
+# data g73L7uoeQ1tsD0jKbnwVd4G8NAM/7RX55y3s032ny8gYuhqZX5hjXTdBXu4HvaWSKe76i7kMkvQW
+# data hbubcBP+Dl8B/tqKq6ktIHe/BP77QuS0evw13ox/wneYZqaFbqGHgmW7GPPczgsdWR2+HX/CKpEl
+# data hAkNTAPzDfs5e4N9k/2ZfYX9jL3IbmKvs2lMGvMV2KPsHvZ59mX2GnONeZw9y25kNjJ/gv0R7FL2
+# data CFvYOYR5jFnW+Q8moXMKPYX+jbFjfmCeY84wq5jvmcOMHu8GfiwHiWmLP2ZOM0uYC8wp5lmmjq6j
+# data K5j1TBlzknmR+Yg5QZ+gizuO0Qq6sCOICqL+oH+nPxHl53t4Mn2eDqQfoQ/SIR0GykCtAEk6g/6U
+# data nkTn0cep49Ro+hnai66lD9HT6Q/pVHoiNZEqFA5QAdR+ikhcT8qT2kfb0O/SKfQuOpZ+nc6lJ1AT
+# data qJ30O/QOagfV0ubB/d4Gq2Dbco6sc++D3c7JOR33KPcq9xRXwhLJPJJdzBVxxWwx6w5Wxq3lYrgn
+# data uTVcBLeIW835s/5sNjeVK2QLWTewUrAFXBKXJeqJ4ewTXCKXCbJ4BFiem8dlgCwmcpnYp0U5/hJI
+# data 8hw8mIlqC2nzbhsuymHHtnEMbiMSmMjeWSCHJXghHi/qvAsw4X+id/eXyS5Ej2IYJlSUyL739gWi
+# data Lv6AXKZ7T/Ss6VH3+PTQPb1ML/NDV5J5Xqdfx9uCi5AlSuqS9qz2kHafdiKhcfu9uUFkM9ge+jbd
+# data TV+lu+h/0ma6ht5L7aU6yVpPbaPeAivQJjqfyqfawaaDbaNeoFqpOFi9VRRZt4eCbaHt6WPdOtBa
+# data nbub8YFuoyhbQaqCLkE0h1/oc/RNq+7wLd1Ab6UvgbbwDf05fYN+U9QO6kXtwGA+Zj5gTmOLzZvZ
+# data v0SeLTS/zIocyy4z/8n+yC5lpwC/6tndbBD7OzuE/YF9jj3DrmK/Zw+zG9hK/BlI4k34N8qOqgOZ
+# data SfSJozB/ruE/8GPsx2w5e5pdwl5gJ7PnQTL3yeVTrEUul92TzAmdfZL5ODsaZDKRt7Yge/tk7qyO
+# data g2xUx/vsdGY68yFI7/fYFWxIh0yUwevAPiSDifxlUphYsER222AiXYvw+0Ius/MBWezBEDn80j1J
+# data vAs0DCKL+2Qw0SIelr+rRQ2CaMJuTLGJSN1lTKEpnA6ns8heBmRvAZZiInOJRkxkMNGH70tfV5DJ
+# data RPvVijLYshN7v13cg9Fj6ZmYxRapa9mj/judnvAgQkoUiRYghNaiQ+gS8oNVazf2oNZRNymEFjGH
+# data 2IdtqORhi1BBcLf2yeC7zLjg5nC3YAyGooDRKZZlGADM0BizHIdhQoh+8leLguUkMrmNrZ29kzPH
+# data sqwFJLSNHCGJRII4jqOlUhZJZZyCk8lknEzB2TshxNkrEKeQcZyTDEGswvI/j4JzgjSFQoEgArLI
+# data CL7FSKVSuVwOSXZ2dk5OTm5ubkOGDPH393ciGCIOkAWZwOPg4ODi4gI5vLy8/Pz8qD7j4eFxv7x7
+# data RVrKgzSlUjlq1Chref+hXsg3evRoQuR/zvcQfYxoOE786Z/Z1dUVMkdERPTPB+ZePkurgE61Wv0v
+# data yrvXbsjh4+MDLREpZPrMf0GitM/8F/33YHn/qQv/c733u/C/Sx/zgPlPHdgv37/twL+X96870NpM
+# data ucLOwcXNSzk8aOwk7YTxhN1IfhLlHxwROWO+2EH/LvcD0U6uHhA9fgo/w+/f5e4jCpoo1uAzKnT8
+# data jK3oPq0Q7eTq5eMfNH587f3cYuYhw4MitHMXecDAS++TFzOzf9Dhnvep+IwCdC9pJoS230sVQ7XI
+# data QRkseou276ut+01bCZLiM2Dpl+/d21UzONq79mj2+tq2Md/Uxn0rPfbWsqBjRaonjkHaMc+T7xy7
+# data ML/y2IVPThzrPXv52O03Wo+dM3HHmQ7n433/DwN+JOBHAn4k4EcBfhTgR5FnSYAfBfhRgB8F+FGA
+# data HwX4asBXu0V7q69eDFIX7p+kXvJtrJof8bT6Rs1i9ZNvL1cnGFaroUz10rASdY2iHObMDvV6xW71
+# data iZAD6sHpR9U9J46roT51wYEL6lHTf1Gv7rimVn7RpN78Tru6dHWv+nIUowFaNC/H22om9zhqkj9w
+# data 1Vyc56lJsVdqOgx+mqQtIzVvLgvSzHs8TFMeFqFRe0/WBA9Wa6YNmqrJ9JyhKRk5SwNt0Mx97hnN
+# data mdXxGsPeJM3z11I1TyozNBULczSTqvM00D5NRuVqTdKzr2p+tF+nOXp6vUZauEnzjylFmtreEg20
+# data XVOzoVTzwRN6zSm/rZrB7ds17369U/Pojg81nas+1kC/aD6buFdTNfSAZhf3iea95n9oVl85qnn+
+# data 3BeaYbW1GugzTXz1ac3Zj7/ScBXfapw//qfmZuV5zbqDP2j++vyiBvpT891Pv2pmNvyuye++pnnC
+# data 5YbmfGCjpmmaUbMjuUUDfa35Z5VJM+n7Ts3Y7m7N028j7dMBlLbsBK0d9ByrhXHQfqmTaq8Hy7XR
+# data /7TR/pRmq91sb68t2u+gPTTXSQtjpC3YOkg7PHqw9u4tN239Ox5aFOmlndT4iLb8vaFaGD/tt8t7
+# data 8zGRkAAOlldw0dTH54mcQQNQVi4j6YkAr3j0fM1r49BKn+wVGUk+E3wSkxb4jPZJz7J4UxLSIJSW
+# data sJQkLcxMz8oKzE5PX7IwOSElLXBBQlYSpC5PyiSHGyBDeDgEEzIXJqdkJy3MzskkSAlLE8eP9XkZ
+# data DZgBM2AGzIAZMANmwAyYATNgBsyAGTADZsAMmAEzYAbMgBkwA2bADJgBM2AGzIAZMANmwAyYATNg
+# data BsyAGTADZsAMmAEzYAbMgBkwA2bADJgBM2AGzIAZMANmwAyYATNgBsyAGTADZsAMmAEzYAbMgBkw
+# data A2bADJgBM2D+P2XIXWdfsRb3otW9YXUFq0txCJGrJk+6YUQ+ZrJ5E0ZtPb3phzBGkAVpbTGCLGgX
+# data i5Ec3EwI2CDLXWqDrPWQe9T8eijxLrV1EHAB1xFgMMCkQVj0jwbXyYrnDCAFGGJ1zb296YSWHnAr
+# data XTDqBZeU2Qzup874f9zu0d3UPX8dtGsA/t8NfebRIRidexOjESUYBQHoizCaCO6MtzDSEhdgjtVN
+# data APgd0rPAfQVgjTXfg+Z9iKsA2Fsi8lwvieu1mv+SyRwG5MuAGTAPrjUWQ6FPYT6Ze++bqRrNBKW/
+# data Vrw9UxkSGjQ2KDhw3EirD0WFAlJCUsKCFIT9wcuGB0YhTi6JkmIZJWecGGfsggfhwbQbdscelBf2
+# data gdmflZyVnZmdsAAFpaVnJwUtTssJWpCTsiQxMCURBaWkZSdlZiAxNjkhKxkFJa5Iy1qx1OJmZ1pS
+# data rNd0PhR4AdIyk5aQfBZPxpJsUl4K/GYn5cIv+b4kJKWTb86ioKjZjwUl5aYk5lrpiFJPC8xOWGwN
+# data ZSQsfDFhcZJYbcLSlIVQVToUYUFdkJWFghamL12alJZtKSghOzszZUFOdlLW/6DfyVosQZZ7TLNh
+# data zc6GgfB7IJ2xukOsY0TylUK+Ugi4/4vxGw7QDusuyUd0gEOQ0EzfL4exQrC1bsqqG+wCZWE7EMJa
+# data y+q7bzUC3b9nlegSWluLDtG/3kiL7BXrJWv+p6AktD5AP2WFx6x6AvETXaESlI0CZKmXfiD/swAy
+# data Kw7RPUYPstDzYDuI7pFkzae26iqTBll0GMaqp/TlS7PSyll1pZNuFr2pfz+nPJDPsn4hlMg+nI9A
+# data 9gP5ImBdi4ABSky/n09qdfMeyEd0s82b7qc9WG/BA+O7C/Ltgnwbff6eb50lX8ZqMob7MIClPEW/
+# data fLoH+CoC8kXsIzfA/7289x/I9xTke2qfpW398+21toG26meju0EHtY7bg+Nx2NqOPp3SrwehX/Df
+# data +++LB/JZfoFX6b/33wmrnyQdpmnIg5GDWvq3fGet5QVbwyTfkH7zg4DBUlZGX/x5yBf2L+bRfdos
+# data hmVAH/mX8nLA/E/MwuTM9KVJgYuSshcm/99VRzCY8OBg0Q3+mzsuLDT8XpwlPiQ4NGwsUgb/P9EB
+# data OeQ71VD9/0/HPz96Bo/x/dlDI39xLrXBJnMskYOzRQHBwnCAXPdHnshDlHdeMQj1gdQ67/tkCZFL
+# data Yx8AJbZAXzotrpn3gayb7tY0/C/m8ucxFmCt+wSSfvZxgOctsBGE5duUpV6SLu5W4wBesIK1UO7B
+# data 9QLfB7K++z2QRiAm5n792VboS5v1V3biv+pL7gH5/J8MyeNi7Qdyd7px+3f72ZIIyWN52VOl/t9n
+# data Hp03csuYJSkLxoD+tSQlLSc3MCFzafKioKz0oLAHZed/R+Z9bts3rnLRnZnQF3ZD7zxQAPkv4Zd+
+# data 4X88ECZL36v3/wYQ165W9HD+xn7hN/uVN6hf+pP90s/1C1PUw2FdP/y2fvmX9Eu/0i8c3C88qV94
+# data Yb/yvPrVH9sv/4l+4ef7hRX9yjvfL31zv/QJ/cJhD4TJfz5x/dJf6ReW9ivfrx/9T/TLP7pfuLcf
+# data /p/90nf2C0v68cN7/dKf7Rde16/8If3SC/ulb+oXDujXnrL/q71vj2vqyvbfJwkhBAKIKAhIDwna
+# data yFtBiyIVMR5ArNhKZ9RxSmIIJhJIBLSorWLb2+n0MUXTmYuk0zqj7cU3qe3cUrT04bROW3uTamfw
+# data 0cq0aggJLytNBCF3rZOjjUw7M7/f5/fX72N0ZX33e++111577QNnMy79o3H1PT0uvHlc+IVx4bBx
+# data 9R0eF140Lv9fxqWvHBd+d1z49XHhPePCN8fVXzMu/ctx6ZfHpcvGhe8bF35wXDhqXH2nxqXXjZff
+# data uHRqXHjhuPAfxumHcFx9fxuXP3ZcuGJc+Mq48ORx+iAfl05qDepKTR2BI6rauJlo6jXqTaTCYNRU
+# data Y1S1uspIjDqjhqgN1dUaNeTTratW6SFHTSWp01VpSFmZvh7cgzqysRrscCXR62rroHBVZbmuhtRo
+# data VHq9QU1Uaw01daQMjq11pEpTBQ4V1m5cC5Ws09QZ4QBdqdNDrZC3klRAVC2m66EeY426To9laqGT
+# data ZWWamppqQxlkU9XhOXqtrrqclG80ziKbaquNNXAIryBGA9Zk3Ah1YFMwqAq13lCrIRUQ9A0M6oeG
+# data DEbojK9/G6tUtZWsDFS1GhwzDm1dFTSoxj/JUbYWm8Suaqo3QbZy6AaOrZwdMSsnrtzGWr1GYyQV
+# data mAg58I92QCU6aG7u3LJNFbVqVXUFUdUZdPilJ4+qdOzosWWQSQU3hIpytp8qtVpjrLvdCShgeFRT
+# data w3YF4upVZRU6mAvdFg07IqgGBlhl2KRhC9ayIsQ+wQzp1qrL0IerK6tS6apJBfTfUEMerdHVabCv
+# data 2Md1VYZqLk8ZKdfjo4tyvU9w5Xq2O2Vl7BOTMn25blOVoZxgrbjfzkFUrkc4C+E6NTSGoZmkYNGi
+# data ssy02aRgaVH+orJZaVm30X230axZpKyo9IEyEKpmHSpPTekDi/SGak2paq1e40v70ZTbp3T8RwH9
+# data wx8t5v6Ba/YTKf7x1B0pwp8o8c//UePqJuwfglzO8z0HwPX98PTNwegFPcK7dSajyGK/9EidToJe
+# data XMXtdD7J4f3w6DeKTRcQIxf3xM7fCdFT2cKFfeV5t8uj74c/E/mM41aOn+V4J8cvcryL45c53s1x
+# data F8cHOH6d4x6O3+R4ocrHl3M8G/gkcErnI4ee5iGfSogC+b2ELEVeBH6AEmwVOHvhyMH5i0QO5aKR
+# data w2E/Djls3jTyINi3kYO7JkcOEk1BHgL+C3KQQBbyUGgfOWxa85GDgPKQg6OgQA4GsBD5ROgHcnA4
+# data lyMHJ6wU+WTYr5DDQNYgjyZEiRwc8XLkMYRokYNR1iOPA6cfORzi65DfQ0g9cpjYx5AnwFkBOTiK
+# data TyGHzegZ5OBYP498GiGNyKeDr44c5NOEHIz2y8hnwH6IPImQfciTCWlBnkLIIeSphLQiTyPkTeTp
+# data hLyNHJy648hnEvIe8lmEnEQOnvIp5HAA+Qz5bNAP5HNAP5DD5tiJPBv0A/lc0A/k80A/kOeAfiAH
+# data J9GFPBf0A/n9oB/IF4B+IM8D/UCOmx/M92T8a2/IF4E/hlwB8498Mcw/cgbmH3kBzD9yPEMhB+eS
+# data Rl4M8498Kcw/8gdg/pHDeScDOZxrspAvh/rzUh3RFHGKGk50C7pSrwi6Xr0S2vVil2jg3StyPLd9
+# data 9OI3AZ88/4382vErtzDth6P9cLgfFvlh4oc9gz/gAT/cDbi+YNR+K3zRL+2sH/7MD5/0w8f98Jt+
+# data +JAf3ueHX/bDL/nh5/3wU374MT9c54f1frjcD6/xw6V+eKkfVvjh+X44yw+n+OFEPxznhyP9cIgf
+# data FvjhmwM/4Ot+2OWHL/vhi374rB/+zA+f9MPH/fCbfviQH97nh1/2wy/54ef98FN++DE/XOeH9X64
+# data 3A+v8cOlfnipH1b44fl+OMsPp/jhRD8c54cjB+7UXZFfGuGwAHXf+wMe8MPdfrjLD3f6YSvguGJK
+# data bnxLwGxVSBjRxZglMYX1CvPKKVqv+/N+Hm08sUwbVZTBbFZ43Ul9GW0BgyJqT/yJbmMeNfDYiQlc
+# data SvwdKWRA1RHCpYT3EfkFm3+pnHdIx/NgM/LA574Jtm8+2L0AsIkhwEsGSDBQKO/4ekbwJvXmJU/0
+# data noC9zQqI44veFBSu9sBZ0P3HPq/7+f4usD+FUEdkxqtXIulXr/AzXuzi0SY7IQ99G+9Np5Z6vT2n
+# data II8Cn68UBhYHLqlXbFVsUTyZz7cGFJ9ZybdEFxgLSMcY9OUm0OuQdz7kFRUGFdcrgpZsVcTGbFGc
+# data C6Oce6mi8DvLnIX8VqB6KLMUy7wlLhYvwdpj6yvbgiCnzCIq3qqIBin+rtfr7vAKiynpVkWMUXTi
+# data FShXCOWyodyzgLcBnbSTjkXxEz1UGGkzFtwjDzi3Xc63SuWUdY38OxtFQ5uE56tBie3nQZlwmDMC
+# data 9e/qJTKZ8qSDygw/YXwrgBFoI9v+7CAK44mzDqL0up/o3QO5tvV2wfdjvbTO667vpRmve1NvFuOw
+# data G98SMhImkglpoxnjCSkzg8mAtNW9/PjA8173sj6+VpD8nbVkwJvRbx+xTlVcjnHYPdDy9PppzL0M
+# data lfWbNjlDpnvdkX0p0cfzRVav29Mb6aFS+NpMT0SGWRB0Vs54Tnjdrl6MmZzRLPj72St2gYeqssNM
+# data UfLwt0RLszso+jHQldbewjZhsRD071tW/37TR9Fed1Zv+InQpT59EcLeiz32ui/2KuJwFF97pUwA
+# data MxPQ9F45jABTC+NCIGzzBjBSNiUaJJT8MKamOgYKUEKhTBTTxOxgFMe6tAshx7sueftZj2DPTGY5
+# data hDJ6B9r2aOcCesN1qk2mXc78xUMyoE0XSvK8CyX5VxdK8qwL+2B1VWqDLVROpZKSHVSe6B741R+Y
+# data RK0V5BQGffO6n+4VMtkMzoSAeTp/8pkWy1xGDuGbLqPl9fzQc3NiW6aEe6j5ackiG7Y64GodbhjI
+# data C/KcoOibdkIP26HfC4XM4aEnf0m3EVoCHFrZwa8nyW6rjuEN/P1mAEPkgzaBOfoQ/7px0bEhUtJj
+# data CzZTOceGGsqufDGRW41alxDyfWWNOspnqISS6w0PYb+6XQ0w6woF6pK4KBtyCjyCNV73m73EEmDE
+# data HEIvtvU+zG6etwN09UXwZfaCX4T9qpYKmD2toYzgKEnAvA+x2hXSWylP7UxgqGmSwQhy2BO+3Otu
+# data cYHPKcWR/6ZXEB9/oWRAJOL9TuIUCYksUjqD4ZsymdMe0uB181yTIJzJ0Fx42FktnctgvX/spS3I
+# data d/WCTmbRDN2KkqCICNaDXEoSBJAW3ptSSCXUw3g2ucBzlT9gnVGEo9/WKy9SKjcraC2ugelFezhc
+# data 05tY1MVhfa+0iFb5cEUvXaTksLI3vmgPh1f3xhV1cbi0N6aIXuvDy3rVWuXaWsterdryrXaFRaZb
+# data ZFHrMi17dTLLt7qJFtl6vqWwDXN2O7GvOI53XIQOZ+e5C/zNS0BXgfqABoGGgEbw4QHIWggUMsOn
+# data /7dWrKTr1or9o8u3YutcP6xY4wlcrz2gPZ4SsBXy+63SehmsWTpp2BqU5LGmJslsMqZkgAoiiWXx
+# data 0xnDAFlSMiAWRXmosoxc5xtBySGdXw56M8RSIjvgvLLB645z7ckv6bmy1bIw5HzbIAmbYKNhhZ3o
+# data 9ryYnCTqwLpIUKd934hoUcoU0Ygws9jJF/7NXp5f4WSEDruQsdtxpym0kPpsC5lW8cu0Nir3ntTn
+# data OwgNNg6sxHmnz0pMHBARvi01jbKWpV2zUbMdYCsWaamZaN/Clj2lnaLYpvhDfvQ5kiLqAC2u+0N+
+# data aKdcmwByWOpc2SYqFoEN+Y61IXoX2pAIZzlx2eXKQ0rjia8LfLbkA/D3s6E3ElgJsIa9YC1lq+JU
+# data yi9LSQJiW2k2a09DmQkgbbThUuZLB+HPZKJBl/p6KrVEGqdI1uqVMQ8bTxBSC/PyQPwkD1US0sZr
+# data xdHUsKOJzIgNDDy7bzCVTyXzz5WlUNZtKQJbAjtrHd6r9mmyFzyCDFGxNEgwECag9m9VZDDNa17w
+# data BNB8aewvX/AIwfK0e7+wS9KxvwFMCCOCkmucCQwPrMiJ7uw8r/tgB6ZFMtR8tDcuL1jgBZltIUW+
+# data dNT9bzokoBXi5EGrNBl2lWS+bU0CrsRt3oR65Fu8l2Fdz4KzTOibJdfJBrSUgWBx+I8/d1gyKBDz
+# data jmQwD3sE5k88ZHkyswRKNDsF8YEX3hwi28Xn0c7i2l/nlUAJWJEF/FZjgWCQEuWhLRhNZoRQZiGD
+# data pWEXcmZzlrnEi1LI6PnWztqSEpyN/2jdXEQdBU0Sb1ZkMzuZ0OYm5itPXutpsM8fO6gDXvcRr3T9
+# data coba3VhgKJKu36xoLKjmeBXH9Ryv5Ph6juuKhExYM9Z72iPa43X/GtqXrseahEw76HOY1ewh9FqL
+# data smg148uDstsEuWSQqwlyTTDXWmLr1ZZVYCcnNBPZZgXP5HVr/HJEcDkehBwRt3OU+uVASdE39+qW
+# data MPnXIjbImaaCgiV7dfnXpBu2KDC0VzcLZjb/2r0bmgrehl6JrE2w/ySDHcln4x/cgHkoaV6CLzdP
+# data +uBt9NZt9CcOEWkWhyip+jbacBttvo2+5NDE5mUcimyWsIiG/smZLQrF9wYVxk9qxn6kQj9ib6ck
+# data Q8qkZgzlX5sAKVSCBFae0vGtDmtQrw8AjW8qkDMBaLFfJB2fwLn7KJAVaBKsRSmuRyAG6EEOJwJJ
+# data gFyQpz3M9zsXxremMhd0Qia57aDuVI46WXCOkjlVJBH9F94Idb1Sl6STKUz51Dm+7Jo9xSJfj7om
+# data t4AfMFYJKZUqhx1twi9Gifx7axdYR3fJr5lGBnfGRdacIpEU5/xnPd3tqJtZI6faa+IjYD2Z24WD
+# data osB0do874FiQEMDO4z5H1bGmYy358g45czJ2XoKUjf3GQSwnY9XxN5NjOpVxgXO87mdHAiF+vYOn
+# data fYf5+5TJUF/Y8JMjszyxhAROOpuaQyVHnGNr7qa66OSPOgnN98lJfsaG8eWObMXndjnzmf20g4C9
+# data mu7ga6ndpHmFJzlD7KFyHlx81kZkOQ//1rKAXdcrHYWWhbGINo2A92I8BZ4zRZ+1Y8wjI0N2HljI
+# data G/a/JhLilvnW3hPMM0w4M6/o8NC0x0uuv1fjdROHIJ53gQetxTjAhjpmLxEcXcSQxi2Kkuv0BuzV
+# data EgeVnXdtm6wpXwS2mHcBd7SPHBKoAfsuL8J6MN/F7oD4vgvT2V2Y1y1kMtqwH60OTNN2/x18HPAb
+# data uncwJT1dW6cWzmRw7250nAdrccmj3zOseLwN50LeHcBazfsdAYv+blvISvrNbiJ/33re/qVDKKOS
+# data agcJxb+wc/FWJ58KPj9Dl8Hwdzq0vJ0PMiA12ZcOSuZ1d3anav8Kti6/QUQWPiEiHTD+54EqgDay
+# data snCX7AaLk9H6lSP0VwIm3DyZIaZnmQkg5bTkYeufLJn17RZCj7k9/W8PUmGPDhJ+xIUPo/IWty8M
+# data vVDMzGIeBE+Fnb0SkMY7s5ZtU9jt+H3ZPk2b2q7Wbk9e0knDiBuGA1h/83fDZNA7T6uMAa0gyQtt
+# data OMbnh1uUhcCfGe5WrgT+1LBMm6xUa+UqKvPPDuGvpinVSllXt7aIGXM/0i9v12ofBHS2n7S3aGcC
+# data Ku3vbEvTrQJ5jbmX9cvbUD7t+aKO/MUhVozb1I+1rhrGuuQqYgb/VbZX6dO5VO1BO2Uac1/vp8w8
+# data 7UMeWcazYH+OgsxekBLyK6lPXw4PPfHLHa3CRhGTBfM65p7XH8A0glzCD4259f37BuOCAnE+tyQx
+# data sEM/SEOb+f3Z7Lw/0i2BshTblqxenHPhjSnJgs6EJfnD/O8uBF79Mg58o0L2VJHS/SnIspUJSij2
+# data CIKpOWNuV//KY4FpxEM9d91W6gkJAT0ZoeRPwi69AeaBf+FX+VucFP/k+VKPCNIO3AhsLPUIAL12
+# data I9AcU0+S/ttKGon0tIP3J8EuYVOpJzKl1BMX53ULvAfsgWkttrP2773e0Uy5b4wNjLP48PeXJT3L
+# data tip6wErg+VRsmjKtu3ibYjucJoNNdjjlhZg+XCy6gNrYONLQzqMlUALHtgrWZknPcwLx7uBBShzN
+# data BIFMn+nLbrMuDvtqqWKd9gwD8cFd9pDdQU1j7sf6aEgZgpQK7aA9mI2rgdOzy2Zd3AOxSu2Y+yrI
+# data +Fu7M77keteGTckZjLxjyrQxOAt/tEQy5KrPBElPhj0kjyH/uQBmYUv/+0tuxUmGnlaS/xxzG/tP
+# data +MXZ2LiK/jaI0ydsUdAMhh/pp7LXy5s7D7DrNw9m7mZf6yAJFl4QJoy5I/tpy0qI+6Kf0L+2zz6K
+# data 4144TLdh3Kl+it5u36rl07jPEfl124i2qaBdKzHlaMNNQY3yNom5qSAcRlbRd9VuKprFULCOnu7f
+# data qptg4seLTfzzQU0TIIfTLhl6qxY8LUYvHXPL++EcIT3s0ULrT/ehJi3rW31kAZSs7xc3VUtR38P7
+# data oy3iJqzrK7u4SQQ57+8n8iHbU0txH3oM9DOuL4EJgzLRwHnAI/u2gQ0EifQFN4os/PoVbVuXChIe
+# data U2D9ov5gM5GjRxtsKrm+pbZyUZypDmZ6qkl6MMKU1RVhphLEzdFMjJKSrlbGNWPtRJ7ylbgpCfxx
+# data DAXGJ1xIPCJKDJCRlyKlVMJpR+LsTEh5qZe8dM+hSRCTCfYL5q5XIE0ANA1O6nM9NJwOFsXDma1k
+# data 0hlMpfunmqdqSepH1gUtIPFeHOHkfp+Mbknyg9777BT4iKs8Ui3FhDTifER6hEy0JQRSn+g9b5dp
+# data waNLCGm+5IncCbRjF2MtpWRhJqHstCNmJh++o/k3FAuKPYoFD2xVTDItKH5ccdoxmWxVhDZGmt4B
+# data D4RnbQYLENweaqb3Jxwgiacd0xUhykil/CWSnDfwWQMlTdlFZCmHRXBqy2ZSTdMPgU96Q96W2hxj
+# data SdCy++QNlOtr3jft4oTlKOE+ASOyEBnfKJAWMRjzSl9Gm3hQwA81CSxU1h+ZD+yB0oVsSmNfNKQE
+# data 8iNNg/YgaAHjnu5TtosHg/iTTHbOluMZcFsCIWM0IROBPw5UCdQH4W6gb4AuAb0/4PWO3AP+OtAH
+# data 9xPixV/+A7wY+Fi8j+vBC1jOoFV7iG1bxJ9sOmbXFgVysYVcj6JMLXb17dj5XGy06ff2sqJwLnZW
+# data nxxiwwnO/ZTGRvuqoiAuJZFNCYKUZ3pjGp+0lxaJuZRoNkVMvO6EG7GNm+zLbqeIuZQxd1evkNHZ
+# data i273dKyXyLdfVx2F3kKqtTescbU9tMnrfnGEyBdcTzsaZp7R8pTyPQdRxFrAGqjgNDfKS5QMNgWB
+# data VROlHKbNE02SwX3iv3gEDbNbKpVh5j87eHNi4VuQHWP+s4fsgb3imT976EahaYo5wBRtFpiizHzT
+# data ZDPPNMlMmSLNxBTaHGwO2h34W/C1hp265yxxTJg5px3n642xiaCN810J8J3tSnmJpGy/fvXIvebL
+# data VzPaDulOzVenvNRBEqnEq3Yq5bI1S86z3pdNyQM7z8HZSNY210wlBjU1FcC+lPilPRlGQpLPWMF+
+# data rfWN5NWRz+w8mLehqYTYgc4BWYHeA7IA/XGqz54HMAuLDw8lPH7JQ/6wVZFXEsoMK/im7Yr7i9Gy
+# data g7/fulUhMM2HlR5gOrh4LmvTX/cQebk1e4n4cOChFQz6PpPBZ0c7+YlrBuxORHbSQTL3wvqtu8mD
+# data 0c3wChKE4KePuS+7iHyhLWnJFoVaS9IW2PApxIxCsnMug3bnZSfuw284cV3IxvCpTgLrNf3Mk9yA
+# data uwYfd40gtL7Vzuy2/YvDz2fBnvEpu2e02gN2Y8papxxShiAFn14N2AVs7M+cRO607V/sgHi1lme6
+# data bA+BPhy3h0D779p59F/sh8DtnANUFUfIo0D/CfgVoEjAEqBYIBOEd8X65La/VdIYuDOSAT84hwYf
+# data KCjZY/2qKFhKs5qXxz5Vyhs4ukMwGMyPqY9jqMxbzxhyEnB8ES58PpVrQ0xcAicRtTgFvFw2bakr
+# data ENLIQOOOp/LJwAs7qFiMjR0TNdbHtTgJNeaeNBbUKALJfjgqbsRdsWNUbA5pxDPWiSJxE/ZA6cpo
+# data ay8KYfFql4BZbsH8AmdQ0wzWD4Md7J0G5qQ94Jgh7g2ca/HDzBlmq2KCqbX4tCd6z1ZFhOkIzPpE
+# data U079c21o8cjAYAPW8U0PttjVg3262CNn/mp/rWS74qI9JwHt8+vO4Mb6Y+/HIv5gNLxxzL1hdMLu
+# data QGkghP/kzG73TB1za0cDmXDOdyTJZOCdhsCmuZA+MIqjPtaANbf2YA27RsHbhNZaemD3gZyHG+5h
+# data qPvesmNauZNiPrVH7A6QYugZp7GtHuqeN8qvD2TSk7+1ob49z9ZiGA1gLtgn7haxOWucDUxLWyBr
+# data E2SjY+4bY+gthbHe0qMX8hhqOtilnnBncHCBs6tWaHrXTtKO26qKsDRr/0CX3rT5yvNHUxJwZElO
+# data YimIy2YCGSojpx71IXZ/6E7+zpj9YTuJjLcz6sAjRZLB8qDTjqhMyaBSdNoxJXMz7CixmdlM3EE4
+# data xzfiU73TjkgZNfDI8FfAefLQi6G7s8FbD9t92kHtLCnCHJsV1MCyYZ58u7vuaLRZnRx4cXFy3jV9
+# data TWdHyfXhtRMV0aZLnuidaL3ijt5QrPII2Hl4qIcCfZprFQ1SorcHQ8Ku2cj0FfaSAUq83E5Nh9lu
+# data OMYU2+fCLIrsgWZhM0mJhn0+0BQ86M2cuEhsy23LhNUiNgfulsBcXL05cjWJcdsfb0uDWEomMAnB
+# data 5oWArQvcLTZLmtBmeN1XbnRDrn579Kt51yy1r+Zvd8ce/cqzphGfkW13TzraNnhP2AL3hKORUhns
+# data 4+/1TDHfY5raEmP+r2v6R+NNseapptMOukkKNqW7h+7pqiXykx1m8IBLer6tEZpPdUxkhKbBq6wu
+# data v1gPa5IHdDOGkDNANo7+YzIhn0wB/xyoAuiVLEI6Igm5APF/nux7VhvHnpxxz/51A5yV3bmM5Fhl
+# data /LU1kiTaKk6KtwanTjm3oChAmsHOfWnP221JDJ2Adqq+R2nhT52tOJgv6qQyxtx7evYMlvOPDQ1v
+# data J1/sUWUz+BR2KvM3+7faD9v2aknykDUN7IOvnoweIu+1zWDPIuk3Axgec9ZBKK/7i1HU2lmOS3ZJ
+# data 6uVzsiIJlz8a8l+0CQcl/A1Tmpjn8gO+mOihkmmwJkFJ31tjioTSPDafoCf6WPTt0JijyzLpduh7
+# data R4tlIozEFxpwGC3hsO/6Qt2ObEtoUTQXgrO6/DUbX/atitzbDL7EaBQhK4GeA9oAtB5Ijb+LAFQK
+# data tDzKZxMp2TPM4aEpvxQmvNBKpgUy+5kU5gAzAfxFIhOZ0KsKm/hB8eTfblVEmt4vPu0Ifhj8KdN7
+# data xUG/RTvTUYw25134FrPfEtOJYvS9TuS/d220wWeBIp+IQE+ZtROhT4SbRbupnNCmsORws7yDLws3
+# data hZmpnPjkMAgJwZsTmfcONax9rbg5/5kO9PdEOw+w57Ll3U2WlqJQ1jYu6dZaXuewojvbso/D93ej
+# data /b64I9hca9kDaz+alQzMEsTadgRDL1qHEX+6IwRy7L6d4ySb470d6Gm+yuZ4Z0ck4N3DAeyOcGzH
+# data 9IN49p5Olh+VN0YzEjgB/X50gc8DdMCZQhTdAStTtH9xHtj/ew6S6fSBe/bHK+mD8crpB2O1k0zR
+# data kDPNixJ4dgeeetCLiHRsXmI8GG2KMPt2Y2KKbppxeKJ5zM1z1MFJ6En1FDaNmDB1onkKlLnePQE8
+# data GVJxRBlrid6Np9Dfe9CyPzRyzwH6YFRjhDZWG7RLbMJeX90hZGYfJPQlzzM7qXs/dBByQ9GkhJ2r
+# data +8OoWNOMgw3MVO3sgzGmX8CMxZlIat7AmR2Soc9hjycDM5+QDJ4NSm/LZUqLClkZTRvtdJD/KmQe
+# data LKJm5zAPQZxoUCQacxePLmdG3W/0Z8N3a/+R/Ku22b+P+malZ1rrESLevRJia/rz2irj2vMDzjOK
+# data Gm3ErqkMNbvvqoRNK+/PYNP4kPZXdu+fxMav9IuvgRFdtmcVrYQ2R91L70iZuOtv9nQu5f47UoJ3
+# data fWKfwaXMuiMlZNcJeyKXknhHSuiuVns8lxLdf6odU+awKZG79sKaIjfvIV6wRQ6gD4DOAE2fREg/
+# data 2KUR4I9CeCKsqwlAmyH8xURCWoHCIZ4H9GkEIRchvg2oBehjCG+F+Eqg1UDFQJc8DbG+Hvy1bzn0
+# data LcrUni+EPhi1o+7O/vDGKPMj9kseJZfnZF8hlyeAy/NRf1ijC3IouBxv9j3Ttj7unfxQSI9qFO0y
+# data wvl79QglFzXD3klFmdMvTGJEjbOhRCRXornPyMok+Dza+6xORrH8wFRmgzbfMyM8CHy5eyCvK8aX
+# data 96m+Rsslz2UutK3PCKFOLrSpr7WNShTZoX5TgJ2STTbx7BMaif3nnml7chNQa9b3C+H09MTiIBvu
+# data UcMeXiLNSMAWSdgdAp8ZS5pCOhYkTIdz8AsjrzvF1HLQHTjr3qCYBgbLtIzkQT11fZKm3ARcgWPu
+# data zSOSpg1xY27zyH1XUSdT+ikmtWuVJ4fMxVAfrkHd0+h9Hlv8nS3I+VEw7rbZN4o8cwj4EXPAkt/4
+# data 1CMgMU2jcD6CVWE1xOXUk+QF11cdyUtbcP1nR9BnGnWH9KNtOG31eU333ogBr+mvnlzwLEbdY9DK
+# data 19Zf5V/8ogH86mxGBH7TmPtjTyCDfu2HngYGazxtveRpnZLNymotnPL/bLvk2Tcljw2vhvAJ25Mg
+# data jc91B+w/Z06AzJ/fT6ZHvTqs+G+/p4SCC42LY5trnHz+A+d1WrQE8htEXmD9EvZz/EmAgv1JAElS
+# data WIsYXFeHejstYvMFCz5DEnUUM81sbHPfKtjNpjbinNzfn9c+tTnGwwtXHUufIbCuVoC3PD89eart
+# data CSa+6xPmqt2hXeGZR6aaRt1P9zZapprFg5T4DZBlehvoRXQMa4lDR8i9cbu/dPBlMdCnuSOp2s+v
+# data nMfRqB32Xcyw/VnGYyfpC647Ds9uGXWPeqNA2o29IA9RPYxe3Id6wa8vhhr31QsStitQ4nv68FnG
+# data /cwlz0tsru97GxifnSMpZCBiB6wcOVgtcYRZn0BMWxQTzTieNX34FIhc4+0IgzB/kB+8CuZAeCMw
+# data PvH8Jc9yEUq4iMm75o3AOlvg9Jn3nashCPy2UfeWvsD4hmv/0VAyECLKvxZuHHW/0ruKPbdf9bwN
+# data fhl4/ANnGoh84MIlT0i0ZLBVNKkZ54/ArpmSmQa7xPHhS57rUXlMZDNK5S0IuaJCm3079pHhYHMm
+# data rJeLUTGML+a14RA2xgoxKS0Y8/LwbAifjEriwi9BDW9HYUvhbC3Y+zH3ryG2JSqMjdk/dKJyzN0A
+# data MU1RIq6lzRBqjJrMhWog9FTUBC5UOdwJdhefLn0KZ+NRt8t1wUMy2J+4l7w38EoDrq9UL8p/fl9Z
+# data V5FtFE75kKs3gAm3YOwp1yXP/EBeAkpvaa8gPuzCDIi96qLgVDTq/sbFY/nXLl4K7ytEMX18WOVU
+# data 1qg7si8v5QboPLkvZX8h876HNG5VFCtBXnO2Kp5TRpg/BewCHKyaaC5WgZXBeOBdwD9VEVnwWlgn
+# data vdvp43aQR9BfYMaItIjBPn0BJ9aO7xOPjrqX9+LPka9Zp9oxJuUoyKs8yLzv2ss/lwzuE9HMVuUE
+# data c7tysnlEKTLnQJ0fQy0fOwIyP3YEZoLeetBa/KlBzT4JPAs9JPLN1kK0XC4qcQLMVbJZZvnKER2B
+# data 6/q9ETmkpLkkoMsvjeUxmV0CacugnGJPOh58qrHqaKeHhD/EPjHb7nmSwbiSo/uHjq9HKW8Zo2Qi
+# data KEFDiU8cJAdrwRwLj553kGdF5hWLM77gJ+L46nuxJY8TWyobmwErqGIsCPCAUwzfLucvrrwzRMrO
+# data MHL0oH5RxKxmpVLF1hZzFO1qkG01U8Q+tczxRLPzuKz3rP2AM1iMPtslG8YoeiGnwPu95ujH4A/j
+# data +EV7nmREbdaCx+2zDwai3wb+PM2Em087BCtC4DwRbOaZQtlnKJOaiQmfE9bfWKuLaFzJNBZYC1Bu
+# data nztv6kiK2BYBJ8Pt13959LjfM5Of2Tu+f/hoyqFLHsEkIsMzue+JxJjb7gGtiJzU7Dun90GoO9KH
+# data zwPu4vBZwJ0c/hywlcOnAJ/i8AeA34sM52rqhdDbkWFc6KqnwpJZv8KSAf18eTQDbM+eyFmML+1N
+# data yPkS6C18R25RYMxBiHk+MpIruw9CDVwbjYDrOfwsYCOHnwKs5fA2wEoO1wNeyeEawMsjQ7laf+/x
+# data WQhFZAzXD6MnxJxyCOOybsdVeNBGyCOTuPAjHtSOnh7UjuWj+wblZNQd6jJacPUVQjgEwstGUV86
+# data e8RNVOKo+2xP/uV9gzSB1aFBvcqzvDZ0QiMHbyLfpYXvPFeX/VohrvD5TiHTBJY5uK1/2TYIdzv5
+# data 8aEmyXnIX/Ha0HFNBuSWu9APme762m6HPC77fTZIXQep5WEJFD3qPuCEM7IWW6USlMCtPRgKddXD
+# data t9hFw7fIhfECVyf7+y+jbtopiA+4wEsYdb/TQ7Oaf6YYz2Fpyq2KSqUN/NeDSit8O5VElqz67grX
+# data m3WvXXv5YexRlxPrvuhEKwfrrMeohTNBxKj7xFgDg321OrHWd24SGfjWmQeVb7M/Q8defeCc3YIS
+# data OnQTTizQ/tWee7tG3W875cx3dtzNTntSGiSmvUPH1RHgq8Nqe0iyOxrKxfUI4oXnR93hTrQ/g1Yq
+# data kem6D7R+9uFoLdZ+0Qqr24nztP0m1FNBpK9fc62YysQoQ5uIFC2oEU6PAqhhoMf3mzClbZgjVvvh
+# data d4FS/sB2fsyiyA4qkYAVmnF4keX1a5+tMGt9tghPo1tuQA+vYEt5A9/skJj3Xnt59Xl8Bqk4NkSX
+# data BJ7jJybC/Jc6cfe9/2ajXbJbyiDuGdvOPj8Ci7Mxh/l4kE99Ev3b/LBOxBSLnzsXx+A5Vpzktq2t
+# data Fyddt/FkoV2+OEmSnY27bFtdL0n6u60Z8Nc2AZzxvo2dAjYoDHyGXSDlJxkhE2ISd4kTcK1V9Oxg
+# data PJanYoNTpJ3gXwp/B3YWnzj0276Cs2c2M0VRFTNXkYR2zxFi/sQjWF6eE+gJaFQnk2sHGtB/qXO8
+# data bsea5vQImGD51HMTd+PZH04RPXvapOzJf9T9WI/Rwps6c8qz+WI4+Y+69/WEmOHsz3sDzv7ZHXzo
+# data D7b5rm264l07+u3vAe0HehJIC1QBpAL6GfjszhBC/gfouQmEpIcR8looIRmAzwHvCSfkJNCfgI4B
+# data HQFqAdoL9DLQq0BmDiPh7wPsAOqE+s5wVAZhMdQlBOIBiTjulcA5A+iGxBf+HnhoEJw/gA8AuYFo
+# data iN8M9BugI0Angf4GdJkjO9DxYEK+E8MYgNTBvrYCQ338LyI4v4B1rrRNNn9o2VC8BmzeyT9sVYSZ
+# data jMXDiq2KcJOB1ZDqYnwiUM2e9qvgO8okA5/2YRvrZXaHmPF3GhZ8/+SRxy0i88F87/WPjiQxcxlc
+# data /7xR3Ic2HQk2z2lMVgSb0G9XXhWzfoLSIWQyLCRWZKuLw/q+s7XbWbvlGLCQQe/cSE9QhiQ5umMH
+# data 0zYYHBZxLli6kMH0tQ5lW5EPjQTt3gHe7IyWMXfAKO455d0k7W82TJvuECjOgCcdsmMN41F8bve1
+# data Od3RwMgtwlhJmqhTNEgJmtkWw6EnEnn2ubDdEimGZznq2wWDEv4fpuz+h2c54buFUmyJdoQfm8jh
+# data GEeXJZLDkY5WyyTQScShjgZL1O4gFoscyy3R0gcZxDwHbcH1esKWpVhlRymKOClu/15+5OsrwWZR
+# data swykZcpf8D19BNcrynLNTfypyAeHP78S5Pw0+AKcW266Xf3oTfzPMJ5ivG5zG+loFxLSDfQ+0AdA
+# data HwKd5OjpAPxdqUffEjCBr2S3+X4bEX9+bszD330iaUNgqZ7tDlpCgXS3KG66X2HPPT1W0YGZDLXr
+# data prurX8CgHevs/sY+EXRRzFAMH3oW0OZ7fwLfnfC/A2EebdhYRxsqaHyhrmazmEjE7MtgG2vYl8Cy
+# data CKKydXrDWpW+jL3Ixj9CrdeoqjcafXEaVe1mvyxssEaD7/r9EP7HApCOL+/9EGHU1FQYaqp8MbX4
+# data CmKZymjUVJf7x+CLbmUqvZ4sZN+rm0dPq+Vg6lJV9bqNqnWaefQWbeqiZSlbtDkbcjPS5qZoqlmQ
+# data TWo16lS1NnWjah4tLTAY1uk19CJWJNKcTbnSmZkzpSm0lI3Rbazyj1tmqCtbSOfXqKrL2ehZWdIf
+# data KkutMqzV6aHZBRl+kUa9qg6HA039XFddbni0VkpWQCqDwk9VaGqh75oqY91mv9gHDOVQjdpQU+sX
+# data uUJXp2GH+ZCmQlOjqWFxSY1una6ahYsMhkqdL8cDhi06vV6VPjstg5ZzrdLLSumZGWkZOTREzMnK
+# data oevnZM2gFxqNes3PNWuLdXXpszPvS8ucQ8uLC0sfWJpC63WVGrpAo640zOCkkw5SSMvAf/QKVYWq
+# data RscVIdq6OmPtvPR0Mq02bZq+nDwK7uIyTV2tWmXU0IWlpctpX+doBuQjJmnTaoNKH3p4cdBtrteX
+# data Y2BarZik11UZ0/X1GXNSDfgOqia1amOtTk3KNRWqjfo6UqsCxTWwoyagFXqd7+XR9PW1huoUGq9Y
+# data SgeJ6wAnpSeRdJBcem2tPl2tqamrTVerUhHoKrCUpjZNXVNHUlNr8cVJYHUQl4ovuqam6sr1GhhM
+# data uroiFYbEvsgKoWm1qetVNWl19XV+oVuJvqz4KipZsWJp2aLFD5WWMUVLFxPQ2Vzu7c9c1IsybC+X
+# data 1PhmMZf4BpNL1KyIcm+9nFuGb63C0swlVap6NuBDazdDz3MJjrcMJLQ5l2ys1ZRBT3JJuWHjZhCL
+# data oZJUG6o1RG9QlWvKYTTQuGFjNb7uCw1Pq6UxMzBfg7W507ZspLksuTgDsCBTfWnzwBgE0Tn4nQO1
+# data 4+umucSoqtOyXUmFNZZLNPVGXQ32aFp56rTM2tRp5fS08nnsf4I4s5b2j0JtSMcx1mmq61LxVdh5
+# data RFcFNaWTTbpyjSGdqDaW64BVQJZ0wk6otq5Kf8dkG9R10MfauhqNqoqkb6ytSV+rq05H6wCj9X1z
+# data 4gXEKQtMMCwlbq65l3FTUzlhp3LChhgcGPsutA+y4gaMd25h1ZpqNSxOiMAJQBXdDLjagKoAoFKj
+# data Mar0uk0an56yralrDLW1PojSJDk0qAsImixdmTGnbNHDDy0tyy9aRtKNNQbQVY2+Il1TryHp5ZpN
+# data 6dUbwcDVamqgvlmzWUXC+eF0yTdVnDph4JZGIeaUCiGnVz54p2rBWhX/oF63Qz4VA7UQ+6nZNEi8
+# data pWmIZbT/LiLG3tG5tJTAMOoMiHJZqyAVE51xUxZ8V6v1G8th9deCDaiuA641PJrKvrt8u2O3pgGK
+# data 3+oMG3UrrFbh8mWbga7UoAJW+4JaDeh6DcJb+8E/RP3rfQH6+kMhvz1izZ2bxBo0/WtwS1gDe8Ka
+# data 2xvF+Hi/zYJLmpW1RvrjjfjtHT+R4Yd9ZM2tjWRcZT+6q/xEjh92mJ/IcGu3uSP59s7jF3drB/KL
+# data urUTkdQNviVWoVtHUmHKWOH7qw29TlNH+ywwvaKodDHNLl92y1hRBiuD/gW4BrDia39JP0ajgd5Y
+# data 659djG/xE188WaKqJoxmLXkAVuJCYw3wzWTJxmogcBI2roOd1EhK1HVkmWETUWjUJGPmrMys2XPu
+# data y567MH+RYjGD70//xbv9371XC++0wUtxtsWMfcIoSshWKRoz6TxpuWatNEVqqPVBnaoaQnh1AIR9
+# data pqDOYNCrtWBLU9eqajWQyt0dCBnuuw+Cqhq1FkaorttYg4VUVeVzsqSP37256+7n7ufu5+7n7gc/
+# data vRGEHAY6V0DIV0B/B7oC5ADqBRoEGgK6ATQKROF9coW+O4zwDhLkizmOd5qEcHen4fVpN+/33U+H
+# data 943EcntdDHfvSBwX9t3x7ruj7qLQdxfcZxDGW9faeT9+xztRcvd88u6847082IePi333GLWQH+54
+# data x7vdEeKdrfPF5I673ZuCCBkG/n90lXbZD/CU5C79uzT+o5tAbt+v9//JDcwabVlFDV7yNO72ZSxc
+# data pqqpAYeSLXwLYwVsEzWGf3JF8//lzcx33stM/s17mcm/eS+zj6LJP7+XGdczUnjAnfcjj7+XGdc/
+# data Ujvvn9/LjOsV6Y//4l5mXOdI/+peZrQXSC3/4l5mtC9IaHcwffJP3MuM9g/pX93LfGtN7OH/83uZ
+# data tRN8tCv1H+vzv5cZ7S3Sv7qXWbDAR3hn0ng5+9/L7H9P6Y/dy3yrvsRCHwl+pN3f++kf3g2K9GP3
+# data Mh8ECuXmiL2fdNk/1of039x9g3xuH/nsJ/J96Hf3Md5vhfdhZPxIu1a/+6BZm17iKzj+Puhz/ncp
+# data K9Fgwf8fuQ/6a798aNOWP/jjcrnsdx90KeQrffDH580x7p5nzPfv3PP8K8h34+49z3c/dz93P3c/
+# data dz93P3c/dz//zz7/C70SZjkAgAcA
 # LX06-MUSIC-PAYLOAD-END

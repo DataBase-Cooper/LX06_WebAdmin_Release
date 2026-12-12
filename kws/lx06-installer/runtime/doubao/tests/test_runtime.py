@@ -113,7 +113,9 @@ class RuntimeTest(unittest.TestCase):
     def test_extension_multiline_prompt_is_json_data(self):
         prompt='第一行\n第二行："你好"\\继续\t正常对话'
         def scenario(ws,result):
-            self.assertEqual(result['create']['session']['instructions'],prompt)
+            instructions = result['create']['session']['instructions']
+            self.assertEqual(instructions[:len(prompt)], prompt)
+            self.assertRegex(instructions[len(prompt):], r'^ 当前时间：\d{4}年\d{2}月\d{2}日 \d{2}:\d{2}（星期[一二三四五六日天]）。$')
             send(ws,'conversation.item.input_audio_transcription.completed',transcript='豆包再见')
             receive(ws,'session.close')
         code,text,_=self.run_fixture(scenario,{'DB_INSTRUCTIONS':prompt})
@@ -161,7 +163,7 @@ class RuntimeTest(unittest.TestCase):
             stop=next(line for line in text.splitlines() if 'player_stop_ms=' in line)
             self.assertIn('source=buffered-tail',stop)
             self.assertLess(int(stop.rsplit('=',1)[1]),100)
-            self.assertIn('ASR 现在几点',text)
+            self.assertIn('[我说] 现在几点',text)
 
     def test_native_mixed_controls_retain_connection_and_goodbye_wins(self):
         def scenario(ws,result):
@@ -180,8 +182,8 @@ class RuntimeTest(unittest.TestCase):
         code,text,_=self.run_fixture(scenario)
         self.assertEqual(code,0,text)
         self.assertEqual(text.count('session ready'),1)
-        self.assertEqual(text.count('interrupt phrase; connection retained'),1)
-        self.assertEqual(text.count('goodbye; closing session'),1)
+        self.assertEqual(text.count('检测到打断词，已停止当前播报'),1)
+        self.assertEqual(text.count('收到结束词，退出豆包对话'),1)
 
     def test_audio_spoken_during_cancel_is_replayed_in_order(self):
         with SpeakerASR() as asr, tempfile.TemporaryDirectory() as td:
@@ -208,6 +210,59 @@ class RuntimeTest(unittest.TestCase):
                 asr.emit('豆包再见');receive(ws,'session.close')
             code,text,_=self.run_fixture(scenario,{'DB_BARGE_ANY':'0','DB_CONTROL_ASR':'xiaomi','LX06_CONTROL_ASR_SOCKET':asr.path,'DB_MIC_FIFO':str(mic)})
             self.assertEqual(code,0,text)
+
+    def test_story_asr_and_late_cloud_call_share_one_player(self):
+        with tempfile.TemporaryDirectory() as td, SpeakerASR() as asr:
+            calls=Path(td)/'calls'
+            script=Path(td)/'story.sh'
+            script.write_text(
+                '#!/bin/sh\n# LX06-MCP-TOOL: self.story.playback\n'
+                'if [ "$1" = --mcp-match ]; then echo match; exit; fi\n'
+                'echo "$2" >>"$CALLS"\nsleep 0.3\n'
+                'echo \'{"code":0,"message":"已从 哔哩哔哩 开始讲《测试》。已安排续播。","end_dialog":1}\'\n')
+            def scenario(ws,result):
+                send(ws,'response.output_audio.started')
+                microphone_state(ws,True)
+                send(ws,'response.output_audio.done')
+                send(ws,'response.done')
+                microphone_state(ws,False)
+                asr.emit('给我讲个小猫钓鱼的故事')
+                deadline=time.monotonic()+2
+                while not calls.exists() and time.monotonic()<deadline: time.sleep(.01)
+                self.assertTrue(calls.exists())
+                send(ws,'conversation.item.input_audio_transcription.completed',transcript='给我讲个小猫钓鱼的故事')
+                send(ws,'response.function_call_arguments.done',items=[
+                    dict(name='self_story_playback',arguments='{"query":"小猫钓鱼"}',call_id='late')])
+                receive(ws,'session.close')
+            code,text,_=self.run_fixture(scenario,{'DB_BARGE_ANY':'0','DB_CONTROL_ASR':'xiaomi',
+                'LX06_CONTROL_ASR_SOCKET':asr.path,'DB_APPS_DIR':td,'DB_MCP_SCRIPTS':'["story.sh"]','CALLS':str(calls)})
+            self.assertEqual(code,0,text)
+            self.assertEqual(len(calls.read_text().splitlines()),1)
+            self.assertIn('音乐/故事已起播',text)
+
+    def test_normal_followup_requests_only_one_primary_final(self):
+        with SpeakerASR() as asr:
+            def scenario(ws,result):
+                send(ws,'response.output_audio.started')
+                microphone_state(ws,True)
+                send(ws,'response.output_audio.done')
+                send(ws,'response.done')
+                microphone_state(ws,False)
+                send(ws,'conversation.item.input_audio_transcription.started')
+                receive(ws,'input_audio_buffer.append')
+                asr.emit('给我讲个小猫钓鱼的故事')
+                receive(ws,'input_audio_buffer.commit',timeout=3)
+                asr.emit('给我讲个小猫钓鱼的故事')
+                for _ in range(35):
+                    self.assertEqual(json.loads(ws.recv(timeout=2))['type'],'input_audio_buffer.append')
+                send(ws,'conversation.item.input_audio_transcription.completed',transcript='给我讲个小猫钓鱼的故事')
+                send(ws,'response.output_audio.started')
+                microphone_state(ws,True)
+                asr.emit('再见豆包，再见豆包')
+                receive(ws,'session.close')
+            code,text,_=self.run_fixture(scenario,{'DB_BARGE_ANY':'0','DB_CONTROL_ASR':'xiaomi','LX06_CONTROL_ASR_SOCKET':asr.path})
+            self.assertEqual(code,0,text)
+            self.assertEqual(text.count('requesting primary final'),1)
 
     def test_listening_final_endpoints_stalled_primary_once(self):
         with SpeakerASR() as asr:
@@ -320,8 +375,9 @@ class RuntimeTest(unittest.TestCase):
             receive(ws,'session.close')
         code,text,_=self.run_fixture(scenario,{'DB_BARGE_ANY':'0'})
         self.assertEqual(code,0,text)
-        self.assertEqual(text.count('interrupt phrase; connection retained'),2)
-        self.assertEqual(text.count('goodbye; closing session'),1)
+        self.assertEqual(text.count('interrupt phrase; connection retained (keyword observer)'),1)
+        self.assertEqual(text.count('检测到打断词，已停止当前播报'),1)
+        self.assertEqual(text.count('收到结束词，退出豆包对话'),1)
 
     def test_repeated_keywords_cancel_once_and_keep_following_microphone(self):
         with SpeakerASR() as asr, tempfile.TemporaryDirectory() as td:
@@ -471,7 +527,7 @@ class RuntimeTest(unittest.TestCase):
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             port=server.socket.getsockname()[1]
             mic=Path(td)/'mic.pcm';mic.write_bytes(b'\x01\x02'*16000*20)
-            env=dict(os.environ,DB_API_KEY='fixture-key',DB_ENDPOINT=f'ws://127.0.0.1:{port}/',
+            env=dict(os.environ,DB_DEBUG_LOG='1',DB_API_KEY='fixture-key',DB_ENDPOINT=f'ws://127.0.0.1:{port}/',
                      DB_BARGE_ANY='1',DB_INTERRUPT='等一下,等等,停一下,你说的不对,你说得不对',DB_AUDIO_FORMAT='pcm_s16le',DB_MIC_FIFO=str(mic),DB_PACE_INPUT='1',DB_PLAYBACK='0',DB_IDLE_SECONDS='2',DB_MAX_SECONDS='10')
             env.update(extra or {})
             if light:
@@ -493,10 +549,10 @@ class RuntimeTest(unittest.TestCase):
                 receive(ws,'input_audio_buffer.append')
             send(ws,'conversation.item.input_audio_transcription.completed',transcript='好的，豆包再见。')
             receive(ws,'session.close')
-        code,text,_=self.run_fixture(scenario)
+        code,text,_=self.run_fixture(scenario,{'DB_DEBUG_LOG':'1'})
         self.assertEqual(code,0,text);self.assertEqual(text.count('session ready'),1)
         self.assertEqual(text.count('audio done bytes=4800'),3)
-        self.assertIn('goodbye; closing',text)
+        self.assertIn('收到结束词，退出豆包对话',text)
 
     def test_barge_in_cancels_and_discards_stale_audio(self):
         def scenario(ws,result):
@@ -515,7 +571,7 @@ class RuntimeTest(unittest.TestCase):
             send(ws,'conversation.item.input_audio_transcription.completed',transcript='再见豆包')
             receive(ws,'session.close')
         code,text,_=self.run_fixture(scenario)
-        self.assertEqual(code,0,text);self.assertIn('barge-in speech',text)
+        self.assertEqual(code,0,text);self.assertIn('检测到人声打断，已停止当前播报',text)
         self.assertIn('repeated/idle interrupt ignored',text);self.assertIn('audio done bytes=960',text)
 
     def test_idle_exit_and_output_text_cannot_end_session(self):
@@ -524,7 +580,7 @@ class RuntimeTest(unittest.TestCase):
             receive(ws,'session.close')
         code,text,_=self.run_fixture(scenario,{'DB_IDLE_SECONDS':'1'})
         self.assertEqual(code,0,text);self.assertIn('idle timeout',text)
-        self.assertNotIn('goodbye; closing',text)
+        self.assertNotIn('收到结束词',text)
 
     def test_keyword_mode_keeps_playing_through_unrelated_speech(self):
         with tempfile.TemporaryDirectory() as td:
@@ -579,7 +635,7 @@ class RuntimeTest(unittest.TestCase):
 
     def test_all_script_interrupts_and_goodbyes_are_independent(self):
         import re
-        template=(ROOT/'doubao_watch.sh.tpl').read_text()
+        template=Path(os.environ.get('LX06_DOUBAO_SCRIPT',ROOT.parents[1]/'scripts/examples/user-scripts/V20261212-rc114/doubao_watch.sh')).read_text()
         interrupt=re.search(r"export DB_INTERRUPT='([^']+)'",template)[1]
         goodbye=re.search(r"export DB_GOODBYE='([^']+)'",template)[1]
         for word in goodbye.split(','):
@@ -597,16 +653,16 @@ class RuntimeTest(unittest.TestCase):
                     receive(ws,'session.close')
                 code,text,_=self.run_fixture(scenario,{'DB_INTERRUPT':interrupt,'DB_GOODBYE':goodbye,'DB_BARGE_ANY':'0'})
                 self.assertEqual(code,0,text)
-                self.assertEqual(text.count('interrupt phrase; connection retained'),len(interrupt.split(',')))
+                self.assertEqual(text.count('检测到打断词，已停止当前播报'),len(interrupt.split(',')))
                 self.assertEqual(text.count('session ready'),1)
-                self.assertIn('goodbye; closing session',text)
+                self.assertIn('收到结束词，退出豆包对话',text)
 
     def test_server_error_does_not_print_credentials(self):
         def scenario(ws,result):
             send(ws,'error',message='fixture-key is invalid')
             receive(ws,'session.close')
         code,text,_=self.run_fixture(scenario)
-        self.assertNotEqual(code,0);self.assertIn('server error',text)
+        self.assertNotEqual(code,0);self.assertIn('豆包服务端返回连接异常',text)
 
     def test_all_observer_controls_and_same_primary_connection(self):
         for goodbye in ['豆包再见','再见豆包','拜拜了哦']:

@@ -47,12 +47,15 @@ int main(void) {
  assert(!strcmp(lx06_music_control("再播放一次"),"replay"));
  assert(!strcmp(lx06_music_control("结束播放"),"stop"));
  assert(!lx06_music_control("播放上一首歌的翻唱版"));
+ event("no-provider","播放周杰伦的晴天",1);
+ assert(!observations[(observation_next-1)%32].music_word[0]);
+ write_file(OR_APPS "/music.sh","#!/bin/sh\n# LX06-RUN: root\n# LX06-OFFICIAL-MUSIC: 1\n# LX06-OFFICIAL-MUSIC-READY: public\n");
  event("song-1","播放周杰伦的晴天",0);
  assert(!observations[(observation_next-1)%32].music_word[0]);
  event("song-1","播放周杰伦的晴天",1);
  assert(!strcmp(observations[(observation_next-1)%32].music_word,"播放周杰伦的晴天"));
  event("song-filler","嗯，我要听歌",1);
- assert(!strcmp(observations[(observation_next-1)%32].music_word,"我要听歌"));
+ assert(!strcmp(observations[(observation_next-1)%32].music_word,"播放音乐"));
  event("song-with-wake","小爱同学，我要听十年",0);
  assert(!observations[(observation_next-1)%32].music_word[0]);
  event("song-with-wake","小爱同学，我要听十年",1);
@@ -62,6 +65,8 @@ int main(void) {
  event("non-music-with-wake","小爱同学，播放新闻",1);
  assert(!observations[(observation_next-1)%32].music_word[0]);
  event("extension-with-wake","小爱同学，召唤小智",1);
+ assert(dialog_count==1&&find_dialog("extension-with-wake",0)->canceled);
+ memset(dialogs,0,sizeof(dialogs));dialog_count=0;unlink(OR_CANCELED);
  assert(!dialog_count);
  assert(music_open_listening("我要听歌"));assert(!music_open_listening("我要听故事"));
  assert(music_open_listening("随便听听"));assert(music_phrase("抖音热曲"));

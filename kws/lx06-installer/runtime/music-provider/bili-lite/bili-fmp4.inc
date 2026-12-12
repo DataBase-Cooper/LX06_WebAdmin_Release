@@ -1,6 +1,6 @@
 /* Bounded AAC-LC demultiplexer for Bilibili audio-only fragmented MP4. */
 struct span { const unsigned char *p; size_t n; };
-struct audio { uint32_t track; unsigned rate, channels; };
+struct audio { uint32_t track; unsigned rate, channels; unsigned char asc[16]; unsigned asc_len; int raw_mode; };
 struct run { struct span table; uint32_t count, stride, size_at, data_offset; };
 struct progressive { struct span sizes, chunks, layout; uint32_t count, fixed, offset_width; };
 
@@ -62,7 +62,17 @@ static int audio_config(struct span esds, struct audio *a)
     es = (struct span){es.p + 3, es.n - 3};
     if (!descriptor(&es, 4, &decoder) || decoder.n < 13 || decoder.p[0] != 0x40) return 0;
     decoder = (struct span){decoder.p + 13, decoder.n - 13};
-    if (!descriptor(&decoder, 5, &config) || config.n < 2 || config.p[0] >> 3 != 2) return 0;
+    if (!descriptor(&decoder, 5, &config) || config.n < 2) return 0;
+    unsigned aot = config.p[0] >> 3;
+    if (aot == 5 || aot == 29 || (aot == 2 && config.n > 2)) {
+        if (config.n > sizeof(a->asc)) return 0;
+        memcpy(a->asc, config.p, config.n);
+        a->asc_len = (unsigned)config.n;
+        a->raw_mode = 1;
+        return switch_raw_decoder(a->asc, a->asc_len);
+    }
+    if (aot != 2) return 0;
+    a->raw_mode = 0;
     a->rate = (config.p[0] & 7) * 2 + (config.p[1] >> 7);
     a->channels = config.p[1] >> 3 & 15;
     /* ADTS cannot represent a PCE layout or a custom sample rate here. */
@@ -151,6 +161,7 @@ static int consume(uint32_t size, unsigned char *keep)
 static int write_packet(struct audio a, uint32_t n)
 {
     if (!n || n > sizeof(packet) - 7 || !consume(n, packet)) return 0;
+    if (a.raw_mode) return decode_packet(NULL, packet, n);
     uint32_t frame = n + 7;
     unsigned char header[7] = {0xff, 0xf1, 0x40 | a.rate << 2 | a.channels >> 2,
         (a.channels & 3) << 6 | (frame >> 11), frame >> 3, (frame & 7) << 5 | 0x1f, 0xfc};
@@ -209,8 +220,10 @@ static int convert(void)
     int wrote = 0;
     for (;;) {
         uint64_t decoded_ms = sample_rate ? decoded_frames * 1000 / sample_rate : 0;
-        int required = !wrote || fragment_size || decoded_ms + 15000 < expected_ms;
+        int required = !wrote || fragment_size || decoded_ms + 3000 < expected_ms;
         size_t n = stream_read(box, sizeof(box), required);
+        if (!offset && n==sizeof(box) && (!memcmp(box,"ID3",3) ||
+            (box[0]==0xff && (box[1]&0xe6)==0xe2))) return convert_mp3(box);
         if (!n && !transfer_failed) return wrote && !fragment_size;
         if (n != sizeof(box) || be32(box) < 8) return 0;
         offset += 8;

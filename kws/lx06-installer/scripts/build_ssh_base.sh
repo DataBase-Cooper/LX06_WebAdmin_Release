@@ -387,6 +387,7 @@ hook = ("    # lx06-oneclick-hook\n"
         "    # 镜像无该配置（纯官方路径）→ 不建文件，看门狗不发送。\n"
         "    [ -f /usr/lib/lx06/log-seed.sh ] && sh /usr/lib/lx06/log-seed.sh\n"
         "    # 用户扩展改由 S60 lx06-user 请求 keeper，不在 S10 提前启动。\n"
+        "    ( sleep 75; exec sh /usr/lib/lx06/ssh-diag.sh boot ) </dev/null >/dev/null 2>&1 &\n"
         "\n")
 i = s.rfind('}')
 s = s[:i] + hook + s[i:]

@@ -20,12 +20,14 @@ typedef enum {
 typedef struct {
     char script[81];
     char tool[48];
-    char description[161];
+    char description[161], channel_words[761];
     pid_t pid;
-    int fd, handoff, early_reply, skip_title_enabled, skip_title_sent;
+    int fd, handoff, early_reply, skip_title_enabled, skip_title_sent, weather_day;
     uint64_t deadline;
     char id[96];
     int voice_request, accepted, local_music_feedback;
+    int music_progress_enabled, music_progress_replied;
+    char music_progress_text[256];
     char command[16];
     uint64_t completed_at;
     char joined_ids[3][96];
@@ -75,17 +77,38 @@ typedef struct {
     char last_tool[48];
     xz_mcp_provider providers[XZ_MCP_MAX_PROVIDERS + 1]; /* includes the selected home provider's volume tool */
     unsigned provider_count;
+    xz_mcp_provider *info_entry, *info_selected;
+    int info_clock_only, info_lunar, info_weather_day;
+    int info_latched, info_delivered, info_audio, info_prompted, info_finished;
+    int info_skip_sentence, info_local_voice, info_wait_host;
+    char info_expected[48], channel_utterance[512];
+    uint64_t info_deadline;
+    int news_intro, more_pages, news_retries, news_aborting, news_logged;
+    unsigned catalog_pages, news_page;
+    char info_wire[8192], info_message[4096];
+    char news_wire[8192];
     xz_music_handoff music_handoff;
+    int home_end_dialog;
+    int home_handoff;
+    int home_handoff_had_ack;
     uint64_t music_voice_at;
     char music_voice_query[257];
     char music_notice[256];
     char music_notice_artist[128];
-    int music_notice_uses_tool;
+    int music_notice_uses_tool, music_notice_after_progress;
+    char music_progress[256];
+    int music_progress_spoken;
 } xz_home_mcp;
 
+int xz_news_bad_number(const char *, const char *);
+int xz_news_matches(const xz_home_mcp *, const char *);
+int xz_news_speech(char *, size_t, const char *);
 void xz_home_mcp_configure(xz_home_mcp *state, const char *provider);
 void xz_local_mcp_configure(xz_home_mcp *state, const char *rows);
 int xz_local_mcp_enabled(const xz_home_mcp *state);
+const char *xz_local_info_voice(xz_home_mcp *, xz_ws *, const char *, uint64_t);
+void xz_local_info_cancel(xz_home_mcp *);
+int xz_local_info_poll(xz_home_mcp *, xz_ws *, const char *, uint64_t);
 void xz_local_music_voice(xz_home_mcp *state, xz_ws *ws, const char *text, uint64_t now);
 lx06_music_reply_status xz_home_mcp_music_reply(const xz_home_mcp *state, uint64_t now);
 int xz_home_mcp_request(xz_home_mcp *state, xz_ws *ws, const char *session,

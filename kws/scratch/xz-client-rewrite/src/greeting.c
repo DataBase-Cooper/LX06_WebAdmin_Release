@@ -73,7 +73,7 @@ static int read_rows(const xz_greeting_account *a, const char *value,
         for (size_t i=0;i<len;++i)
             if ((unsigned char)text[i]<32 || text[i]==127) return -1;
         char identity[2048];
-        int bytes=snprintf(identity,sizeof(identity),"XZG1\n%s\n%s\n%s\n%s",
+        int bytes=snprintf(identity,sizeof(identity),"XZG2\n%s\n%s\n%s\n%s",
                            a->url,a->device,a->client,text);
         if (bytes<0 || (size_t)bytes>=sizeof(identity)) return -1;
         unsigned char sha[SHA256_DIGEST_LENGTH];
@@ -450,17 +450,134 @@ static unsigned utf8_characters(const char *text) {
     return count;
 }
 
-/* Keep the complete response in the bound Xiaozhi voice. Use short text in
- * the supported listen path, and manual Opus uplink for longer requests. */
-static const char *generate(const xz_greeting_account *a,const char *token,const char *text,FILE *out) {
+static size_t utf8_step(const char *s) {
+    unsigned char c=(unsigned char)*s;
+    if (!c) return 0;
+    size_t n=1;
+    if ((c&0xe0)==0xc0) n=2;
+    else if ((c&0xf0)==0xe0) n=3;
+    else if ((c&0xf8)==0xf0) n=4;
+    for (size_t i=1;i<n;++i)
+        if (((unsigned char)s[i]&0xc0)!=0x80) return 1;
+    return n;
+}
+
+static int is_ignored_punct(const char *s,size_t n) {
+    if (n==1) {
+        unsigned char c=(unsigned char)s[0];
+        return c<=0x20 || strchr("!?,.;:'\"()[]{}<>~-_/`|\\",c)!=NULL;
+    }
+    if (n==2) {
+        return !memcmp(s,"\xc2\xa0",2) || !memcmp(s,"\xc2\xb7",2);
+    }
+    if (n==3) {
+        static const char *const punct[]={
+            "\xe3\x80\x80","\xe3\x80\x81","\xe3\x80\x82","\xe3\x80\x8a","\xe3\x80\x8b",
+            "\xe3\x80\x8c","\xe3\x80\x8d","\xe3\x80\x8e","\xe3\x80\x8f","\xe3\x80\x90",
+            "\xe3\x80\x91","\xe2\x80\x94","\xe2\x80\x98","\xe2\x80\x99","\xe2\x80\x9c",
+            "\xe2\x80\x9d","\xe2\x80\xa6","\xef\xbc\x81","\xef\xbc\x88","\xef\xbc\x89",
+            "\xef\xbc\x8c","\xef\xbc\x9a","\xef\xbc\x9b","\xef\xbc\x9f","\xef\xbd\x9e"
+        };
+        for (size_t i=0;i<sizeof(punct)/sizeof(punct[0]);++i)
+            if (!memcmp(s,punct[i],3)) return 1;
+    }
+    return 0;
+}
+
+static void normalize_greeting(const char *src,char *dst,size_t cap,unsigned *out_chars) {
+    size_t used=0;
+    unsigned chars=0;
+    while (src && *src) {
+        size_t n=utf8_step(src);
+        if (!n) break;
+        if (!is_ignored_punct(src,n) && used+n<cap) {
+            if (n==1 && src[0]>='A' && src[0]<='Z') dst[used]=(char)(src[0]+32);
+            else memcpy(dst+used,src,n);
+            used+=n;
+            ++chars;
+        }
+        src+=n;
+    }
+    if (cap) dst[used]=0;
+    if (out_chars) *out_chars=chars;
+}
+
+static int contains_utf8_char(const char *haystack,const char *ch,size_t ch_len) {
+    while (*haystack) {
+        size_t n=utf8_step(haystack);
+        if (!n) break;
+        if (n==ch_len && !memcmp(haystack,ch,ch_len)) return 1;
+        haystack+=n;
+    }
+    return 0;
+}
+
+/* Reject meta-confusion ("你要我复述什么呀"), prompt leakage, or runaway
+ * monologues while allowing natural small phrasing variations in Xiaozhi's voice. */
+static int greeting_transcript_ok(const char *expected,const char *actual,int packets) {
+    if (!actual || !*actual) return packets>0 && packets<=85;
+    static const char *const bad_phrases[]={
+        "复述","重复","朗读","读出","原样","这句话","引号","只说","不要加",
+        "什么呀","什么呢","说什么","听不清","没听清","听不懂","没听懂",
+        "没明白","什么意思","你要我","你想让我","让我说","叫我说","干嘛让我",
+        "不好意思","抱歉","对不起","出错","失败","无法","请再说","再说一遍"
+    };
+    for (size_t i=0;i<sizeof(bad_phrases)/sizeof(bad_phrases[0]);++i) {
+        if (strstr(actual,bad_phrases[i]) && !strstr(expected,bad_phrases[i])) return 0;
+    }
+    char exp_norm[GREETING_TEXT], act_norm[512];
+    unsigned exp_n=0, act_n=0;
+    normalize_greeting(expected,exp_norm,sizeof(exp_norm),&exp_n);
+    normalize_greeting(actual,act_norm,sizeof(act_norm),&act_n);
+    if (!act_n) return 0;
+    if (!exp_n) return act_n<=12 && packets<=75;
+    unsigned max_chars=exp_n+(exp_n<=4 ? 4u : 6u);
+    int max_packets=exp_n<=6 ? 75 : GREETING_PACKETS;
+    if (act_n>max_chars || packets>max_packets) return 0;
+    unsigned matched=0;
+    for (const char *p=exp_norm;*p;) {
+        size_t n=utf8_step(p);
+        if (!n) break;
+        if (contains_utf8_char(act_norm,p,n)) ++matched;
+        p+=n;
+    }
+    return matched>0 && matched*3>=exp_n*2;
+}
+
+/* Keep the complete response in the bound Xiaozhi voice. Use clear, concise
+ * instructions within the 15-character detect ceiling, escalating to manual
+ * Opus uplink for longer greetings or retries, and validate the spoken text. */
+static const char *generate_attempt(const xz_greeting_account *a,const char *token,
+                                    const char *text,int attempt,FILE *out,
+                                    char *transcript,size_t transcript_cap,
+                                    int *out_packets,int *out_retryable) {
     char json[1024], prompt[384], session[96];
-    int short_text=utf8_characters(text)<=8;
+    unsigned chars=utf8_characters(text);
+    int use_detect=0;
     FILE *request=NULL;
-    if (short_text) snprintf(prompt,sizeof(prompt),"复述%.*s",GREETING_TEXT-1,text);
-    else {
-        snprintf(prompt,sizeof(prompt),"请只读出这句话：%.*s",GREETING_TEXT-1,text);
+    if (transcript && transcript_cap) transcript[0]=0;
+    if (out_packets) *out_packets=0;
+    if (out_retryable) *out_retryable=0;
+
+    if (attempt==0 && chars<=11) {
+        use_detect=1;
+        snprintf(prompt,sizeof(prompt),"请只说：%.*s",GREETING_TEXT-1,text);
+    } else if (attempt==1 && chars<=10) {
+        use_detect=1;
+        snprintf(prompt,sizeof(prompt),"请直接说：%.*s",GREETING_TEXT-1,text);
+    } else {
+        if (attempt==0) snprintf(prompt,sizeof(prompt),"请只读出这句话：%.*s",GREETING_TEXT-1,text);
+        else if (attempt==1) snprintf(prompt,sizeof(prompt),"请你原样读出这句话，不要加其他字：%.*s",GREETING_TEXT-1,text);
+        else snprintf(prompt,sizeof(prompt),"请你只读出这句话，不要加任何多余的话：%.*s",GREETING_TEXT-1,text);
         request=synthesized_wave(prompt);
-        if (!request) return "无法为小智准备朗读请求";
+        if (!request) {
+            if (chars<=9) {
+                use_detect=1;
+                snprintf(prompt,sizeof(prompt),"请原样读出：%.*s",GREETING_TEXT-1,text);
+            } else {
+                return "无法为小智准备朗读请求";
+            }
+        }
     }
     xz_ws ws;
     if (xz_ws_connect(&ws,a->url,a->device,a->client,token,a->timeout)) {
@@ -469,7 +586,7 @@ static const char *generate(const xz_greeting_account *a,const char *token,const
     }
     const char *error="无法发送连接请求";
     int type, hello_ok=0, started=0, packets=0;
-    size_t len, written=5;
+    size_t len, written=5, t_used=0;
     unsigned char *data=malloc(XZ_WS_MAX_MESSAGE);
     if (!data || xz_protocol_build_hello(json,sizeof(json),0,0) || xz_ws_send_text(&ws,json))
         goto done;
@@ -493,9 +610,9 @@ static const char *generate(const xz_greeting_account *a,const char *token,const
             error="无法写入问候音频缓存";
             if (fwrite(header,1,sizeof(header),out)!=sizeof(header)) break;
             error="无法发送朗读请求";
-            if (xz_protocol_build_listen(json,sizeof(json),session,"start",short_text ? "auto" : "manual") ||
+            if (xz_protocol_build_listen(json,sizeof(json),session,"start",use_detect ? "auto" : "manual") ||
                 xz_ws_send_text(&ws,json)) break;
-            if (short_text) {
+            if (use_detect) {
                 if (xz_protocol_build_detect(json,sizeof(json),session,prompt) || xz_ws_send_text(&ws,json)) break;
             } else if (send_synthesized(request,&ws) ||
                        xz_protocol_build_listen(json,sizeof(json),session,"stop",NULL) ||
@@ -520,12 +637,29 @@ static const char *generate(const xz_greeting_account *a,const char *token,const
             if (!strcmp(event.state,"start")) {
                 if (started) break;
                 started=1;
+            } else if (!strcmp(event.state,"sentence_start") && event.text[0] && transcript && transcript_cap>1) {
+                size_t piece=strlen(event.text);
+                size_t avail=transcript_cap-1-t_used;
+                if (piece>avail) piece=avail;
+                if (piece) {
+                    memcpy(transcript+t_used,event.text,piece);
+                    t_used+=piece;
+                    transcript[t_used]=0;
+                }
             } else if (!strcmp(event.state,"stop")) {
-                error=started && packets ? NULL : "小智没有返回问候音频";
+                if (!started || !packets) {
+                    error="小智没有返回问候音频";
+                } else if (!greeting_transcript_ok(text,transcript,packets)) {
+                    if (out_retryable) *out_retryable=1;
+                    error="小智返回的问候内容不自然，未保存";
+                } else {
+                    error=NULL;
+                }
                 break;
             }
         }
     }
+    if (out_packets) *out_packets=packets;
 done:
     if (request) fclose(request);
     free(data);
@@ -536,20 +670,35 @@ done:
 static const char *refresh_row(int dir,const xz_greeting_account *a,const char *token,const greeting_row *row) {
     const char pending[]=".pending";
     const char *cache_error="无法写入问候音频缓存";
-    /* The configuration lock owns this temporary file, including recovery
-     * from an interrupted generator. Readers only open the hashed pathname. */
-    if (unlinkat(dir,pending,0) && errno!=ENOENT) return cache_error;
-    int fd=openat(dir,pending,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
-    if (fd<0) return cache_error;
-    if (fchmod(fd,0600)) {close(fd);unlinkat(dir,pending,0);return cache_error;}
-    FILE *file=fdopen(fd,"wb");
-    if (!file) {close(fd);unlinkat(dir,pending,0);return cache_error;}
-    const char *error=generate(a,token,row->text,file);
-    if (!error && (fflush(file) || fsync(fd))) error=cache_error;
-    if (fclose(file) && !error) error=cache_error;
-    if (!error && !renameat(dir,pending,dir,row->key)) return NULL;
-    unlinkat(dir,pending,0);
-    return error ? error : cache_error;
+    const char *last_error=cache_error;
+    for (int attempt=0;attempt<3;++attempt) {
+        /* The configuration lock owns this temporary file, including recovery
+         * from an interrupted generator. Readers only open the hashed pathname. */
+        if (unlinkat(dir,pending,0) && errno!=ENOENT) return cache_error;
+        int fd=openat(dir,pending,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
+        if (fd<0) return cache_error;
+        if (fchmod(fd,0600)) {close(fd);unlinkat(dir,pending,0);return cache_error;}
+        FILE *file=fdopen(fd,"wb");
+        if (!file) {close(fd);unlinkat(dir,pending,0);return cache_error;}
+        char transcript[512];
+        int packets=0, retryable=0;
+        const char *error=generate_attempt(a,token,row->text,attempt,file,
+                                           transcript,sizeof(transcript),&packets,&retryable);
+        if (!error && (fflush(file) || fsync(fd))) error=cache_error;
+        if (fclose(file) && !error) error=cache_error;
+        if (!error && !renameat(dir,pending,dir,row->key)) {
+            fprintf(stderr,"[成功] 问候语「%s」已生成（小智朗读：「%s」，约 %.1f 秒）\n",
+                    row->text,transcript[0] ? transcript : row->text,(double)packets*0.06);
+            return NULL;
+        }
+        unlinkat(dir,pending,0);
+        last_error=error ? error : cache_error;
+        if (!retryable) break;
+        fprintf(stderr,"[警告] 问候语「%s」第 %d 次生成不自然（小智回复：「%s」），%s\n",
+                row->text,attempt+1,transcript[0] ? transcript : "(无文本)",
+                attempt<2 ? "正在重试" : "已放弃保存");
+    }
+    return last_error;
 }
 
 static void prune(int dir,const greeting_row *rows,unsigned count) {

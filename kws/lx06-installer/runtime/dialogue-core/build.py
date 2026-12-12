@@ -159,8 +159,9 @@ def build(output, arm=False, fixture=False, sanitize=False):
     if sanitize:
         flags += ['-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=all']
     if arm:
-        flags += ['-D_TIME_BITS=32', '-D_FILE_OFFSET_BITS=32']
+        flags += ['-D_TIME_BITS=32', '-D_FILE_OFFSET_BITS=32', '-DXZ_OPENSSL_1_0_COMPAT']
         source.append(ROOT / 'hooks/webd/shim225.c')
+        source.append(ROOT / 'hooks/robust/stat225_shim.c')
     report = dict(passed=False, actual_device=False, actual_audio=False,
                   arm=arm, fixture=fixture, sanitized=sanitize, threads=3,
                   note='main reactor + fixed player + optional lights; SDK/transport are isolated')
@@ -179,7 +180,7 @@ def build(output, arm=False, fixture=False, sanitize=False):
             # GNU headers redirect strto*l back to this compatibility shim.
             # Defining GNU here turns its bodies into O2 self-branches. POSIX
             # exposes fmemopen without enabling those C23 numeric redirects.
-            extra = ['-D_POSIX_C_SOURCE=200809L'] if path.name == 'shim225.c' else []
+            extra = ['-D_POSIX_C_SOURCE=200809L'] if path.name in ('shim225.c', 'stat225_shim.c') else []
             run([cc, *flags, *extra, '-c', path, '-o', target]); obj.append(target)
             if arm and path.name=='shim225.c':
                 relocations=run(['arm-linux-gnueabihf-readelf','-rW',target])
@@ -197,7 +198,7 @@ def build(output, arm=False, fixture=False, sanitize=False):
             legacy = Path(os.environ.get('LX06_LEGACY_LIB', '/mnt/c/root'))
             opus = Path(os.environ.get('OPUS_LIBRARY', '/opt/lx06/armhf/libopus.so.0.6.1'))
             libs = [opus] + [legacy / ('sysarm-' + name) for name in
-                ('libpthread.so.0', 'libm-2.25.so', 'libdl.so.2', 'libc-2.25.so', 'libgcc_s.so.1')]
+                ('libssl.so.1.0.0', 'libcrypto.so.1.0.0', 'libpthread.so.0', 'libm-2.25.so', 'libdl.so.2', 'libc-2.25.so', 'libgcc_s.so.1')]
             report['libraries'] = {p.name: sha(p) for p in libs}
             crt = Path('/usr/arm-linux-gnueabihf/lib')
             gcc = Path(run([cc, '-print-file-name=crtbeginS.o']).strip()).parent

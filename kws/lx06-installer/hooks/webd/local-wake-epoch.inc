@@ -23,6 +23,7 @@ static void ww_epoch_route(const ww_word_t *word, double score, const char *sour
                            const char *epoch, uint64_t first, uint64_t end,
                            uint64_t expires, int paired) {
   char message[192];
+  lx06_notify_music_wake_duck();
   if (!word->link[0]) {
     if (paired)
       snprintf(message, sizeof(message), "wake3 %s %s %llu %llu %llu\n", epoch, source,
@@ -206,6 +207,13 @@ static void ww_epoch_poll(void) {
 static void ww_poll_routes(void) {
 #ifndef LX06_OWW_ROM_ONLY
   if (!oww_managed()) ww_event_poll();
+  else {
+    lx06_bind_poll();
+    lx06_listen_reap();
+  }
+#else
+  lx06_bind_poll();
+  lx06_listen_reap();
 #endif
   ww_epoch_poll();
 }

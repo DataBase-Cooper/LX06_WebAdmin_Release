@@ -21,7 +21,7 @@ case "$1" in
 esac
 
 case "$1" in
-    --lx06-music-refresh|--lx06-music-stock|--lx06-music-announce|--lx06-music-unavailable|--lx06-music-focus-idle) ;;
+    --lx06-music-refresh|--lx06-music-stock|--lx06-music-announce|--lx06-music-unavailable|--lx06-music-focus-idle|--lx06-stop-tts) ;;
     *) logger -t wakeup.sh -p 3 "$*";;
 esac
 
@@ -371,14 +371,23 @@ case "$1" in
     --lx06-music-stop) music_gain_locked music_wake_gain stop owner; exit $?;;
     --lx06-stop-tts)
         # LX06 stops the common music player too when the TTS stop request is
-        # sent while music owns it. Leave that stream to the wake gain logic.
-        if music_is_playing; then
-            exit 0
-        elif [ "$?" = 2 ] && [ -f /tmp/lx06-music-duck/levels ]; then
-            # A timeout gives us no proof that the ducked stream ended.
-            exit 0
-        fi
-        exec ubus -t 1 call mediaplayer player_play_operation '{"media":"tts","action":"stop"}';;
+        # sent while music owns it. Also skip the ~200ms stop RPC when
+        # mediaplayer is already idle (status != 1).
+        _st=$(ubus -t 1 call mediaplayer player_get_play_status 2>/dev/null || :)
+        case "$_st" in
+            *'"status": 1'*|*'"status":1'*|*'\"status\": 1'*|*'\"status\":1'*)
+                if music_is_playing; then
+                    exit 0
+                fi
+                exec ubus -t 1 call mediaplayer player_play_operation '{"media":"tts","action":"stop"}';;
+            '')
+                if [ -f /tmp/lx06-music-duck/levels ]; then
+                    exit 0
+                fi
+                exec ubus -t 1 call mediaplayer player_play_operation '{"media":"tts","action":"stop"}';;
+            *)
+                exit 0;;
+        esac;;
 esac
 
 is_wifi_ready()
@@ -625,22 +634,27 @@ case "$1" in
     continous_md_end)
     music_pcm_focus stop || :
         music_stock_speech_light stop || :
+    /bin/shut_led 1
     music_gain_locked music_wake_gain stop
 	/usr/bin/voip_helper -e wakeup_end & > /dev/null 2>&1
     ;;
     noangle)
-	nice -n-20 /bin/show_led 9
+	if [ ! -f /tmp/lx06-cont-listen-lit ]; then
+		nice -n-20 /bin/show_led 9
+	fi
 	;;
     noangle_end)
 	sleep 1
 	music_pcm_focus stop || :
 	/bin/shut_led 9
+	/bin/shut_led 1
 	;;
     stop)
 	is_wifi_ready
 	music_pcm_focus stop || :
         music_stock_speech_light stop || :
 	nice -n-20 /bin/shut_led 9
+	nice -n-20 /bin/shut_led 1
 	music_gain_locked music_wake_gain stop || :
 	;;
 	wakeup_1)

@@ -305,6 +305,7 @@ static int websocket_upgrade(xz_ws *ws, const char *device_id,
     if (read_http_response(ws, response, sizeof(response)) != 0) return -1;
     if (strncmp(response, "HTTP/1.1 101 ", 13) != 0 && strncmp(response, "HTTP/1.0 101 ", 13) != 0) {
         int status=0; (void)sscanf(response,"HTTP/%*s %d",&status);
+        ws->http_status = status;
         fprintf(stderr,"doubao: websocket upgrade HTTP=%d (check API key and service access)\n",status);
         return -1;
     }
@@ -408,6 +409,15 @@ int xz_ws_receive(xz_ws *ws, int *type, unsigned char *out, size_t capacity,
             continue;
         }
         if (opcode == 8) {
+            ws->close_code = 0;
+            ws->close_reason[0] = '\0';
+            if (part_len >= 2) {
+                ws->close_code = ((int)part[0] << 8) | (int)part[1];
+                size_t rlen = part_len - 2;
+                if (rlen >= sizeof(ws->close_reason)) rlen = sizeof(ws->close_reason) - 1;
+                if (rlen > 0) memcpy(ws->close_reason, part + 2, rlen);
+                ws->close_reason[rlen] = '\0';
+            }
             (void)xz_ws_send_control(ws, 8, part, part_len > 125 ? 0 : part_len);
             *type = XZ_WS_CLOSED; *length = 0; rc = 1; break;
         }

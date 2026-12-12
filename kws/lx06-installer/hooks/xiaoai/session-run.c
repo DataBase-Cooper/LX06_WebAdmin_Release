@@ -94,8 +94,8 @@ static int take_local_ticket(const unsigned char epoch[LX06_IDLE_EPOCH_BYTES], u
     return -1;
 }
 
-#include "dialog-light-owner.h"
 #include "session-resource-proof-issuer.inc"
+#include "dialog-light-owner.h"
 #ifdef LX06_SESSION_PHONE_RUNTIME
 /* One private request for the existing normal core. The native receiver still
  * owns saved-source selection, settings, profile matching and audio authority. */
@@ -234,9 +234,9 @@ int main(int argc,char **argv) {
     if(phone.active)close(phone.fd[0]);
 #endif
     const char *music_levels="/tmp/lx06-music-duck/levels";
-    int music_ducked=!stopping&&music_wake_gain("--lx06-music-start");
     if(!stopping) (void)write(gate[1],"1",1);
     close(gate[1]);
+    int music_ducked=!stopping&&music_wake_gain("--lx06-music-start");
     fprintf(stderr,"session-owner: start name=%s supervisor=%d group=%d\n",argv[2],supervisor,child);
     long long started=tick_ms(), terminate_at=0, killed_at=0;
     const char *max_text=getenv("LX06_SESSION_MAX_SECONDS");

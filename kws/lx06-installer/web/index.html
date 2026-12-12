@@ -154,6 +154,42 @@ button{cursor:pointer}
   .stage{font-size:10px;padding:6px 3px}
   .panel{padding:16px}
 }
+[hidden]{display:none!important}
+:root{--bg:#f3f5f7;--paper:#fff;--ink:#1c2b38;--muted:#566574;--accent:#ad491d;--accent-deep:#883510;--line:#d9e0e6;--soft:#edf1f4;--shadow:0 10px 28px #2033410b}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2985ba;outline-offset:3px}
+.head{align-items:center;background:var(--paper);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:20px 22px;flex-direction:row;flex-wrap:wrap}
+#openHub{border-color:#edcdbd;color:var(--accent-deep);background:#fff7f2}
+#openHub:hover{background:#ffede2;border-color:#dba88e}
+#openHub svg{flex:none}
+#manualLogin{font-size:13px;margin-top:8px;color:var(--muted)}
+#manualLogin summary{color:var(--accent-deep);width:fit-content}
+#deviceHub #accountResult{color:var(--good);font-weight:600;font-size:13px}
+#deviceHub #accountResult.warn{color:var(--bad)}
+#accountResult:empty{display:none}
+.head .eyebrow{color:var(--accent);letter-spacing:.12em}.head p{color:var(--muted)}.head h1{font-size:clamp(20px,2.4vw,28px)}
+.head-copy{flex:1 1 320px}.model-home-rule{display:none}
+.flow{gap:10px}.flow-step{border-color:var(--line);background:#fff;gap:9px;padding:13px;grid-template-rows:auto 6px}
+.flow-step .bar{height:6px}.flow-step.active{background:#fff8f3}.panel{box-shadow:var(--shadow)}
+#deviceHub{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:18px;width:min(890px,95vw);max-width:98vw;max-height:94vh;padding:20px;box-shadow:0 20px 80px #10213433;overflow:auto}
+#deviceHub::backdrop{background:#12273785}
+.hubBar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#hubTitle,#siteName{flex:1 1 auto;overflow-wrap:anywhere}#hubTitle{font-size:21px}
+#deviceHub .btn{min-height:36px;font-size:13px;padding:0 13px;border-radius:10px}
+#deviceHub small,#hubMsg{display:block;font-size:13px;color:var(--muted);line-height:1.6}
+#hubMsg{padding:10px 0}#hubMsg.warn{color:var(--bad);font-weight:600}
+.speakerRow,#manualBox,#bindPanel{padding:16px;background:white;border-radius:14px;border:1px solid var(--line);margin-bottom:10px}
+.speakerRow>div{flex:1 1 220px;overflow-wrap:anywhere}.speakerRow small{margin-top:5px;font-variant-numeric:tabular-nums}
+.stateTag{display:inline-block;font-size:12px;background:#eff2f5;color:#526273;padding:2px 9px;border-radius:16px;margin-left:10px}
+.stateTag.bound{background:#e2f5e9;color:#206037}
+#deviceHub input{min-width:140px;flex:1;padding:9px 12px;border:1px solid #bdcad5;border-radius:9px;font-size:14px}
+#deviceHub summary{cursor:pointer;font-weight:600}#addBox,#manualValues{margin:10px 0}
+#deviceHub.siteMode{width:96vw;height:94vh;display:flex;flex-direction:column;overflow:hidden}
+#sitePanel{display:flex;flex-direction:column;min-height:0;flex:1}
+#officialView{flex:1;min-height:0;background:#fff;margin-top:9px;display:grid;place-items:center;color:var(--muted);overflow:hidden}
+#deviceHub[aria-busy=true] button:not(#closeHub){pointer-events:none;opacity:.65}
+@media(max-width:760px),(max-height:660px){.content,#deviceHub,.head{padding:12px}.page{gap:12px}.head p,.head .eyebrow{display:none}.hubBar{gap:6px}.flow-step{padding:8px}.flow-step strong{font-size:13px}#deviceHub.siteMode{height:98vh;max-height:98vh;width:98vw}#manualValues{margin:5px 0}}
+@media(max-height:530px),(max-width:580px){#deviceHub.siteMode header,#deviceHub.siteMode small{display:none}#deviceHub.siteMode #hubMsg{padding:3px 0}#siteName{font-size:12px}#deviceHub.siteMode .btn{padding:0 7px;font-size:12px;min-height:30px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -163,11 +199,11 @@ button{cursor:pointer}
       <section class="page">
         <div class="head">
           <div class="head-copy">
-            <div class="eyebrow">XiaoAI speakers</div>
-            <h1>系统刷写 · 小爱音箱Pro LX06</h1>
-            <p>按 驱动检测 → 选择刷机包 → 刷机 三步操作；刷机包与 Amlogic USB 驱动都在软件同一目录。</p>
+            <div class="eyebrow">LX06   /   XiaoAI Speaker Pro</div>
+            <h1>小爱音箱 Pro · LX06</h1>
+            <p>通过 USB 刷写系统，或进入设备管理连接局域网音箱。</p>
           </div>
-          <div class="head-note">第 1 步驱动正常后，才能开始刷机</div>
+          <button class="btn" id="openHub"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="2" width="14" height="20" rx="4"/><circle cx="12" cy="14.5" r="3.5"/><path d="M10 6.5h4" stroke-linecap="round"/></svg>设备管理</button>
         </div>
 
         <div class="flow" id="flashFlow">
@@ -342,7 +378,7 @@ const $=(s)=>document.querySelector(s);
 const $$=(s)=>Array.from(document.querySelectorAll(s));
 const firmwareNames={official:'官方固件','official-ssh':'官方固件 + SSH'};
 let flashStep=1,flashID='',flashStatus=null,lastFlashError='',flashStarting=false,driverStarting=false;
-const flashBusyMessage='正在刷机，请完成后再切换页面或关闭软件。请保持 USB 和电源连接。';
+const flashBusyMessage='刷机期间不能切换步骤。关闭窗口可让已开始的刷写在后台继续，请保持 USB 和电源连接。';
 
 function toast(text,bad=false){const el=$('#toast');el.textContent=text;el.className='toast show'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>el.className='toast',3600)}
 function setFlashFeedback(message,kind='info'){const el=$('#flashFeedback');if(!el)return;if(!message){el.hidden=true;el.textContent='';return}el.hidden=false;el.textContent=message;el.className='feedback '+kind}
@@ -387,7 +423,7 @@ async function goFlashStep(n){
   setFlashStep(n);
 }
 window.addEventListener('beforeunload',e=>{
-  if(flashActive()||driverStarting||(flashStatus&&flashStatus.driver&&flashStatus.driver.busy)){e.preventDefault();e.returnValue=flashBusyMessage}
+  if(driverStarting||(flashStatus&&flashStatus.driver&&flashStatus.driver.busy)){e.preventDefault();e.returnValue=flashBusyMessage}
 });
 
 // Interpolate only to reported progress; never invent completion during a wait.
@@ -572,7 +608,7 @@ function applyFlashStatus(status){
     else if(f.active&&f.step<=1)setFlashFeedback('等待设备：① 先把 USB 数据线插到小爱 Type-C 口（电脑端直插主板后置口）② 再给小爱断电、重新通电。','pending');
     else if(f.active&&f.wipeData&&f.step===2)setFlashFeedback('正在清空 DATA 分区（出厂数据重置：用户数据 / 网络配置 / 时间等）…','pending');
     else if(f.active&&f.phase==='reboot')setFlashFeedback(f.message||'正在确认自动重启，请保持连接…','pending');
-    else setFlashFeedback('正在刷写设备，请保持数据线连接，不要关闭软件。','pending');
+    else setFlashFeedback('正在刷写，关闭窗口后会在后台继续。请保持数据线和电源连接。','pending');
   }
   renderPackageMeta(status.packages,status.initApps);
   updateFlashFlow();
@@ -584,7 +620,7 @@ async function pollStatus(){
     if(!r.ok)throw new Error('HTTP '+r.status);
     applyFlashStatus(await r.json());
   }catch(e){
-    setFlashFeedback('暂时无法读取状态，正在重试。若已开始刷机，请保持连接并等待，不要关闭软件。','error');
+    setFlashFeedback('暂时无法读取状态，正在重试。若已开始刷机，请保持 USB 和电源连接。','error');
   }
 }
 
@@ -784,6 +820,135 @@ firstStatus();
 pollLogs();
 setInterval(pollStatus,900);
 setInterval(pollLogs,1500);
+</script>
+<dialog id="deviceHub" aria-labelledby="hubTitle">
+<header class="hubBar"><strong id="hubTitle">设备管理</strong><button class="btn" id="scanBoxes">重新发现</button><button class="btn" id="refreshBoxes">刷新状态</button><button class="btn" id="closeHub">返回刷机</button></header>
+<div id="hubMsg" role="status"></div>
+<div id="hubList">
+<div id="speakerRows"></div>
+<details id="manualBox"><summary>手动添加音箱或改名</summary>
+<form id="addBox" class="hubBar"><input aria-label="设备名称" placeholder="名称，如客厅" maxlength="30" required><input aria-label="局域网 IP" placeholder="音箱 IPv4 地址" required><button class="btn primary">保存</button></form>
+<small>填写已有音箱的 IP 可修改名称。移除设备会清除本机绑定，保留官网浏览数据。</small></details></div>
+<form id="bindPanel" hidden autocomplete="off">
+<h3 id="bindName"></h3><p>请输入音箱的 Web88 管理密码。请在可信局域网操作，Web88 使用 HTTP。验证成功后，仅在当前 Windows 账户下加密保存会话。</p>
+<div class="hubBar"><input id="boxPwd" autocomplete="new-password" type="password" required maxlength="255" placeholder="Web88 密码" aria-label="Web88 密码"><button class="btn primary">验证并绑定</button><button class="btn" id="cancelBind" type="button">取消</button></div></form>
+<section id="sitePanel" hidden>
+<div class="hubBar"><button class="btn" id="backList">‹ 音箱列表</button><strong id="siteName"></strong><button class="btn" id="reloadSite">重新加载</button><button class="btn" id="goBox">Web88</button><button class="btn primary" id="testBox">音箱自检</button></div>
+<div id="accountResult" role="status"></div>
+<details id="manualLogin"><summary>手动配置音箱</summary>
+<div class="hubBar" id="manualValues"><input type="password" id="ownCookie" autocomplete="off" spellcheck="false" aria-label="手动填写 Cookie" placeholder="已有 Cookie 可手动粘贴"><button class="btn" id="revealValue">显示</button><button class="btn" id="copyValue">复制</button><button class="btn" id="clearValue">清空</button></div>
+<small>打开 Web88，在音乐或故事脚本里粘贴已有的 Cookie 并保存。点击「音箱自检」测试搜歌。</small></details>
+<div id="officialView">正在加载抖音官网…</div>
+</section></dialog>
+<script>
+(()=>{
+const hub=$('#deviceHub'),msg=$('#hubMsg'),rows=$('#speakerRows'),list=$('#hubList'),panel=$('#sitePanel'),bind=$('#bindPanel'),pwd=$('#boxPwd'),input=$('#ownCookie'),form=$('#addBox'),view=$('#officialView')
+let profile='',selected=null,busy=false,seq=0,frame=0,lastRect=''
+const note=(t,bad=false)=>{msg.textContent=t;msg.classList.toggle('warn',bad)}
+function clearInput(){input.value='';input.type='password';$('#revealValue').textContent='显示'}
+function position(){
+ cancelAnimationFrame(frame)
+ if(!profile)return
+ frame=requestAnimationFrame(()=>{
+  if(!profile)return
+  const r=view.getBoundingClientRect(),d=window.devicePixelRatio||1
+  if(r.width<80||r.height<80||r.bottom>innerHeight+1){lastRect='';window.placeOfficialSite('',0,0,0,0);view.textContent='请放大窗口或降低缩放比例';note('官网显示区域太小，请放大窗口或降低缩放比例',true);return}
+  const bounds=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*d))
+  const key=profile+bounds.join(',')
+  if(key===lastRect)return
+  lastRect=key
+  window.placeOfficialSite(profile,...bounds).catch(window.siteFailed)
+ })
+}
+let siteTimer=0
+function armSite(){lastRect='';
+ clearTimeout(siteTimer);view.textContent='正在加载抖音官网…'
+ siteTimer=setTimeout(()=>{if(profile)note('抖音官网加载超时，请检查网络并点击「重新加载」',true)},18000)
+}
+window.siteLoaded=()=>{if(profile){clearTimeout(siteTimer);view.textContent='未显示网页时，请点击「重新加载」';note('抖音官网 · 音箱登录请用升级包内的小爱-抖音登录工具。')}}
+window.siteFailed=()=>{if(profile){clearTimeout(siteTimer);view.textContent='请点击「重新加载」';note('官网加载失败，请检查网络后重新加载',true)}}
+$('#reloadSite').onclick=async()=>{if(!profile)return;armSite();note('正在重新连接抖音官网…');try{await window.reloadOfficialSite()}catch{window.siteFailed()}}
+window.siteReflow=()=>{lastRect='';position()}
+if(window.ResizeObserver)new ResizeObserver(position).observe(view)
+window.addEventListener('resize',position)
+$('#manualLogin').ontoggle=()=>{if(!$('#manualLogin').open)clearInput();position()}
+function page(mode='list',s=null){
+ $('#manualLogin').open=false;$('#accountResult').textContent=''
+
+ if(profile&&window.placeOfficialSite)window.placeOfficialSite('',0,0,0,0)
+ clearTimeout(siteTimer);profile='';clearInput();pwd.value='';selected=s
+ list.hidden=mode!=='list';bind.hidden=mode!=='bind';panel.hidden=mode!=='site'
+ hub.classList.toggle('siteMode',!panel.hidden)
+ for(const id of ['#scanBoxes','#refreshBoxes'])$(id).hidden=list.hidden
+ hub.scrollTop=0
+}
+function render(items){
+ rows.replaceChildren()
+ for(const s of items){
+  const row=document.createElement('div'),info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small'),badge=document.createElement('span')
+  row.className='hubBar speakerRow';title.textContent=s.Name
+  badge.textContent=s.Conflict?'地址冲突':!s.Online?'离线':s.Bound?'已绑定':'未绑定'
+  badge.className='stateTag'+(s.Online&&s.Bound?' bound':'')
+  meta.textContent=s.IP+'   ·   '+(s.Online?'在线  ':'')+(s.Version||'版本未知')
+  info.append(title,badge,meta);row.append(info)
+  const actions=s.Bound?[['login','抖音官网'],['check','音箱自检'],['web','Web88'],['unbind','解绑']]:[['bindForm','绑定音箱'],['web','Web88']]
+  actions.push(['remove','移除'])
+  for(const [action,label] of actions){
+   const btn=document.createElement('button');btn.className='btn'+(action===actions[0][0]?' primary':'');btn.textContent=label;btn.disabled=!s.Online&&action!=='remove'
+   btn.onclick=()=>run(action,s);row.append(btn)
+  }
+  rows.append(row)
+ }
+ $('#manualBox').open=!items.length
+ note(items.length?'共 '+items.length+' 台，在线 '+items.filter(s=>s.Online).length+' 台，已验证 '+items.filter(s=>s.Bound&&s.Online).length+' 台':'未发现音箱，请确认处于同一局域网，或手动添加。')
+}
+async function run(action,s={},password=''){
+ if(busy)return
+ if(action==='bindForm'){page('bind',s);$('#bindName').textContent=s.Name+' · '+s.IP;note('绑定音箱');pwd.focus();return}
+ if(['unbind','remove'].includes(action)&&!confirm('确认'+(action==='remove'?'移除':'解绑')+' '+s.Name+'（'+s.IP+'）？'))return
+ const feedback=(text,error=false)=>{
+ if(action!=='check'||panel.hidden){note(text,error);return}
+ const out=$('#accountResult');out.classList.toggle('warn',error);out.textContent=text
+}
+ const n=++seq;busy=true;hub.setAttribute('aria-busy','true')
+ feedback(({discover:'正在查找局域网音箱…',bind:'正在验证 Web88 密码…',check:'正在使用音箱上的凭据测试抖音搜歌…'})[action]||'正在连接音箱…')
+ try{
+  const res=await fetch('/api/devices',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,ip:s.IP,name:s.Name,password})})
+  const x=await res.json();if(n!==seq||!hub.open)return
+  if(!res.ok)throw Error(x.error||'操作失败')
+  if(x.list){page();render(x.list);if(action==='add')form.reset();if(action==='bind')note(s.Name+' · 密码验证通过，已绑定')}
+  else if(action==='login'){
+   if(!window.placeOfficialSite)throw Error('请使用安装了 WebView2 的 Windows 刷机工具打开')
+   page('site',s);profile=x.profile;armSite();$('#siteName').textContent=s.Name+' · '+s.IP
+   note('已绑定 · 音箱登录请用升级包内的小爱-抖音登录工具。');position()
+  }else feedback(x.message||'已请求打开 Web88')
+ }catch(e){
+  if(n!==seq)return
+  if(e.message.includes('绑定已失效')){page('bind',s);$('#bindName').textContent=s.Name+' · '+s.IP;pwd.focus()}
+  feedback(e.message,true)
+ }finally{busy=false;hub.removeAttribute('aria-busy');position()}
+}
+$('#openHub').onclick=()=>{
+ if(flashActive()||driverStarting||flashStatus?.driver?.busy||busy){toast('请等待当前任务结束',true);return}
+ if(hub.showModal)hub.showModal();else hub.setAttribute('open','')
+ page();rows.replaceChildren();run('discover')
+}
+$('#closeHub').onclick=()=>{seq++;page();if(hub.close)hub.close();else hub.removeAttribute('open')}
+hub.onclose=()=>{seq++;page()}
+$('#scanBoxes').onclick=()=>run('discover')
+$('#refreshBoxes').onclick=()=>run('refresh')
+form.onsubmit=e=>{e.preventDefault();run('add',{IP:form.elements[1].value.trim(),Name:form.elements[0].value.trim()})}
+bind.onsubmit=e=>{e.preventDefault();run('bind',selected,pwd.value);pwd.value=''}
+$('#backList').onclick=$('#cancelBind').onclick=()=>{if(!busy){page();run('refresh')}}
+$('#testBox').onclick=()=>run('check',selected)
+$('#goBox').onclick=()=>run('web',selected)
+$('#clearValue').onclick=clearInput
+$('#revealValue').onclick=()=>{input.type=input.type==='password'?'text':'password';$('#revealValue').textContent=input.type==='password'?'显示':'隐藏'}
+$('#copyValue').onclick=async()=>{
+ if(!input.value){note('请先手动粘贴 Cookie',true);return}
+ try{await navigator.clipboard.writeText(input.value);note('已复制，使用后请清理剪贴板')}catch{input.focus();input.select();note('请按 Ctrl+C 复制选中内容')}
+}
+})()
 </script>
 </body>
 </html>

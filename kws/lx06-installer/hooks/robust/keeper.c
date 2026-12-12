@@ -48,7 +48,7 @@
 #define VM_WIDE (256UL * 1024 * 1024)
 struct procinfo { pid_t pid; uid_t uid; pid_t ppid; uint64_t ticks, rss; char state; };
 struct job {
-    int used, stopping, reaped, status, pipefd, execfd, client, logfd, exec_ready;
+    int used, stopping, reaped, status, pipefd, execfd, client, logfd, exec_ready, log_bol;
     int64_t kill_at, exec_until, until;
     pid_t pid; uid_t uid; uint64_t ticks, rss; unsigned members;
     char name[LK_NAME_LEN];
@@ -72,6 +72,8 @@ static uint64_t budget, reserve_kb;
 #define LK_RSS_MARGIN_DIV 8u
 static char reason[160], boot_id[80];
 static volatile sig_atomic_t quitting;
+static int sigchld_pipe[2] = {-1, -1};
+static int64_t next_policy_check_ms = 0;
 /* ---- glibc 统一 syscall trampoline 拦截（白名单）----
  * 静态 glibc 发出的多参 syscall 全经 __libc_do_syscall（r12=号, r0-r5=参,
  * r7 由 push/pop 保持）。全日志实测 oops 号仅 397(statx)×318、398(rseq)×3；
@@ -365,6 +367,34 @@ static int meminfo(uint64_t *total,uint64_t *available) {
     if (!gt||!ga||!t||a>t||t>UINT64_MAX/1024) { errno=EIO; return -1; }
     *total=t; *available=a; return 0;
 }
+static int read_proc_status_fast(pid_t pid,uid_t *uid_out,pid_t *ppid_out,uint64_t *rss_out) {
+    char path[80],b[4096],*p;
+    ssize_t n; int fd;
+    unsigned real,effective,saved,fsuid;
+    long ppid_v=-1;
+    unsigned long long rss_v=0;
+    snprintf(path,sizeof(path),"/proc/%ld/status",(long)pid);
+    fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    if (fd<0) return errno==ENOENT||errno==ESRCH?0:-1;
+    n=read(fd,b,sizeof(b)-1); close(fd);
+    if (n<0) return errno==ENOENT||errno==ESRCH?0:-1;
+    if (!n) return 0;
+    b[n]=0;
+    p=strstr(b,"\nUid:");
+    if (!p||sscanf(p,"\nUid: %u %u %u %u",&real,&effective,&saved,&fsuid)!=4) {
+        errno=EIO; return -1;
+    }
+    p=strstr(b,"\nPPid:");
+    if (!p||sscanf(p,"\nPPid: %ld",&ppid_v)!=1) {
+        errno=EIO; return -1;
+    }
+    p=strstr(b,"\nVmRSS:");
+    if (p) (void)sscanf(p,"\nVmRSS: %llu",&rss_v);
+    *uid_out=(uid_t)real;
+    *ppid_out=(pid_t)ppid_v;
+    *rss_out=(uint64_t)rss_v;
+    return 1;
+}
 static int read_proc(pid_t pid,struct procinfo *p) {
     char path[80],b[4096],*tail,*save=NULL,*tok;
     ssize_t n; int fd,field;
@@ -583,10 +613,10 @@ corrupt:
 /* 所有 slot 注册变更原子持久化，失败不再放行 START。 */
 static int save_slots(void) {
     char b[LK_MAX_SLOTS * (LK_NAME_LEN + 16)]; size_t pos=0; int i;
-    /* Retain the legacy on-disk shape while upper identities are unused.
+    /* Retain the legacy 8-entry on-disk shape while upper identities are unused.
      * In-place candidate testing can then reboot into the old ROM safely. */
-    int entries=LK_MAX_JOBS;
-    for(i=LK_MAX_JOBS;i<LK_MAX_SLOTS;i++)if(slots[i][0])entries=LK_MAX_SLOTS;
+    int entries=LK_LEGACY_SLOTS;
+    for(i=LK_LEGACY_SLOTS;i<LK_MAX_SLOTS;i++)if(slots[i][0])entries=LK_MAX_SLOTS;
     pos+=(size_t)snprintf(b,sizeof(b),"LKS1\n");
     for (i=0;i<entries;++i)
         pos+=(size_t)snprintf(b+pos,sizeof(b)-pos,"%d %s%s\n",i,slots[i][0]?slots[i]:"-",slot_root[i]?" +":"");
@@ -680,7 +710,7 @@ static void load_slots(void) {
     for (i=0;i<LK_MAX_SLOTS;++i) {
         /* Existing firmware has exactly eight entries. Extend it without
          * changing any existing name/UID mapping; other short files are bad. */
-        if(!*p && i==LK_MAX_JOBS) {
+        if(!*p && (i==LK_LEGACY_SLOTS || i==LK_MAX_JOBS)) {
             memset(slots+i,0,sizeof(slots[0])*(LK_MAX_SLOTS-i));
             memset(slot_root+i,0,sizeof(slot_root[0])*(LK_MAX_SLOTS-i));
             break;
@@ -860,6 +890,7 @@ static void child_exec(struct lk_request *q,struct job *j,int home,int output,in
     { char b[16]={0}; ssize_t n=read(oom,b,sizeof(b)-1); close(oom);
       if (n<1||strcmp(b,"500\n")) { errno=EPERM; child_fail(errfd); } }
     lk_dbg_step=10; if (close_other_fds(errfd)) child_fail(errfd);
+    (void)signal(SIGCHLD,SIG_DFL);
     lk_dbg_step=11; if (prctl(PR_SET_KEEPCAPS,0,0,0,0)) child_fail(errfd);
     /* LK_ROOT：保持 root 身份，跳过 UID/GID 隔离（含保留段冲突检查）；
        其余保护（NO_NEW_PRIVS/rlimits/oom/优先级/日志上限）原样保留。 */
@@ -979,9 +1010,14 @@ static int begin_start(struct lk_request *q,int c) {
     if (safe_mode||persist_broken||quitting||!lx06_scripts_allowed()) return EPERM;
     if (meminfo(&total,&available)) { latch_safe("meminfo-unreadable"); return EIO; }
     if (!budget||available<LK_TIGHT_KB) { latch_safe("low-available-memory"); return ENOMEM; }
-    unsigned active=0;
-    for(i=0;i<LK_MAX_SLOTS;i++)if(jobs[i].used)active++;
+    int is_ext=!strncmp(q->name,"ext-",4);
+    unsigned active=0,user_active=0;
+    for(i=0;i<LK_MAX_SLOTS;i++)if(jobs[i].used){
+        active++;
+        if(strncmp(jobs[i].name,"ext-",4)!=0)user_active++;
+    }
     if(active>=LK_MAX_JOBS)return EUSERS;
+    if(!is_ext && user_active>=LK_MAX_USER_JOBS)return EUSERS;
     for (i=0;i<LK_MAX_SLOTS;++i) if (jobs[i].used&&!strcmp(jobs[i].name,q->name)) return EBUSY;
     for (i=0;i<LK_MAX_SLOTS;++i) if (!strcmp(slots[i],q->name)) { j=&jobs[i]; break; }
     if (!j) for (i=0;i<LK_MAX_SLOTS;++i) if (!slots[i][0]) { j=&jobs[i]; break; }
@@ -1005,7 +1041,7 @@ static int begin_start(struct lk_request *q,int c) {
         if (save_slots()) return EIO;
     }
     memset(j,0,sizeof(*j)); j->uid=(q->flags&LK_ROOT)?0:(uid_t)(UID_BASE+i);
-    j->pipefd=j->execfd=j->logfd=-1; j->client=-1;
+    j->pipefd=j->execfd=j->logfd=-1; j->client=-1; j->log_bol=1;
     snprintf(j->name,sizeof(j->name),"%s",q->name);
     home=prepare_home(j); if (home<0) return errno;
     /* runlog 链接预创建（best-effort）：非 root job 不能在 root 0755 目录
@@ -1017,7 +1053,7 @@ static int begin_start(struct lk_request *q,int c) {
         j->logfd=openat(logdirfd,leaf,O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK,0600);
         if (j->logfd<0||lk_fstat(j->logfd,&st)||!S_ISREG(st.st_mode)||st.st_uid!=0||
             st.st_nlink!=1||(st.st_mode&0022)||
-            (strcmp(j->name,"online_music_mcp.sh") && ftruncate(j->logfd,0))) goto fail;
+            (strcmp(j->name,"online_music_mcp.sh") && strcmp(j->name,"kids_story_mcp.sh") && ftruncate(j->logfd,0))) goto fail;
         /* Playback and learned-track events also arrive from Xiaozhi and the
            refill service. Keep them across official jobs; bounded logging
            still rotates the same file. */
@@ -1386,16 +1422,110 @@ static void accept_clients(void) {
         clients[i].fd=fd; clients[i].pending=0; clients[i].until=lk_now_ms()+350;
     }
 }
+static int lk_tz_offset_sec(void) {
+    static int cached = 28800; /* CST-8 default for LX06 */
+    static time_t checked_at = 0;
+    struct timespec ts;
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0) return cached;
+    if (checked_at && ts.tv_sec >= checked_at && ts.tv_sec - checked_at < 60) return cached;
+    checked_at = ts.tv_sec;
+    int fd = open("/etc/localtime", O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return cached;
+    char buf[512];
+    off_t end = lseek(fd, 0, SEEK_END);
+    if (end > 0) {
+        off_t start = end > (off_t)(sizeof(buf) - 1) ? end - (off_t)(sizeof(buf) - 1) : 0;
+        if (lseek(fd, start, SEEK_SET) >= 0) {
+            ssize_t r = read(fd, buf, sizeof(buf) - 1);
+            if (r > 2) {
+                buf[r] = 0;
+                if (buf[r - 1] == '\n') buf[--r] = 0;
+                char *nl = strrchr(buf, '\n');
+                if (nl && nl[1]) {
+                    const char *p = nl + 1;
+                    while (*p && !((*p >= '0' && *p <= '9') || *p == '+' || *p == '-')) ++p;
+                    if (*p) {
+                        int sign = 1;
+                        if (*p == '-') { sign = -1; ++p; }
+                        else if (*p == '+') { ++p; }
+                        int h = 0, m = 0;
+                        while (*p >= '0' && *p <= '9') { h = h * 10 + (*p++ - '0'); }
+                        if (*p == ':') { ++p; while (*p >= '0' && *p <= '9') { m = m * 10 + (*p++ - '0'); } }
+                        /* POSIX TZ sign is inverted: CST-8 means UTC+8 */
+                        cached = -sign * (h * 3600 + m * 60);
+                    }
+                }
+            }
+        }
+    }
+    close(fd);
+    return cached;
+}
+static int lk_is_digit(char c) { return c >= '0' && c <= '9'; }
+static int lk_line_has_stamp(const char *s, size_t rem) {
+    if (!rem || s[0] == '\n' || s[0] == '\r') return 1;
+    if (rem >= 19 &&
+        lk_is_digit(s[0]) && lk_is_digit(s[1]) && lk_is_digit(s[2]) && lk_is_digit(s[3]) &&
+        s[4] == '-' && lk_is_digit(s[5]) && lk_is_digit(s[6]) &&
+        s[7] == '-' && lk_is_digit(s[8]) && lk_is_digit(s[9]) &&
+        (s[10] == ' ' || s[10] == 'T') &&
+        lk_is_digit(s[11]) && lk_is_digit(s[12]) && s[13] == ':' &&
+        lk_is_digit(s[14]) && lk_is_digit(s[15]) && s[16] == ':' &&
+        lk_is_digit(s[17]) && lk_is_digit(s[18])) return 1;
+    if (rem >= 10 && s[0] == '[' && lk_is_digit(s[1]) && lk_is_digit(s[2]) && s[3] == ':' &&
+        lk_is_digit(s[4]) && lk_is_digit(s[5]) && s[6] == ':' &&
+        lk_is_digit(s[7]) && lk_is_digit(s[8]) && s[9] == ']') return 1;
+    return 0;
+}
+static size_t lk_format_stamp(char out[21]) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_REALTIME, &ts) != 0 || ts.tv_sec < 1000000000) return 0;
+    time_t local_sec = ts.tv_sec + lk_tz_offset_sec();
+    struct tm tmv;
+    if (!gmtime_r(&local_sec, &tmv)) return 0;
+    int w = snprintf(out, 21, "%04d-%02d-%02d %02d:%02d:%02d ",
+                     tmv.tm_year + 1900, tmv.tm_mon + 1, tmv.tm_mday,
+                     tmv.tm_hour, tmv.tm_min, tmv.tm_sec);
+    return (w > 0 && w < 21) ? (size_t)w : 0;
+}
 static void drain(struct job *j) {
-    char b[4096]; ssize_t n;
+    char b[4096], stamped[12288]; ssize_t n;
     if (j->pipefd<0) return;
-    /* 每 job 每轮最多 4KB；stdout/stderr 共一个 64KB tmpfs 日志。 */
+    /* 每 job 每轮最多 4KB；stdout/stderr 共一个 64KB tmpfs 日志，按行自动补齐统一时间戳。 */
     n=read(j->pipefd,b,sizeof(b));
     if (!n) { close(j->pipefd); j->pipefd=-1; }
     if (n>0&&j->logfd>=0) {
-        char name[LK_NAME_LEN + 5];
+        char name[LK_NAME_LEN + 5], tsbuf[21];
+        size_t tslen = lk_format_stamp(tsbuf), out_len = 0, i = 0;
+        const char *payload = b;
+        size_t payload_len = (size_t)n;
+        if (tslen > 0) {
+            while (i < (size_t)n) {
+                if (j->log_bol) {
+                    if (!lk_line_has_stamp(b + i, (size_t)n - i) && out_len + tslen < sizeof(stamped)) {
+                        memcpy(stamped + out_len, tsbuf, tslen);
+                        out_len += tslen;
+                    }
+                    j->log_bol = 0;
+                }
+                size_t seg_start = i;
+                while (i < (size_t)n && b[i] != '\n') ++i;
+                if (i < (size_t)n && b[i] == '\n') { ++i; j->log_bol = 1; }
+                size_t seg_len = i - seg_start;
+                if (out_len + seg_len <= sizeof(stamped)) {
+                    memcpy(stamped + out_len, b + seg_start, seg_len);
+                    out_len += seg_len;
+                } else {
+                    size_t fit = sizeof(stamped) - out_len;
+                    if (fit) { memcpy(stamped + out_len, b + seg_start, fit); out_len += fit; }
+                    break;
+                }
+            }
+            payload = stamped;
+            payload_len = out_len;
+        }
         snprintf(name, sizeof name, "%s.log", j->name);
-        if (lx06_log_append_fd(logdirfd, name, j->logfd, b, (size_t)n)) {
+        if (lx06_log_append_fd(logdirfd, name, j->logfd, payload, payload_len)) {
             close(j->logfd);
             j->logfd=-1;
         }
@@ -1498,9 +1628,8 @@ static void latch_exit(const struct job *job,pid_t pid,int status,int descendant
 
 static void tick_jobs(int64_t now) {
     /* Disabling user code is an administrative stop, never a safe-mode fault. */
-    static int64_t next_policy_check;
-    if(now>=next_policy_check) {
-        next_policy_check=now+1000;
+    if(now>=next_policy_check_ms) {
+        next_policy_check_ms=now+1000;
         if(!lx06_scripts_allowed())
             for(int k=0;k<LK_MAX_SLOTS;k++)if(jobs[k].used&&!jobs[k].stopping)stop_job(&jobs[k],now);
     }
@@ -1587,17 +1716,152 @@ static void tick_jobs(int64_t now) {
         }
     }
 }
-static void watch_memory(void) {
-    uint64_t t,a,rss; unsigned count; int i;
-    if (scan(0,0,&count,&rss)) { latch_safe("proc-scan-failed"); return; }
-    /* root 执行 job 的扩展进程（uid=0）并入系统预算与 job 成员计数。 */
-    ext_refresh();
+/* 单次 /proc 扫描同时完成 UID 巡检、root job 祖先归属统计与 ext[] 孤儿刷新，
+ * 避免每秒两次全量扫 /proc 及逐层父链重读（~1360 open/s → ~180 open/s）。 */
+struct proc_snap { pid_t pid, ppid; uid_t uid; uint64_t rss; };
+static int watch_scan_single_pass(unsigned *count_out, uint64_t *rss_out) {
+    static struct proc_snap snaps[1024];
+    int nsnaps=0, fd, n, err=0, i, has_root=0, rslot=-1;
+    int slot_live_root[LK_MAX_SLOTS]={0};
+    int64_t newest=0;
+    char db[2048] __attribute__((aligned(8)));
+    pid_t kp=getpid();
+    unsigned count=0;
+    uint64_t rss=0;
+
+    for (i=0;i<LK_MAX_SLOTS;++i) {
+        jobs[i].members=0; jobs[i].rss=0;
+        if (jobs[i].used&&jobs[i].uid==0) {
+            if (!jobs[i].reaped) {
+                struct procinfo lp;
+                if (read_proc(jobs[i].pid,&lp)==1 && lp.ticks==jobs[i].ticks) {
+                    slot_live_root[i]=1; has_root=1;
+                }
+            }
+            if (jobs[i].exec_until>newest) { newest=jobs[i].exec_until; rslot=i; }
+        }
+    }
+    if (rslot<0)
+        for (i=0;i<LK_MAX_SLOTS;++i) if (jobs[i].stopping&&jobs[i].uid==0) { rslot=i; break; }
+
+    fd=open("/proc",O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW);
+    if (fd<0) return -1;
+    for (;;) {
+        n=lk_getdents(fd,db,sizeof db);
+        if (n<0) { err=1; break; }
+        if (!n) break;
+        for (size_t o=0;o<(size_t)n;) {
+            struct lk_dent64 *de=(struct lk_dent64 *)(db+o);
+            char *end; long id;
+            o+=(size_t)de->d_reclen;
+            if (de->d_name[0]<'0'||de->d_name[0]>'9') continue;
+            id=strtol(de->d_name,&end,10);
+            if (*end||id<=0||id>INT_MAX) continue;
+            if (nsnaps>=(int)(sizeof(snaps)/sizeof(snaps[0]))) { err=2; break; }
+            {
+                uid_t u; pid_t pp; uint64_t rkb;
+                int r=read_proc_status_fast((pid_t)id,&u,&pp,&rkb);
+                if (r<0) { err=1; continue; }
+                if (!r) continue;
+                snaps[nsnaps].pid=(pid_t)id;
+                snaps[nsnaps].ppid=pp;
+                snaps[nsnaps].uid=u;
+                snaps[nsnaps].rss=rkb;
+                ++nsnaps;
+            }
+        }
+        if (err==2) break;
+    }
+    close(fd);
+    if (err==2) return 1; /* fallback to legacy scan */
+    if (err) { errno=EIO; return -1; }
+
+    /* 更新 ext[]（ppid==keeper 且非已登记 launcher） */
+    {
+        struct lk_ext next_ext[LK_EXT_MAX];
+        int next_n=0, ext_overflow=0;
+        for (i=0;i<nsnaps;++i) {
+            int j, is_launcher=0;
+            if (snaps[i].ppid!=kp) continue;
+            if (snaps[i].uid>=UID_BASE && snaps[i].uid<UID_BASE+LK_MAX_SLOTS) continue;
+            for (j=0;j<LK_MAX_SLOTS;++j) if (jobs[j].used&&jobs[j].pid==snaps[i].pid) { is_launcher=1; break; }
+            if (is_launcher) continue;
+            if (next_n>=LK_EXT_MAX) { ext_overflow=1; break; }
+            {
+                struct procinfo ep;
+                if (read_proc(snaps[i].pid,&ep)!=1) continue;
+                next_ext[next_n].pid=snaps[i].pid;
+                next_ext[next_n].ticks=ep.ticks;
+                next_ext[next_n].slot=rslot;
+                ++next_n;
+            }
+        }
+        if (!ext_overflow) {
+            ext_n=next_n;
+            if (ext_n) memcpy(ext,next_ext,(size_t)ext_n*sizeof(ext[0]));
+        }
+    }
+
+    /* 统计保留 UID 进程与 root job 内存祖先树 */
+    for (i=0;i<nsnaps;++i) {
+        if (snaps[i].uid>=UID_BASE && snaps[i].uid<UID_BASE+LK_MAX_SLOTS) {
+            int s=(int)(snaps[i].uid-UID_BASE);
+            ++count; rss+=snaps[i].rss;
+            ++jobs[s].members; jobs[s].rss+=snaps[i].rss;
+            continue;
+        }
+        if (!has_root) continue;
+        {
+            pid_t cur=snaps[i].pid, cur_ppid=snaps[i].ppid;
+            int owner=-1;
+            for (unsigned depth=0;depth<64;++depth) {
+                int j;
+                for (j=0;j<LK_MAX_SLOTS;++j) {
+                    if (slot_live_root[j] && jobs[j].pid==cur) { owner=j; break; }
+                }
+                if (owner>=0) break;
+                if (cur_ppid<=1 || cur_ppid==kp || cur_ppid==cur) break;
+                /* 在内存快照中查找父进程，零 syscall */
+                int found=-1;
+                for (j=0;j<nsnaps;++j) if (snaps[j].pid==cur_ppid) { found=j; break; }
+                if (found<0) break;
+                cur=snaps[found].pid;
+                cur_ppid=snaps[found].ppid;
+            }
+            if (owner>=0) {
+                ++count; rss+=snaps[i].rss;
+                ++jobs[owner].members; jobs[owner].rss+=snaps[i].rss;
+            }
+        }
+    }
+    /* 并入 ext[] 孤儿扩展进程（与原 watch_memory 一致） */
     for (i=0;i<ext_n;++i) {
-        struct procinfo p;
-        if (read_proc(ext[i].pid,&p)!=1) continue;
-        ++count; rss+=p.rss;
+        int j; uint64_t er=0;
+        for (j=0;j<nsnaps;++j) if (snaps[j].pid==ext[i].pid) { er=snaps[j].rss; break; }
+        if (j==nsnaps) continue;
+        ++count; rss+=er;
         if (ext[i].slot>=0&&jobs[ext[i].slot].used) {
-            ++jobs[ext[i].slot].members; jobs[ext[i].slot].rss+=p.rss;
+            ++jobs[ext[i].slot].members; jobs[ext[i].slot].rss+=er;
+        }
+    }
+    *count_out=count; *rss_out=rss;
+    return 0;
+}
+static void watch_memory(void) {
+    uint64_t t,a,rss; unsigned count; int i, sr;
+    sr=watch_scan_single_pass(&count,&rss);
+    if (sr<0) { latch_safe("proc-scan-failed"); return; }
+    if (sr>0) {
+        if (scan(0,0,&count,&rss)) { latch_safe("proc-scan-failed"); return; }
+        /* root 执行 job 的扩展进程（uid=0）并入系统预算与 job 成员计数。 */
+        ext_refresh();
+        for (i=0;i<ext_n;++i) {
+            struct procinfo p;
+            if (read_proc(ext[i].pid,&p)!=1) continue;
+            ++count; rss+=p.rss;
+            if (ext[i].slot>=0&&jobs[ext[i].slot].used) {
+                ++jobs[ext[i].slot].members; jobs[ext[i].slot].rss+=p.rss;
+            }
         }
     }
     for (i=0;i<LK_MAX_SLOTS;++i) if (!jobs[i].used&&jobs[i].members) {
@@ -1659,7 +1923,18 @@ static uint64_t keeper_boot_budget(uint64_t total,uint64_t available,uint64_t in
     }
     return initial;
 }
-static void on_signal(int sig) { (void)sig; quitting=1; }
+static void on_signal(int sig) {
+    int saved=errno;
+    (void)sig; quitting=1;
+    if (sigchld_pipe[1]>=0) (void)!write(sigchld_pipe[1],"q",1);
+    errno=saved;
+}
+static void on_sigchld(int sig) {
+    int saved=errno;
+    (void)sig;
+    if (sigchld_pipe[1]>=0) (void)!write(sigchld_pipe[1],"c",1);
+    errno=saved;
+}
 static int daemon_main(void) {
     struct sockaddr_un sa; struct stat st; uint64_t t,a;
     int i; int64_t next_watch,shutdown_at=0;
@@ -1668,6 +1943,15 @@ static int daemon_main(void) {
     /* init/调用者可能忽略 SIGCHLD，继承会丢失真实 wait status。 */
     sigemptyset(&empty);
     if (signal(SIGCHLD,SIG_DFL)==SIG_ERR||sigprocmask(SIG_SETMASK,&empty,NULL)) return -1;
+    if (pipe2(sigchld_pipe,O_NONBLOCK|O_CLOEXEC)) return -1;
+    {
+        struct sigaction csa;
+        memset(&csa,0,sizeof(csa));
+        csa.sa_handler=on_sigchld;
+        sigemptyset(&csa.sa_mask);
+        csa.sa_flags=SA_RESTART|SA_NOCLDSTOP;
+        if (sigaction(SIGCHLD,&csa,NULL)) return -1;
+    }
     umask(022);
     for (i=0;i<NCLIENT;++i) clients[i].fd=-1;
     for (i=0;i<LK_MAX_SLOTS;++i) jobs[i].pipefd=jobs[i].execfd=jobs[i].logfd=-1;
@@ -1708,9 +1992,18 @@ static int daemon_main(void) {
     if (bind(listenfd,(struct sockaddr *)&sa,sizeof(sa))||chmod(LK_SOCKET,0600)||listen(listenfd,16)) return -1;
     signal(SIGPIPE,SIG_IGN); signal(SIGTERM,on_signal); signal(SIGINT,on_signal);
     next_watch=lk_now_ms()+1000;
+    next_policy_check_ms=next_watch;
     for (;;) {
-        struct pollfd p={listenfd,POLLIN,0}; int64_t now=lk_now_ms();
+        struct pollfd pfds[2 + NCLIENT + LK_MAX_SLOTS * 2];
+        nfds_t nfds=0;
+        int64_t now=lk_now_ms(), earliest;
+        int timeout_ms;
         if (now<0) { latch_safe("monotonic-clock-failed"); break; }
+        /* 排空 SIGCHLD/SIGTERM 唤醒自管道 */
+        if (sigchld_pipe[0]>=0) {
+            char drainbuf[64];
+            while (read(sigchld_pipe[0],drainbuf,sizeof(drainbuf))>0) {}
+        }
         if (quitting&&!shutdown_at) {
             shutdown_at=now+2000;
             for (i=0;i<LK_MAX_SLOTS;++i) if (jobs[i].used) stop_job(&jobs[i],now);
@@ -1723,7 +2016,40 @@ static int daemon_main(void) {
         tick_jobs(now);
         if (now>=next_watch||quitting) { watch_memory(); next_watch=now+1000; }
         if (quitting&&(!active_state||now>=shutdown_at)) break;
-        (void)poll(&p,1,20);
+
+        /* 事件驱动 poll：监听 socket、自管道、活动 client/pipe/exec fd，按最近截止期休眠 */
+        pfds[nfds].fd=listenfd; pfds[nfds].events=POLLIN; pfds[nfds].revents=0; ++nfds;
+        if (sigchld_pipe[0]>=0) {
+            pfds[nfds].fd=sigchld_pipe[0]; pfds[nfds].events=POLLIN; pfds[nfds].revents=0; ++nfds;
+        }
+        earliest=next_watch;
+        if (next_policy_check_ms<earliest) earliest=next_policy_check_ms;
+        if (quitting && now+50<earliest) earliest=now+50;
+        for (i=0;i<NCLIENT;++i) if (clients[i].fd>=0) {
+            pfds[nfds].fd=clients[i].fd; pfds[nfds].events=POLLIN; pfds[nfds].revents=0; ++nfds;
+            if (clients[i].until<earliest) earliest=clients[i].until;
+        }
+        for (i=0;i<LK_MAX_SLOTS;++i) if (jobs[i].used) {
+            if (jobs[i].pipefd>=0) {
+                pfds[nfds].fd=jobs[i].pipefd; pfds[nfds].events=POLLIN; pfds[nfds].revents=0; ++nfds;
+            }
+            if (jobs[i].execfd>=0) {
+                pfds[nfds].fd=jobs[i].execfd; pfds[nfds].events=POLLIN; pfds[nfds].revents=0; ++nfds;
+                if (jobs[i].exec_until<earliest) earliest=jobs[i].exec_until;
+            }
+            if (jobs[i].until && jobs[i].until<earliest) earliest=jobs[i].until;
+            if (jobs[i].stopping) {
+                int64_t next_stop = jobs[i].kill_at>now ? jobs[i].kill_at : now+50;
+                if (now+50<next_stop) next_stop=now+50;
+                if (next_stop<earliest) earliest=next_stop;
+            } else if (jobs[i].reaped) {
+                if (now+50<earliest) earliest=now+50;
+            }
+        }
+        now=lk_now_ms();
+        timeout_ms = earliest>now ? (int)(earliest-now) : 0;
+        if (timeout_ms>1000) timeout_ms=1000;
+        (void)poll(pfds,nfds,timeout_ms);
     }
     if (active_state) latch_safe("daemon-exit-with-residuals");
     unlink(LK_SOCKET); return 0;

@@ -14,9 +14,9 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
-	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
+	"golang.org/x/sys/windows"
 )
 
 const (
@@ -61,7 +61,27 @@ func sigintCh() <-chan struct{} {
 	return ch
 }
 
+func nativeNotice(hwnd uintptr, title, text string, flags uintptr) uintptr {
+	message, _ := syscall.UTF16PtrFromString(text)
+	caption, _ := syscall.UTF16PtrFromString(title)
+	result, _ := windows.MessageBox(windows.HWND(hwnd), message, caption, uint32(flags))
+	return uintptr(result)
+}
+
 func runWebView(a *App) error {
+	name, _ := windows.UTF16PtrFromString("Local\\LX06Installer-USB")
+	guard, err := windows.CreateMutex(nil, false, name)
+	if guard != 0 {
+		defer windows.CloseHandle(guard)
+	}
+	if err == windows.ERROR_ALREADY_EXISTS {
+		nativeNotice(0, "LX06 刷机工具", "工具已打开或正在后台完成刷写。请保持 USB 和电源连接，等待任务完成。", 0x40)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer a.work.Wait()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
@@ -78,17 +98,21 @@ func runWebView(a *App) error {
 			if a.requestWindowClose() {
 				return true
 			}
-			text := "正在刷机，请完成后再切换页面或关闭软件。请保持 USB 和电源连接。"
 			a.drvMu.Lock()
-			if a.drvBusy {
-				text = "驱动安装尚未结束，请处理 Windows 管理员授权窗口，并等待安装结果后再关闭软件。"
-			}
+			busy := a.drvBusy
 			a.drvMu.Unlock()
-			message, _ := syscall.UTF16PtrFromString(text)
-			title, _ := syscall.UTF16PtrFromString("操作尚未完成")
-			_, _, _ = syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(
-				hwnd, uintptr(unsafe.Pointer(message)), uintptr(unsafe.Pointer(title)), 0x40)
-			return false
+			if busy {
+				nativeNotice(hwnd, "正在安装驱动", "请先处理 Windows 授权窗口，等待驱动安装完成。", 0x40)
+				return false
+			}
+			a.flashMu.Lock()
+			task := a.flash
+			a.flashMu.Unlock()
+			text := "确认关闭窗口？\n\n尚未识别设备时会取消等待。已经开始的刷写会在后台继续，完成后程序自动退出。\n\n请保持 USB 和电源连接，不要关机或结束进程。结果保存在 data\\flasher.log。"
+			if nativeNotice(hwnd, "关闭 LX06 刷机工具", text, 0x134) != 6 {
+				return false
+			}
+			return a.confirmWindowClose(task)
 		},
 		AutoFocus: true,
 		DataPath:  filepath.Join(a.dataDir, "webview2-data"),
@@ -111,6 +135,9 @@ func runWebView(a *App) error {
 		fmt.Fprintln(os.Stderr, u)
 		_ = openInDefaultBrowser(u)
 		<-sigintCh()
+		a.flashMu.Lock()
+		a.closing = true
+		a.flashMu.Unlock()
 		return nil
 	}
 	defer w.Destroy()
@@ -122,6 +149,9 @@ func runWebView(a *App) error {
 		percent = normalizeNativePageZoom(percent)
 		return percent, w.SetZoomFactor(percent / 100)
 	}); err != nil {
+		return err
+	}
+	if err := bindSitePanel(w); err != nil {
 		return err
 	}
 	w.Navigate("http://" + listener.Addr().String() + "/?v=" + url.QueryEscape(version))

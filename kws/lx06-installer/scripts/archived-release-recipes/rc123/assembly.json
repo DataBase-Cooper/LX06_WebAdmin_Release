@@ -1,0 +1,20 @@
+{
+  "version": "V20261212-rc123",
+  "base_version": "V20261212-rc122",
+  "ota_file": "V20261212-rc123.lx06ota",
+  "sha256": "3565f3392ff6de48f1a830ee17d33971a86ddf9603deffa555caffc515a59155",
+  "bytes": 46247936,
+  "kernel_size": 6291456,
+  "kernel_sha256": "46b3fdb5791ec80072f490172e0581d4f4363a1b4719d6fdbcdadac190de34d4",
+  "rootfs_size": 39952384,
+  "rootfs_sha256": "b335f786326804f700f7de4f4df1c78daf73b99922e7225cb3122b335ba20adc",
+  "rootfs_budget_bytes": 41680896,
+  "rootfs_headroom_bytes": 1728512,
+  "updated_files": {
+    "lx06-firmware-version": "c333d6436c2e3f4614ff76f9468f2604d1dd7687b4a6ccb7109c4ea6ae150520",
+    "usr/lib/lx06/wake-stack.json": "d44d578097d8b8c08f63c7626e62bcc60ed61473ec32c4a8dc994c57cdb89dd4",
+    "usr/bin/lx06-dialogued": "52a9a31b973dfef03d0feff6ae84c16b5dcd4dd2ce75bb8cb032dbedabb4a342",
+    "usr/lib/lx06/web/index.html": "8dc35763f414747d840bdffb67c75313c2412d5aa375d21b2a4a90d7b90b2769",
+    "usr/lib/lx06/xiaoai/official-router": "1e3df138c93a473d70db69e14320cf0636beeb423d00f7b08d604291215a0105"
+  }
+}

@@ -21,7 +21,7 @@
 #ifdef LX06_REV12_EXPRESSION_FIXTURE
 #include "template-expression.h"
 #endif
-#define EXT_CAP 8192
+#define EXT_CAP 16384
 #define EXT_FIELDS 28
 #define EXT_ACTIONS 12
 #define EXT_EVENT_CAP 8192
@@ -318,8 +318,11 @@ static int ext_transport_value(const struct ext_schema *s,int f,const char *valu
     return cap?cap<=EXT_CAP&&strnlen(value,EXT_CAP+1)<=(size_t)cap:ext_value(s,f,value);
 }
 static int ext_transport_text(const xz_json_doc *d,int o,const char *key,const struct ext_schema *s,int f) {
-    char value[EXT_CAP+1];
-    return ext_text(d,o,key,value,sizeof(value),0)&&ext_transport_value(s,f,value);
+    char *value=malloc(EXT_CAP+1);
+    if(!value)return 0;
+    int ok=ext_text(d,o,key,value,EXT_CAP+1,0)&&ext_transport_value(s,f,value);
+    free(value);
+    return ok;
 }
 #include "app-extension-model.h"
 #include "app-extension-startup.h"
@@ -947,24 +950,29 @@ static int ext_dynamic_allowed(const struct ext_schema*s,int f,const char*v) {
 /* Only a bounded, leading comment block can declare UI. Never discover UI by
  * running an uploaded file; a binary payload cannot become a declaration. */
 static int ext_read(int fd,struct ext_schema*s) {
-    char head[16385]; ssize_t n=pread(fd,head,sizeof(head)-1,0); int active=0;
-    size_t used=0; if(n<=0)return 0; head[n]=0; s->json[0]=0;
+    enum { HEAD_CAP = 2 * EXT_CAP + 1 };
+    char *head=malloc(HEAD_CAP); if(!head)return -1;
+    ssize_t n=pread(fd,head,HEAD_CAP-1,0); int active=0, rc=0;
+    size_t used=0; if(n<=0){free(head);return 0;} head[n]=0; s->json[0]=0;
     char*p=head;
     while(*p) {
-        char*end=strchr(p,'\n'); if(!end)return active?-1:0;
+        char*end=strchr(p,'\n'); if(!end){rc=active?-1:0;goto done;}
         *end=0; if(end>p&&end[-1]=='\r')end[-1]=0;
         while(*p==' '||*p=='\t')p++;
-        if(!strcmp(p,"# LX06-EXTENSION-BEGIN")) { if(active)return -1; active=1; }
-        else if(!strcmp(p,"# LX06-EXTENSION-END")) return active?ext_parse(s):-1;
+        if(!strcmp(p,"# LX06-EXTENSION-BEGIN")) { if(active){rc=-1;goto done;} active=1; }
+        else if(!strcmp(p,"# LX06-EXTENSION-END")) { rc=active?ext_parse(s):-1; goto done; }
         else if(active) {
-            if(*p!='#')return -1;
+            if(*p!='#'){rc=-1;goto done;}
             p++; if(*p==' ')p++;
-            size_t z=strlen(p); if(used+z+1>EXT_CAP)return -1;
+            size_t z=strlen(p); if(used+z+1>EXT_CAP){rc=-1;goto done;}
             memcpy(s->json+used,p,z); used+=z; s->json[used++]='\n'; s->json[used]=0;
-        } else if(*p&&*p!='#')return 0;
+        } else if(*p&&*p!='#'){rc=0;goto done;}
         p=end+1;
     }
-    return active?-1:0;
+    rc=active?-1:0;
+done:
+    free(head);
+    return rc;
 }
 static int ext_greeting_field(const struct ext_schema *s) {
     for (int i = 0; i < s->nf; i++) {

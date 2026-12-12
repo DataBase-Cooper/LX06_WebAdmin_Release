@@ -14,6 +14,7 @@ ds_trace_clock() {
     fi
 }
 ds_trace_value() {
+    [ "${DS_DEBUG_TIMING:-0}" = 1 ] || return 0
     ds_elapsed=$2;ds_total=$((DS_CLOCK_MS - DS_REQUEST_STARTED))
     [ "$ds_elapsed" -ge 0 ] || ds_elapsed=0
     [ "$ds_total" -ge 0 ] || ds_total=0

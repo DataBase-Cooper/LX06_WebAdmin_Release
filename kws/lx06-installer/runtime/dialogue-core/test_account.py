@@ -27,7 +27,7 @@ class Tag(C.Structure):
 
 class Event(C.Structure):
     _fields_ = [('type', C.c_int), ('tag', Tag), ('segment_sequence', C.c_uint64),
-                ('at_ms', C.c_uint64), ('error', C.c_int), ('length', C.c_size_t),
+                ('at_ms', C.c_uint64), ('error', C.c_int), ('end_dialog', C.c_int), ('length', C.c_size_t),
                 ('text', C.c_char * 2049)]
 
 
@@ -66,6 +66,8 @@ class AccountTest(unittest.TestCase):
         for name in ('busy', 'drained', 'retired', 'fd', 'write_fd', 'history_count'):
             getattr(cls.lib, 'dc_account_' + name).argtypes = [C.c_void_p]
         cls.lib.dc_account_storage_bytes.restype = C.c_size_t
+        cls.lib.dc_account_last_answer.argtypes = [C.c_void_p]
+        cls.lib.dc_account_last_answer.restype = C.c_char_p
 
     @classmethod
     def tearDownClass(cls):
@@ -137,6 +139,16 @@ class AccountTest(unittest.TestCase):
 
     def terminal(self, events):
         return [e for e in events if e['type'] in (3, 4)]
+
+    def test_silent_media_handoff_cannot_repeat_previous_answer(self):
+        self.assertEqual(self.start(), 0)
+        self.drain()
+        self.assertTrue(self.lib.dc_account_last_answer(self.a))
+        self.wire(b'{"end_dialog":true}\n{"done":true}\n')
+        self.assertEqual(self.start(question='播放音乐', generation=2, utterance=2), 0)
+        self.assertEqual([e['type'] for e in self.drain()], [3])
+        self.assertEqual(self.lib.dc_account_last_answer(self.a), b'')
+        self.assertEqual(self.lib.dc_account_history_count(self.a), 1)
 
     def test_complete_final_request_and_history_preserve_selected_model(self):
         question = '请用两句话介绍北京故宫，后半句必须完整。'

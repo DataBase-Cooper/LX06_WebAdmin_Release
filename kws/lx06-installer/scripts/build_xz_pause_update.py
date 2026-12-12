@@ -74,7 +74,7 @@ def build(source, client, output):
     text = text.replace(original, replacement, 1)
     launch = '  exec "$BIN"\nfi\n'
     defaults = ('  export XZ_MCP_TASK_AUTO="${XZ_MCP_TASK_AUTO:-1}"\n'
-                '  export XZ_LISTEN_END_WORD="${XZ_LISTEN_END_WORD-发送}"\n')
+                '  export XZ_LISTEN_END_WORD="${XZ_LISTEN_END_WORD-请回答}"\n')
     if defaults + launch not in text:
         if text.count(launch) != 1:
             raise ValueError('Expected one Xiaozhi client launch')

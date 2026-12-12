@@ -123,13 +123,13 @@ static inline int oww_near_supported(unsigned model)
 static inline float oww_threshold(unsigned model)
 {
 #ifdef LX06_OWW_EXTRA
-    if (model>=OWW_CORE_MODELS) return .46f;
+    if (model>=OWW_CORE_MODELS) return OWW_THRESHOLD;
 #endif
 #if defined(OWW_NIHAO) && defined(LX06_OWW_ROM_ONLY) && !defined(LX06_OWW_NIHAO_TRIAL)
     (void)model;
-    return 0.36f;
+    return OWW_THRESHOLD;
 #elif defined(OWW_NIHAO)
-    if (model==0) return 0.46f;
+    if (model==0) return OWW_THRESHOLD;
 #else
     (void)model;
 #endif
@@ -181,6 +181,8 @@ int oww_alignment_accept(const int8_t frames[][96],unsigned count,unsigned age,u
 #ifdef LX06_OWW_JOINT_RESCUE
 int oww_alignment_rescue(const int8_t frames[][96], unsigned count, unsigned label,
                          float against_other_word, float against_ordinary_speech);
+void oww_alignment_gaps_fast(const int8_t frames[][96], unsigned count, unsigned label,
+                             float *against_other_word, float *against_ordinary_speech);
 #endif
 #endif
 #endif

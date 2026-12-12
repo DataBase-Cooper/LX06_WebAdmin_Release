@@ -92,13 +92,13 @@ greeting_packet=codec.encode_pcm(16000,wave(650,2200))
 other_voice=codec.encode_pcm(16000,wave(990,4200))
 
 
-def synth(expected, packet, transcript=None, aborted=False):
+def synth(expected, packet, transcript=None, aborted=False, prefix="请只说："):
     def handle(conn):
         send_server_text(conn, HELLO)
         start=receive_text(conn)
         assert start["state"]=="start" and start["mode"]=="auto"
         request=receive_text(conn)
-        assert request["state"]=="detect" and request["text"]==f"复述{expected}"
+        assert request["state"]=="detect" and request["text"]==f"{prefix}{expected}", request
         send_server_text(conn, dict(type="tts",state="start"))
         send_server_text(conn, dict(type="tts",state="sentence_start",
                                     text=expected if transcript is None else transcript))
@@ -109,7 +109,7 @@ def synth(expected, packet, transcript=None, aborted=False):
 
 
 def cache_key(directory, url, text):
-    key=hashlib.sha256(f"XZG1\n{url}\n02:00:00:00:00:01\ngreeting-test-client\n{text}".encode()).hexdigest()
+    key=hashlib.sha256(f"XZG2\n{url}\n02:00:00:00:00:01\ngreeting-test-client\n{text}".encode()).hexdigest()
     return directory/"greetings"/key
 
 
@@ -528,9 +528,28 @@ def test_manual_first_voice(directory, strong, greeting_echo=False, music=False)
     if greeting_echo:
         assert b"LOCAL_GREETING_INPUT_GUARDED" in result.stderr
 
+def test_unnatural_transcript_retry_and_reject(directory):
+    with gateway(
+        synth("我在呢", greeting_packet, "你要我复述什么呀", prefix="请只说："),
+        synth("我在呢", other_voice, "我在呢！", prefix="请直接说："),
+        synth("你好！", greeting_packet, "你要我复述什么呀", prefix="请只说："),
+        synth("你好！", greeting_packet, "不好意思我没听清楚", prefix="请直接说："),
+        synth("你好！", greeting_packet, "你好呀！我是路遥，今天过得怎么样？", prefix="请原样读出："),
+    ) as url:
+        settings=env(directory,url,["我在呢","你好！"])
+        old=put_fixture(directory,url,"你好！")
+        old_contents=old.read_bytes()
+        refreshed=run(["--greeting-refresh"],settings)
+        assert refreshed.returncode==1 and b"2/2" in refreshed.stdout,refreshed
+        assert "不自然" in refreshed.stdout.decode(),refreshed.stdout.decode()
+        assert other_voice in cache_key(directory,url,"我在呢").read_bytes()
+        assert old.read_bytes()==old_contents
+
+
 with tempfile.TemporaryDirectory(prefix="xz-greeting-runtime-") as temp:
     home=Path(temp)
-    for name, test in (("generation",test_generator),("cache-permissions",test_cache_permissions),("delayed",test_delayed),
+    for name, test in (("generation",test_generator),("unnatural-retry-reject",test_unnatural_transcript_retry_and_reject),
+                       ("cache-permissions",test_cache_permissions),("delayed",test_delayed),
                        ("retry",lambda d:test_delayed(d,retry=True)),
                        ("empty",lambda d:test_delayed(d,False)),("failed",test_rejected_connection),
                        ("overflow",test_overflow),("long-greeting",test_long_greeting),("missing-cache-listen-first",test_listen_first_with_missing_audio),

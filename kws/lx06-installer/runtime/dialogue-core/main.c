@@ -62,11 +62,15 @@ struct core {
     pid_t adapter_pid;uint64_t adapter_kill_ms,started_ms,closed_ms;
     uint64_t synthesis_sequence,pcm_at_ms,synthetic_utterance;
     unsigned rate,backend_rate; /* reactor and player-worker ownership differ */
-    int account_done,greeting,tts_ready;
+    int account_done,greeting,tts_ready,end_after_reply;
     char greeting_text[241];
     int local_greeting, greeting_fd;
     unsigned greeting_rate, greeting_channels, greeting_bytes;
     off_t greeting_offset;
+    unsigned char *greeting_rec;
+    size_t greeting_rec_len;
+    unsigned greeting_rec_rate;
+    int greeting_rec_overflow;
     dc_wire_packet commands[COMMANDS],pending_audio;
     unsigned command_head,command_count;int have_audio;
 };
@@ -90,7 +94,53 @@ static unsigned number(const char *name,unsigned fallback,unsigned low,unsigned 
     const char *v=getenv(name);char *end;unsigned long n;if(!v)return fallback;
     errno=0;n=strtoul(v,&end,10);return errno||!*v||*end||n<low||n>high?fallback:(unsigned)n;
 }
-static void note(const char *event,uint64_t value){fprintf(stderr,"dialogue-core: event=%s value=%llu at=%llu\n",event,(unsigned long long)value,(unsigned long long)now_ms());}
+static int note_verbose(void){
+#ifdef DC_CORE_HOST_FIXTURE
+    return 1;
+#else
+    static int cached=-1;
+    if(cached<0){
+        const char *v=getenv("DC_TRACE_EVENTS");
+        cached=(v&&!strcmp(v,"1"))||getenv("DC_EXPECT_QUESTION_1")!=NULL;
+    }
+    return cached;
+#endif
+}
+static void note(const char *event,uint64_t value){
+    if(note_verbose())
+        fprintf(stderr,"dialogue-core: event=%s value=%llu at=%llu\n",event,(unsigned long long)value,(unsigned long long)now_ms());
+}
+static void log_human(const char *tag,const char *text){
+    if(!tag||!text||!*text)return;
+    time_t now=time(NULL);
+    struct tm tmv;
+    char ts[32]="";
+    if(localtime_r(&now,&tmv))
+        (void)strftime(ts,sizeof ts,"%Y-%m-%d %H:%M:%S ",&tmv);
+    char clean[1204];
+    size_t out=0;
+    for(const unsigned char *p=(const unsigned char *)text;*p&&out<1200;++p){
+        unsigned char ch=*p;
+        if(ch=='\r'||ch=='\n'||ch=='\t'){
+            if(out&&clean[out-1]!=' ')clean[out++]=' ';
+            continue;
+        }
+        if(ch<0x20)continue;
+        if(ch>=0x80){
+            size_t w=(ch>=0xf0)?4:(ch>=0xe0)?3:(ch>=0xc0)?2:1;
+            if(out+w>1200)break;
+            for(size_t k=0;k<w&&p[k];++k)clean[out++]=(char)p[k];
+            p+=w-1;
+        } else {
+            clean[out++]=(char)ch;
+        }
+    }
+    while(out&&clean[out-1]==' ')--out;
+    clean[out]=0;
+    if(!out)return;
+    fprintf(stderr,"%s[%s] %s\n",ts,tag,clean);
+    fflush(stderr);
+}
 static int owned(void) {
 #ifdef DC_CORE_HOST_FIXTURE
     if(!strcmp(env("DC_HOST_FIXTURE","0"),"1"))return 1;
@@ -142,6 +192,7 @@ static void stop_local(void *context,dc_tag tag) {
         if(status==-ESTALE)return;
         if(status){c->failed=1;return;}
         c->stopping_player=1;
+        log_human("警告","已打断当前播报");
     }
     if(!dc_media_cue_active(&c->cue)||c->cue.tag.session_epoch==tag.session_epoch)stop_cue(c);
     c->player_live=c->player_sealed=0;
@@ -158,19 +209,21 @@ static void cancel_remote(void *context,dc_tag tag) {
     struct core *c=context;uint64_t now=now_ms();
     if(c->tts)(void)dc_tts_cancel(c->tts,tag,now);
     if(c->account)(void)dc_account_cancel(c->account,tag,now);
-    c->account_done=0;c->greeting=0;
+    c->account_done=0;c->greeting=0;c->end_after_reply=0;
     if(c->local_greeting) {
         if(c->greeting_fd>=0)close(c->greeting_fd);
         c->greeting_fd=-1;c->local_greeting=0;
         if(c->audio)dc_audio_route_local_greeting_done(c->route,tag);
     } else if(c->audio&&dc_audio_route_cancel(c->route,tag,now))c->failed=1;
+    free(c->greeting_rec);c->greeting_rec=NULL;c->greeting_rec_len=0;c->greeting_rec_overflow=0;
     note("cancel_queued",tag.reply_generation);
 }
 static int question(void *context,dc_tag tag,const char *text) {
-    struct core *c=context;c->synthesis_sequence=0;c->account_done=0;c->greeting=0;
+    struct core *c=context;c->synthesis_sequence=0;c->account_done=0;c->greeting=0;c->end_after_reply=0;
     /* These are trusted metadata/result interfaces, not model text inputs. */
     if(c->phone||c->action_result)return -1;
     note("complete_question",tag.utterance_id);
+    if(text&&*text)log_human("我说",text);
     /* Opt-in acceptance observation exports only an expected fixed-phrase
      * match. Unknown user text, hashes and transcripts are never logged. */
     if(getenv("DC_EXPECT_QUESTION_1")) {
@@ -240,6 +293,60 @@ static int start_local_greeting(struct core *c,uint64_t now) {
     dc_session_spoken(&c->session,tag,c->greeting_text,now);
     note("local_greeting",tag.reply_generation);
     return 1;
+}
+static void greeting_put_le(unsigned char *p,unsigned v,unsigned n) {
+    for(unsigned i=0;i<n;i++)p[i]=(unsigned char)((v>>(8*i))&0xffu);
+}
+static int greeting_write_all(int fd,const void *data,size_t len) {
+    const unsigned char *p=data;
+    while(len){
+        ssize_t n=write(fd,p,len);
+        if(n<0&&errno==EINTR)continue;
+        if(n<=0)return -1;
+        p+=n;len-=(size_t)n;
+    }
+    return 0;
+}
+static void save_greeting_cache(struct core *c) {
+    if(c->audio||c->phone||c->action_result||c->local_greeting||!c->greeting||
+       !c->greeting_rec||!c->greeting_rec_len||c->greeting_rec_overflow||
+       c->closing||c->failed||!c->greeting_text[0])return;
+    unsigned rate=c->greeting_rec_rate;
+    if(rate!=8000&&rate!=16000&&rate!=24000&&rate!=48000)return;
+    const char *name=getenv("LX06_SCRIPT_ID");
+    if((!name||!*name)&&c->script){
+        const char *slash=strrchr(c->script,'/');
+        name=slash?slash+1:c->script;
+    }
+    if(!name||!*name)return;
+    size_t tlen=strnlen(c->greeting_text,GREETING_TEXT_BYTES);
+    if(!tlen||tlen>=GREETING_TEXT_BYTES)return;
+    int dir=greeting_script_dir(name,1);
+    if(dir<0)return;
+    char tmp[64];
+    snprintf(tmp,sizeof tmp,".pending.%ld",(long)getpid());
+    unlinkat(dir,tmp,0);
+    int fd=openat(dir,tmp,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
+    if(fd<0){close(dir);return;}
+    char stored[GREETING_TEXT_BYTES]={0};
+    memcpy(stored,c->greeting_text,tlen);
+    unsigned char hdr[44]={0};
+    unsigned bytes=(unsigned)c->greeting_rec_len;
+    memcpy(hdr,"RIFF",4);greeting_put_le(hdr+4,bytes+36,4);
+    memcpy(hdr+8,"WAVEfmt ",8);greeting_put_le(hdr+16,16,4);
+    greeting_put_le(hdr+20,1,2);greeting_put_le(hdr+22,1,2);
+    greeting_put_le(hdr+24,rate,4);greeting_put_le(hdr+28,rate*2,4);
+    greeting_put_le(hdr+32,2,2);greeting_put_le(hdr+34,16,2);
+    memcpy(hdr+36,"data",4);greeting_put_le(hdr+40,bytes,4);
+    int ok=!greeting_write_all(fd,stored,sizeof stored)&&
+           !greeting_write_all(fd,hdr,sizeof hdr)&&
+           !greeting_write_all(fd,c->greeting_rec,c->greeting_rec_len)&&
+           !fsync(fd)&&!renameat(dir,tmp,dir,GREETING_FILE);
+    close(fd);
+    if(!ok)unlinkat(dir,tmp,0);
+    else (void)fsync(dir);
+    close(dir);
+    free(c->greeting_rec);c->greeting_rec=NULL;c->greeting_rec_len=0;
 }
 static void pump_local_greeting(struct core *c,uint64_t now) {
     if(c->greeting_fd<0)return;
@@ -365,8 +472,14 @@ static void player_events(struct core *c,uint64_t now) {
                 if(c->audio)dc_audio_route_local_greeting_done(c->route,e.tag);
             }
             if(c->account_done&&(!c->tts||!dc_tts_slots(c->tts))) {
-                (void)dc_session_reply_done(&c->session,e.tag,now);c->greeting=0;
-                if(c->audio&&dc_audio_route_played(c->route,e.tag)>0)(void)command(c,DC_CMD_RESUME,0,0,0,NULL,0);
+                c->greeting=0;
+                if(c->end_after_reply){
+                    c->end_after_reply=0;
+                    (void)dc_session_close(&c->session,now);
+                } else {
+                    (void)dc_session_reply_done(&c->session,e.tag,now);
+                    if(c->audio&&dc_audio_route_played(c->route,e.tag)>0)(void)command(c,DC_CMD_RESUME,0,0,0,NULL,0);
+                }
             }
         }
     }
@@ -374,7 +487,7 @@ static void player_events(struct core *c,uint64_t now) {
 static void tts_bootstrap(struct core *c,uint64_t now) {
     if(!c->bootstrap)return;
     int ready=dc_bootstrap_tick(c->bootstrap,now);
-    if(ready<0&&!c->closing){note("bootstrap_error",dc_bootstrap_error(c->bootstrap));c->failed=1;return;}
+    if(ready<0&&!c->closing){note("bootstrap_error",dc_bootstrap_error(c->bootstrap));log_human("错误","语音播报初始化失败，已结束对话");c->failed=1;return;}
     if(ready>0&&!c->closing&&!c->tts) {
         dc_tts_config tc={dc_bootstrap_socket(c->bootstrap),env("LX06_NATIVE_TTS_DECODER","/usr/lib/lx06/native-url-audio"),dc_bootstrap_broker_pid(c->bootstrap)};
         c->tts=dc_tts_create(&tc);
@@ -386,14 +499,36 @@ static void text_audio(struct core *c,uint64_t now) {
     dc_account_event ae;
     for(unsigned budget=0;c->account&&budget<4&&dc_account_poll(c->account,now,&ae)>0;budget++) {
         if(!dc_tag_equal(ae.tag,c->session.control.tag))continue;
-        if(ae.type==DC_ACCOUNT_ERROR){note("account_error",ae.error);c->failed=1;return;}
-        if(ae.type==DC_ACCOUNT_DONE){c->account_done=1;note("model_done",ae.tag.reply_generation);}
+        if(ae.type==DC_ACCOUNT_ERROR){
+            note("account_error",ae.error);
+            const char *msg="模型请求失败，请检查账号登录状态或网络";
+            if(ae.error==DC_ACCOUNT_ERR_TIMEOUT)msg="模型响应超时，请稍后再试";
+            else if(ae.error==DC_ACCOUNT_ERR_LIMIT)msg="回复内容过长，已中止本次播报";
+            else if(ae.error==DC_ACCOUNT_ERR_PROTOCOL)msg="云端返回格式异常，请稍后重试";
+            else if(ae.error==DC_ACCOUNT_ERR_IO)msg="与模型服务通信中断";
+            log_human("错误",msg);
+            c->failed=1;return;
+        }
+        if(ae.type==DC_ACCOUNT_DONE){
+            c->account_done=1;if(ae.end_dialog)c->end_after_reply=1;note("model_done",ae.tag.reply_generation);
+            const char *ans=dc_account_last_answer(c->account);
+            if(ans&&*ans)log_human("回复",ans);
+        }
         if(ae.type==DC_ACCOUNT_DELTA)note("model_delta_bytes",ae.length);
+    }
+    /* Silent immediate close (e.g. music/story playback started with end_dialog=true
+     * and zero delta) — do not wait for cloud TTS warm-up or synthesis! */
+    if(!c->local_greeting&&c->session.control.reply_live&&c->account_done&&
+       c->end_after_reply&&c->account&&dc_account_drained(c->account)&&
+       !c->player_live&&!c->stopping_player&&(!c->tts||!dc_tts_slots(c->tts))){
+        c->end_after_reply=0;
+        (void)dc_session_close(&c->session,now);
+        return;
     }
     if(!c->tts)return;
     dc_tts_event te;
     for(unsigned budget=0;budget<8&&dc_tts_poll(c->tts,now,&te)>0;budget++) {
-        if(te.type==DC_TTS_ERROR){note("tts_error",te.error);c->failed=1;return;}
+        if(te.type==DC_TTS_ERROR){note("tts_error",te.error);log_human("错误","语音合成失败，已停止本次播报");c->failed=1;return;}
         if(te.type==DC_TTS_SEGMENT_DONE)note("segment_done",te.segment_sequence);
         if(te.type==DC_TTS_WARM_READY) {
             c->tts_ready=1;
@@ -422,11 +557,26 @@ static void text_audio(struct core *c,uint64_t now) {
         if(!dc_tag_equal(view.tag,c->session.control.tag)){c->failed=1;return;}
         int r=begin_player(c,view.tag,view.rate);if(r==-EAGAIN)break;if(r){c->failed=1;return;}
         r=dc_io_player_write(c->player,view.tag,view.data,view.bytes);if(r==-EAGAIN)break;if(r){c->failed=1;return;}
+        if(!c->audio&&!c->phone&&!c->action_result&&c->greeting&&!c->local_greeting&&!c->greeting_rec_overflow){
+            const size_t cap=GREETING_WAV_MAX-44;
+            if(!c->greeting_rec){c->greeting_rec=malloc(cap);c->greeting_rec_rate=view.rate;c->greeting_rec_len=0;}
+            if(c->greeting_rec&&c->greeting_rec_rate==view.rate&&view.bytes<=cap-c->greeting_rec_len){
+                memcpy(c->greeting_rec+c->greeting_rec_len,view.data,view.bytes);
+                c->greeting_rec_len+=view.bytes;
+            } else {
+                c->greeting_rec_overflow=1;
+                free(c->greeting_rec);c->greeting_rec=NULL;c->greeting_rec_len=0;
+            }
+        }
         c->pcm_at_ms=now;(void)dc_tts_consume_pcm(c->tts,view.tag,view.segment_sequence,view.bytes);
     }
     if(!c->local_greeting&&c->session.control.reply_live&&c->account_done&&(c->greeting||(c->account&&dc_account_drained(c->account)))&&!dc_tts_slots(c->tts)) {
+        if(c->greeting&&c->greeting_rec)save_greeting_cache(c);
         if(c->player_live&&!c->player_sealed){(void)dc_io_player_finish(c->player,c->session.control.tag);c->player_sealed=1;}
-        else if(!c->player_live&&!c->stopping_player)(void)dc_session_reply_done(&c->session,c->session.control.tag,now);
+        else if(!c->player_live&&!c->stopping_player){
+            if(c->end_after_reply){c->end_after_reply=0;(void)dc_session_close(&c->session,now);}
+            else (void)dc_session_reply_done(&c->session,c->session.control.tag,now);
+        }
     }
     /* A segment gap is THINKING, never END; next PCM restores speaking. */
     if(c->session.control.reply_live&&c->session.control.state==DC_SPEAKING&&now>c->pcm_at_ms+250&&dc_io_player_queued(c->player)==0)
@@ -729,9 +879,18 @@ int main(int argc,char **argv) {
     }
 #endif
     if(dc_session_open(&c->session,epoch,&config,&ops,phone||action_result?c->mode_request.wake:audio?(argc>3?argv[3]:""):(argc>4?argv[4]:""),c->started_ms)){c->failed=1;goto cleanup;}
+    if(!action_result)log_human("信息","已唤醒，开始对话");
 #ifdef LX06_PHONE_PROFILE_RUNTIME
     if(phone)goto run;
 #endif
+    if(account_mode){
+        const char *greeting=env("MODEL_GREETING","我在呢，请说。");
+        if(strlen(greeting)>=sizeof c->greeting_text){c->failed=1;goto run;}
+        strcpy(c->greeting_text,greeting);
+        /* Kick off local cached greeting playback immediately so ALSA opens
+         * and speaks IN PARALLEL while ASR, mic capture and cloud TTS warm up. */
+        if(start_local_greeting(c,now_ms()))pump_local_greeting(c,now_ms());
+    }
     trace_startup(9);c->asr=lx06_control_asr_open_profile(getenv("LX06_CONTROL_ASR_SOCKET"),LX06_ASR_QUESTION);
     trace_startup(10);c->capture=dc_io_capture_open_mode(env("DC_MIC_DIRECTORY","/tmp/lx06-mic"),"account",!strcmp(env("DC_MIC_FORMAT","LXA2"),"LXA1")?DC_IO_CAPTURE_LXA1:DC_IO_CAPTURE_LXA2);
     if(!c->asr||!c->capture){c->failed=1;goto run;}
@@ -751,10 +910,11 @@ int main(int argc,char **argv) {
             .snapshot_client_path=env("DC_TTS_SNAPSHOT_CLIENT","/usr/lib/lx06/native-config-snapshot-client"),
             .sdk_path=env("LX06_NATIVE_TTS_SDK","/usr/lib/libaivs_sdk.so"),.mico_comm="mico_aivs_lab"};
         c->bootstrap=dc_bootstrap_create(epoch,&bc,now_ms());if((!action_result&&!c->account)||!c->bootstrap){c->failed=1;goto run;}
-        const char *greeting=action_result?dc_mode_action_text(&c->mode_request):env("MODEL_GREETING","我在呢，请说。");
-        if(strlen(greeting)>=sizeof c->greeting_text){c->failed=1;goto run;}
-        strcpy(c->greeting_text,greeting);
-        if(account_mode)(void)start_local_greeting(c,now_ms());
+        if(action_result){
+            const char *greeting=dc_mode_action_text(&c->mode_request);
+            if(strlen(greeting)>=sizeof c->greeting_text){c->failed=1;goto run;}
+            strcpy(c->greeting_text,greeting);
+        }
     }
 run:
     while(
@@ -808,6 +968,7 @@ run:
         (void)poll(waits,4,5);
     }
 cleanup:
+    if(!action_result)log_human("信息",c->failed?"本次对话异常结束":"本次对话已结束");
     if(c->session.control.tag.session_epoch&&!c->closing)(void)dc_session_close(&c->session,now_ms());
 #ifdef LX06_PHONE_PROFILE_RUNTIME
     if(c->phone_runtime){
@@ -819,6 +980,7 @@ cleanup:
     if(c->asr)lx06_control_asr_close(c->asr);
     if(c->capture)dc_io_capture_close(c->capture);
     if(c->greeting_fd>=0)close(c->greeting_fd);
+    free(c->greeting_rec);c->greeting_rec=NULL;
     dc_io_player_destroy(c->player);dc_io_alsa_destroy(c->alsa);dc_voice_guard_destroy(c->guard);dc_audio_route_destroy(c->route);
     if(c->account)(void)dc_account_destroy(c->account);
     if(c->tts)(void)dc_tts_destroy(c->tts);

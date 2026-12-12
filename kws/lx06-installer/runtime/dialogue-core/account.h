@@ -39,7 +39,8 @@ int dc_account_parse_declaration(const void *bytes, size_t length);
 
 typedef struct dc_account dc_account;
 enum dc_account_event_type {
-    DC_ACCOUNT_DELTA = 1, DC_ACCOUNT_PHRASE, DC_ACCOUNT_DONE, DC_ACCOUNT_ERROR
+    DC_ACCOUNT_DELTA = 1, DC_ACCOUNT_PHRASE, DC_ACCOUNT_DONE, DC_ACCOUNT_ERROR,
+    DC_ACCOUNT_END_DIALOG
 };
 enum dc_account_error {
     DC_ACCOUNT_ERR_IO = 1, DC_ACCOUNT_ERR_PROTOCOL, DC_ACCOUNT_ERR_LIMIT,
@@ -51,6 +52,7 @@ typedef struct dc_account_event {
     uint64_t segment_sequence;
     uint64_t at_ms;
     enum dc_account_error error;
+    int end_dialog;
     size_t length;
     char text[DC_ACCOUNT_DELTA_CAP];
 } dc_account_event;
@@ -93,6 +95,7 @@ int dc_account_busy(const dc_account *);
 int dc_account_drained(const dc_account *);
 unsigned dc_account_retired(const dc_account *);
 unsigned dc_account_history_count(const dc_account *);
+const char *dc_account_last_answer(const dc_account *);
 /* Numeric accounting for resource/fixture reports; never contains text. */
 size_t dc_account_storage_bytes(void);
 #endif

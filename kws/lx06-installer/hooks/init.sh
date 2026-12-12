@@ -34,8 +34,27 @@ mkdir /tmp/lx06-user-startup.once 2>/dev/null || exit 0
 
 user_startup() {
 
-    # 等网络/服务稳定（设备无 ping，纯 sleep）
-    sleep 15
+    # 等 DHCP 写好默认路由和 nameserver 再拉自启项。
+    # 原先的 sleep 15 只在本函数里空等，/data/init.d 在它之前就已经启动。
+    i=0
+    while [ "$i" -lt 25 ]; do
+        if grep -q '^nameserver' /tmp/resolv.conf.auto 2>/dev/null || grep -q '^nameserver' /tmp/resolv.conf 2>/dev/null; then
+            route -n 2>/dev/null | grep -q '^0.0.0.0' && break
+        fi
+        i=$((i + 1))
+        sleep 1
+    done
+
+    # ---- /data/init.d/*：DNS 就绪（或等满 25 秒）后才拉起 ----
+    if [ -d /data/init.d ]; then
+        for f in /data/init.d/*; do
+            [ -e "$f" ] || continue
+            case "$f" in
+                *.sh) ( sh "$f" </dev/null >/dev/null 2>&1 & ) ;;
+                *)    ( "$f" </dev/null >/dev/null 2>&1 & ) ;;
+            esac
+        done
+    fi
 
     # ---- 在这里追加你的其他常驻自启项（受同一原子锁保护）----
     # 业务块由部署脚本幂等写入（start/end 两行注释标记包裹），刷机包默认不含。
@@ -43,16 +62,6 @@ user_startup() {
 }
 
 # ---- /data/init.d/*：刷机烘焙的开机自启程序（一次性任务）----
-if [ -d /data/init.d ]; then
-    for f in /data/init.d/*; do
-        [ -e "$f" ] || continue
-        case "$f" in
-            *.sh) ( sh "$f" </dev/null >/dev/null 2>&1 & ) ;;
-            *)    ( "$f" </dev/null >/dev/null 2>&1 & ) ;;
-        esac
-    done
-fi
-
 # 后台启动不阻塞；输出走 keeper 受限管道，不另建无限增长的启动日志。
 user_startup &
 

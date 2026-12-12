@@ -1,12 +1,19 @@
 /* Exercise the production webd OTA receiver, without starting services/ports. */
+static const char *stream_fixture;
+static int test_bad_blocks_hook(int mtd_num);
+#define OTA_TEST_BAD_BLOCKS_HOOK(num) test_bad_blocks_hook(num)
 #include "../hooks/webd/webd.c"
 #include <assert.h>
 
-static const char *stream_fixture;
+static int test_bad_blocks_hook(int mtd_num) {
+    if (stream_fixture && !strcmp(stream_fixture, "bad-blocks-reject") && mtd_num == 5) return 2;
+    return -1;
+}
 static const char *boot_fixture;
 #define TEST_BOOT RUNLOGDIR "/boot1.bin"
 #define TEST_SYSTEM RUNLOGDIR "/system1.bin"
 #define TEST_ENV RUNLOGDIR "/committed"
+#define TEST_ENV_TRY RUNLOGDIR "/commit-try"
 #define TEST_REBOOT RUNLOGDIR "/rebooted"
 
 #ifdef __USE_FILE_OFFSET64
@@ -114,6 +121,16 @@ int __wrap_execl(const char *path, const char *arg, ...) {
         assert(!strcmp(path, "/usr/bin/fw_env") && !strcmp(arg, "fw_env"));
         if (!strcmp(action, "-s")) {
             assert(!strcmp(key, "boot_part") && !strcmp(va_arg(ap, const char *), "boot1"));
+            if (!strcmp(stream_fixture, "commit-silent-fail-retry") && access(TEST_ENV_TRY, F_OK) != 0) {
+                static const char diag[] = "[ubootenv] write error\nCannot write /dev/nand_env: -5\n";
+                record(TEST_ENV_TRY);
+                (void)!write(STDOUT_FILENO, diag, sizeof(diag) - 1);
+                _exit(0); /* vendor fw_env exits 0 despite write error! */
+            }
+            if (!strcmp(stream_fixture, "commit-readback-retry") && access(TEST_ENV_TRY, F_OK) != 0) {
+                record(TEST_ENV_TRY);
+                _exit(0); /* silently fails without writing TEST_ENV; readback catches it */
+            }
             record(TEST_ENV);
             _exit(0);
         }
@@ -247,13 +264,20 @@ static int check_stream_install(const char *path) {
     while ((n = fread(chunk, 1, sizeof(chunk), package)) > 0) ota_http_data(&c, chunk, n);
     assert(!ferror(package) && c.fd == -1 && !ota_active);
     receive_reply(peer, result, sizeof(result));
-    if (!strcmp(stream_fixture, "slot-root-too-small") || !strcmp(stream_fixture, "slot-boot-geometry")) {
-        int small_root = !strcmp(stream_fixture, "slot-root-too-small");
+    if (!strcmp(stream_fixture, "slot-root-too-small") || !strcmp(stream_fixture, "slot-boot-geometry") ||
+        !strcmp(stream_fixture, "bad-blocks-reject")) {
+        int small_root = !strcmp(stream_fixture, "slot-root-too-small") || !strcmp(stream_fixture, "bad-blocks-reject");
         assert(strstr(result, small_root ? "HTTP/1.1 413 " : "HTTP/1.1 422 "));
         assert(strstr(result, small_root ? "rootfs_too_large_for_slot" : "boot_geometry_unexpected"));
         assert(strstr(result, "\"source\":\"boot0\",\"target\":\"boot1\",\"system_partition\":\"system1\""));
-        assert(strstr(result, small_root ? "\"rootfs_slot_bytes\":40894464" : "\"boot1_bytes\":6160384"));
-        assert(strstr(result, "\"kernel_size\":6291456") && strstr(result, "\"rootfs_size\":41349120"));
+        if (!strcmp(stream_fixture, "bad-blocks-reject")) {
+            /* mtd5 raw 40 MiB (41943040) - 2*128 KiB bad blocks (262144) = 41680896 */
+            assert(strstr(result, "\"rootfs_slot_bytes\":41680896"));
+            assert(strstr(result, "\"rootfs_bad_blocks\":2"));
+        } else {
+            assert(strstr(result, small_root ? "\"rootfs_slot_bytes\":40894464" : "\"boot1_bytes\":6160384"));
+            assert(strstr(result, "\"kernel_size\":6291456") && strstr(result, "\"rootfs_size\":41349120"));
+        }
         assert(!strstr(result, "\"receipt\":") && !ota_verified.token[0]);
         assert(access(TEST_BOOT, F_OK) && access(TEST_SYSTEM, F_OK) && access(TEST_ENV, F_OK));
         assert(!fclose(package));
@@ -311,12 +335,19 @@ static int check_stream_install(const char *path) {
         puts("expired");
         return 0;
     }
-    if (!strcmp(stream_fixture, "preflight-memory")) {
+    if (!strcmp(stream_fixture, "preflight-memory") || !strcmp(stream_fixture, "graceful-reject-no-rst")) {
         FILE *mem = fopen(OTA_MEMINFO_PATH, "w");
-        assert(mem && fputs("MemAvailable: 12000 kB\n", mem) >= 0 && !fclose(mem));
+        assert(mem && fputs("MemAvailable: 8000 kB\n", mem) >= 0 && !fclose(mem));
         rewind(package);
         peer = connected_peer(&c, "install", "test-session", receipt, length, 0);
-        assert(fread(chunk, 1, 113, package) == 113 && !write_all(peer, chunk, 113));
+        if (!strcmp(stream_fixture, "graceful-reject-no-rst")) {
+            /* Push 16 KiB of unread body before rejection: graceful close must NOT RST */
+            char extra_body[16384];
+            memset(extra_body, 'A', sizeof(extra_body));
+            assert(!write_all(peer, extra_body, sizeof(extra_body)));
+        } else {
+            assert(fread(chunk, 1, 113, package) == 113 && !write_all(peer, chunk, 113));
+        }
         start_stream(&c);
         receive_reply(peer, result, sizeof(result));
         assert(!strncmp(result, "HTTP/1.1 503 ", 13) && strstr(result, "insufficient_memory"));
@@ -332,8 +363,8 @@ static int check_stream_install(const char *path) {
         char *rejection = strstr(result, "\"rejection\":{");
         assert(rejection && strstr(rejection, "\"phase\":\"preflight\"") && strstr(rejection, "\"error\":\"insufficient_memory\""));
         assert(strstr(rejection, "\"source\":\"boot0\",\"target\":\"boot1\""));
-        assert(strstr(rejection, "\"http_status\":503") && strstr(rejection, "\"mem_available_kb\":12000") &&
-               strstr(rejection, "\"mem_required_kb\":16448"));
+        assert(strstr(rejection, "\"http_status\":503") && strstr(rejection, "\"mem_available_kb\":8000") &&
+               strstr(rejection, "\"mem_required_kb\":10304"));
         ota_status_json_get(rejection, "attempt", reported, sizeof(reported));
         assert(!strcmp(reported, attempt));
         assert(!fclose(package));
@@ -358,14 +389,24 @@ static int check_stream_install(const char *path) {
             break;
         }
     }
+    if (!strcmp(stream_fixture, "post-upload-halfclose")) {
+        /* Client sends 100% of verified bytes then immediately half-closes TCP */
+        assert(shutdown(peer, SHUT_WR) == 0);
+    }
     fclose(package);
     receive_reply(peer, result, sizeof(result));
     int status;
     assert(wait(&status) > 0 && WIFEXITED(status));
-    if (!strcmp(stream_fixture, "success") || !strcmp(stream_fixture, "slot-boot-unequal")) {
+    if (!strcmp(stream_fixture, "success") || !strcmp(stream_fixture, "slot-boot-unequal") ||
+        !strcmp(stream_fixture, "post-upload-halfclose") ||
+        !strcmp(stream_fixture, "commit-silent-fail-retry") ||
+        !strcmp(stream_fixture, "commit-readback-retry")) {
         assert(WEXITSTATUS(status) == 0 && strstr(result, "\"install_accepted\":true"));
         assert(strstr(result, "\"source_boot_id\":\"11111111-1111-1111-1111-111111111111\""));
         assert(access(TEST_ENV, F_OK) == 0 && access(TEST_REBOOT, F_OK) == 0);
+        if (!strcmp(stream_fixture, "commit-silent-fail-retry") ||
+            !strcmp(stream_fixture, "commit-readback-retry"))
+            assert(access(TEST_ENV_TRY, F_OK) == 0);
     } else {
         assert(WEXITSTATUS(status) == 1 && access(TEST_ENV, F_OK) != 0 && access(TEST_REBOOT, F_OK) != 0);
         const char *reason = !strcmp(stream_fixture, "tamper") ? "upload_changed" :

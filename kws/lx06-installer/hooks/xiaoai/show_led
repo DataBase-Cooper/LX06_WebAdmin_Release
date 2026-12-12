@@ -1,0 +1,81 @@
+#!/bin/sh
+# LX06 dialogue light lease
+# The managed session owns dialogue effects 1, 2, 3, 9, 11 and suspends the
+# music pattern (14) while it holds the light lease.
+case "$0:${1:-}" in
+    *shut_led:1|*shut_led:2|*shut_led:3|*show_led:14|*shut_led:14)
+        _lx06_led_dir=/tmp/lx06-dialog-led
+        if [ -x /usr/bin/flock ]; then
+            (umask 077; mkdir "$_lx06_led_dir") 2>/dev/null || :
+            if [ -d "$_lx06_led_dir" ] && [ ! -L "$_lx06_led_dir" ] &&
+               [ -O "$_lx06_led_dir" ] && [ ! -L "$_lx06_led_dir/lease" ]; then
+                umask 077
+                exec 9>>"$_lx06_led_dir/lease"
+                /usr/bin/flock -n -x 9 || exit 0
+            fi
+        fi
+        ;;
+    *show_led:1|*show_led:2|*show_led:3|*show_led:9|*shut_led:9|*show_led:11|*shut_led:11)
+        _lx06_led_dir=/tmp/lx06-dialog-led
+        if [ -x /usr/bin/flock ]; then
+            (umask 077; mkdir "$_lx06_led_dir") 2>/dev/null || :
+            if [ -d "$_lx06_led_dir" ] && [ ! -L "$_lx06_led_dir" ] &&
+               [ -O "$_lx06_led_dir" ] && [ ! -L "$_lx06_led_dir/lease" ]; then
+                umask 077
+                exec 9>>"$_lx06_led_dir/lease"
+                if ! /usr/bin/flock -n -x 9; then
+                    [ -x /usr/lib/lx06/xiaoai/session-run ] &&
+                        /usr/lib/lx06/xiaoai/session-run busy >/dev/null 2>&1 && exit 0
+                fi
+            fi
+        fi
+        ;;
+esac
+
+#!!!!!!Don't delete log,which is changed pthread_cancel sequence
+case "$0" in
+    *show_led)
+	mode="show"
+    ;;
+    *shut_led)
+	mode="shut"
+    ;;
+esac
+
+[ ! -z $LED_PARENT ] && logger -t ledserver -p 3 "$LED_PARENT call $0 $*"
+#export LED_PARENT=
+
+if [ "$mode" = "show" ]; then
+    si_flag=`cat /tmp/silent.flag`
+    if [ "$si_flag" = "1" ]; then
+        logger -t ledserver -p 3 "silent boot"
+    else
+        case "$1" in
+	    "c")
+	        ubus -t 1 call led shut
+	        logger -t ledserver -p 3 "ubus shut1"
+	        ;;
+	    "8")
+	        OP="$1"
+	        RGB="$2"
+	        ubus -t 1 call led show "{\"L\":$OP, \"rgb\":\"$RGB\"}"
+	        logger -t ledserver -p 3 "ubus show1 $OP"
+	        ;;
+	    *)
+	        OP="$1"
+	        POS="$2"
+	        if [ -n "$POS" ]; then
+		    ubus -t 1 call led show "{\"L\":$OP,\"pos\":$POS}"
+		    logger -t ledserver -p 3 "ubus show2 $OP"
+	        else
+		    ubus -t 1 call led show "{\"L\":$OP}"
+		    logger -t ledserver -p 3 "ubus show3 $OP"
+	        fi
+	        ;;
+        esac
+    fi
+else
+    OP="$1"
+    ubus -t 1 call led shut "{\"L\":$OP}"
+    logger -t ledserver -p 3 "ubus shut2 $OP"
+fi

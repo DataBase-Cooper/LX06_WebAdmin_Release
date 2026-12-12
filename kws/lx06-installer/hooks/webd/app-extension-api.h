@@ -287,15 +287,17 @@ static void h_extension_schema(int fd,const char*query
     if(!ext_query_name(query,name)||ext_schema_load(name,s)!=1) {
         free(s);app_http_error(fd,400,"脚本没有有效的扩展声明");return;
     }
-    char response[3*EXT_CAP+512];
+    const size_t resp_cap=3*EXT_CAP+512;
+    char *response=malloc(resp_cap);
+    if(!response){free(s);app_http_error(fd,503,"内存不足");return;}
 #ifndef LX06_RECOGNITION_EXTENSION_HTTP_FIXTURE
     struct ext_native_entry *entry=NULL;int native=ext_native_load(fd,head,name,s,&entry);
-    if(native<0){free(s);app_http_error(fd,409,"配置尚不能安全读取，请确认脚本与设置依赖后重新读取");return;}
-    if(native)snprintf(response,sizeof response,"{\"ok\":true,\"copy_codes\":%d,\"schema\":%s,\"native_token\":{\"ticket\":\"%s\",\"action\":\"%s\",\"values\":%s}}",!!(app_file_marker_flags(name)&APP_COPY_CODES),s->json,entry->ticket,entry->action,entry->values);
+    if(native<0){free(response);free(s);app_http_error(fd,409,"配置尚不能安全读取，请确认脚本与设置依赖后重新读取");return;}
+    if(native)snprintf(response,resp_cap,"{\"ok\":true,\"copy_codes\":%d,\"schema\":%s,\"native_token\":{\"ticket\":\"%s\",\"action\":\"%s\",\"values\":%s}}",!!(app_file_marker_flags(name)&APP_COPY_CODES),s->json,entry->ticket,entry->action,entry->values);
     else
 #endif
-    snprintf(response,sizeof(response),"{\"ok\":true,\"copy_codes\":%d,\"schema\":%s}",!!(app_file_marker_flags(name)&APP_COPY_CODES),s->json);
-    free(s);send_json(fd,response);
+    snprintf(response,resp_cap,"{\"ok\":true,\"copy_codes\":%d,\"schema\":%s}",!!(app_file_marker_flags(name)&APP_COPY_CODES),s->json);
+    free(s);send_json(fd,response);free(response);
 }
 static void h_extension_state(int fd,const char*query) {
     char name[65],path[128],buf[EXT_EVENT_CAP+256],response[3*EXT_EVENT_CAP+512],options[EXT_EVENT_CAP+1]="{}",values[EXT_EVENT_CAP+1]="null";
@@ -355,7 +357,7 @@ static void h_extension_action(int fd,const char*head,const char*body) {
     char name[65],action[33],job[40],path[128],runner[512],script[256],holder[128];
     struct ext_schema*s=NULL;struct lk_request q;struct lk_reply r;
     xz_json_doc request;
-    int d=-1,f=-1,started=0;uid_t uid=0;const char*error="扩展操作启动失败";
+    int d=-1,f=-1,started=0;uid_t uid=0;char errbuf[256]="";const char*error="扩展操作启动失败";
     if(!ext_same_origin(head)){app_http_error(fd,403,"扩展操作需要同源 JSON 请求");return;}
     if(strlen(body)>EXT_CAP||xz_json_parse(&request,body,strlen(body))||
        !ext_keys(&request,0,"|name||action||values|")||
@@ -415,31 +417,56 @@ static void h_extension_action(int fd,const char*head,const char*body) {
     if(ext_native_save(fd,head,name,action,s,&request,values)){free(s);return;}
 #endif
     ext_reap_idle();ext_job(name,job);
-    ssize_t len=readlink("/proc/self/exe",runner,sizeof(runner)-1);if(len<=0||(size_t)len>=sizeof(runner)-1)goto fail;
+    ssize_t len=readlink("/proc/self/exe",runner,sizeof(runner)-1);if(len<=0||(size_t)len>=sizeof(runner)-1){snprintf(errbuf,sizeof errbuf,"扩展运行器路径读取失败（errno=%d）",errno);error=errbuf;goto fail;}
     runner[len]=0;snprintf(script,sizeof(script),APPPERSIST "/%s",name);
-    d=ext_dir_open(name,1,path,sizeof(path));if(d<0)goto fail;
-    if(fchown(d,0,0)||fchmod(d,0700))goto fail;
+    d=ext_dir_open(name,1,path,sizeof(path));if(d<0){snprintf(errbuf,sizeof errbuf,"扩展临时目录创建失败（errno=%d）",errno);error=errbuf;goto fail;}
+    if(fchown(d,0,0)||fchmod(d,0700)){snprintf(errbuf,sizeof errbuf,"扩展目录权限设置失败（errno=%d）",errno);error=errbuf;goto fail;}
     unlinkat(d,"input.json",0);unlinkat(d,"state.json",0);unlinkat(d,"state.new",0);
     /* Prepare input under a root-only name; publish after keeper assigns UID. */
     unlinkat(d,"input.new",0);
-    if(app_atomic(d,"input.new",body,strlen(body),0600))goto fail;
-    if(ext_save_state(d,1,0,"{\"message\":\"正在启动…\"}"))goto fail;
+    if(app_atomic(d,"input.new",body,strlen(body),0600)){snprintf(errbuf,sizeof errbuf,"扩展输入参数写入 /tmp 失败（errno=%d）",errno);error=errbuf;goto fail;}
+    if(ext_save_state(d,1,0,"{\"message\":\"正在启动…\"}")){snprintf(errbuf,sizeof errbuf,"扩展状态文件写入失败（errno=%d）",errno);error=errbuf;goto fail;}
     memset(&q,0,sizeof(q));q.magic=LK_MAGIC;q.action=LK_START;q.flags=LK_LOG_OFF;
     if((app_file_marker_flags(name)&APP_RUN_ROOT)||
        (!strcmp(action,"regenerate-greeting")&&ext_greeting_field(s)>=0))q.flags|=LK_ROOT;
     strcpy(q.name,job);q.argc=5;
     strcpy(q.argv[0],runner);strcpy(q.argv[1],"--extension-run");strcpy(q.argv[2],path);
     strcpy(q.argv[3],script);strcpy(q.argv[4],action);
-    if(lk_call(&q,&r,LK_START_RPC_MS))goto fail;
+    memset(&r,0,sizeof(r));
+    if(lk_call(&q,&r,LK_START_RPC_MS)) {
+        int e=errno;
+        const char *rsn=(r.magic==LK_MAGIC&&r.reason[0])?r.reason:"";
+        if(r.magic==LK_MAGIC&&r.safe_mode) {
+            if(rsn[0])snprintf(errbuf,sizeof errbuf,"用户程序已进入安全模式（%s），请先在「核心状态」点击「解除安全模式」",rsn);
+            else snprintf(errbuf,sizeof errbuf,"用户程序已进入安全模式，请先在「核心状态」点击「解除安全模式」");
+        } else if(e==EUSERS) {
+            snprintf(errbuf,sizeof errbuf,"并发运行脚本已达上限（%d/%d），请先停止不需要的常驻脚本后再试",LK_MAX_JOBS,LK_MAX_JOBS);
+        } else if(e==ENOMEM) {
+            snprintf(errbuf,sizeof errbuf,"音箱可用内存不足（低于保护阈值），请先停止部分常驻脚本后再试");
+        } else if(e==EBUSY) {
+            snprintf(errbuf,sizeof errbuf,"该扩展操作仍在执行或清理中，请稍等 2 秒后再试");
+        } else if(e==EPERM) {
+            if(rsn[0])snprintf(errbuf,sizeof errbuf,"扩展操作被拒绝启动（%s）",rsn);
+            else snprintf(errbuf,sizeof errbuf,"扩展操作被拒绝启动（脚本开关已关闭或处于安全模式）");
+        } else if(e==ETIMEDOUT||e==EAGAIN) {
+            snprintf(errbuf,sizeof errbuf,"后台守护进程（lx06-keeper）响应超时，请稍后重试");
+        } else if(e==ENOENT||e==ECONNREFUSED) {
+            snprintf(errbuf,sizeof errbuf,"后台守护进程（lx06-keeper）未响应，请稍后重试");
+        } else {
+            snprintf(errbuf,sizeof errbuf,"扩展操作启动失败（errno=%d%s%s）",e,rsn[0]?"：":"",rsn);
+        }
+        error=errbuf;
+        goto fail;
+    }
     started=1;
-    if(!keeper_status_read(1))goto fail;
+    if(!keeper_status_read(1)){snprintf(errbuf,sizeof errbuf,"后台守护进程状态读取失败（errno=%d）",errno);error=errbuf;goto fail;}
     int found=0;
     for(unsigned i=0;i<keeper_cached.jobs;i++)if(!strcmp(keeper_cached.job[i].name,job)) {uid=keeper_cached.job[i].uid;found=1;}
-    if(!found)goto fail;
-    if(ext_cache_handoff(s,d,uid))goto fail;
-    f=app_open_file(d,"input.new",O_RDONLY);if(f<0||fchown(f,uid,uid))goto fail;
+    if(!found){snprintf(errbuf,sizeof errbuf,"扩展配置进程启动后已提前退出，请检查脚本或稍后重试");error=errbuf;goto fail;}
+    if(ext_cache_handoff(s,d,uid)){snprintf(errbuf,sizeof errbuf,"扩展缓存交接失败（errno=%d）",errno);error=errbuf;goto fail;}
+    f=app_open_file(d,"input.new",O_RDONLY);if(f<0||fchown(f,uid,uid)){snprintf(errbuf,sizeof errbuf,"扩展输入文件属主交接失败（errno=%d）",errno);error=errbuf;goto fail;}
     close(f);f=-1;
-    if(fchown(d,uid,uid)||renameat(d,"input.new",d,"input.json"))goto fail;
+    if(fchown(d,uid,uid)||renameat(d,"input.new",d,"input.json")){snprintf(errbuf,sizeof errbuf,"扩展输入参数生效失败（errno=%d）",errno);error=errbuf;goto fail;}
     close(d);free(s);keeper_invalidate();send_json(fd,"{\"ok\":true,\"running\":true}");return;
 fail:
     free(s);

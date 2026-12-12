@@ -156,6 +156,79 @@ static long env_long(const char *name, long fallback, long minimum, long maximum
     return parsed;
 }
 
+static void xz_user_log(const char *tag, const char *text) {
+    if (!tag || !text || !*text) return;
+    char clean[1024];
+    size_t out = 0;
+    const unsigned char *p = (const unsigned char *)text;
+    while (*p && out < sizeof(clean) - 5) {
+        /* Strip internal cloud tool-invocation markers like "% self.music.playback..." */
+        if (strcmp(tag,"新闻原文") && *p == '%' && p[1] == ' ') {
+            const unsigned char *q = p + 2;
+            while (*q && ((*q >= 'a' && *q <= 'z') || (*q >= 'A' && *q <= 'Z') ||
+                          (*q >= '0' && *q <= '9') || *q == '_' || *q == '.' || *q == '-')) q++;
+            if (q > p + 2) {
+                while (*q == ' ' || *q == '.') q++;
+                p = q;
+                continue;
+            }
+        }
+        unsigned char ch = *p;
+        if (ch == '\r' || ch == '\n' || ch == '\t') {
+            if (out && clean[out - 1] != ' ') clean[out++] = ' ';
+            p++;
+            continue;
+        }
+        if (ch < 0x20) { p++; continue; }
+        if (ch >= 0x80) {
+            size_t w = (ch >= 0xf0) ? 4 : (ch >= 0xe0) ? 3 : (ch >= 0xc0) ? 2 : 1;
+            if (out + w >= sizeof(clean) - 1) break;
+            for (size_t k = 0; k < w && p[k]; k++) clean[out++] = (char)p[k];
+            p += w;
+        } else {
+            clean[out++] = (char)ch;
+            p++;
+        }
+    }
+    while (out && clean[out - 1] == ' ') out--;
+    size_t start = 0;
+    while (start < out && clean[start] == ' ') start++;
+    if (start >= out) return;
+    clean[out] = '\0';
+    time_t now = time(NULL);
+    struct tm tmv;
+    char ts[32] = "";
+    if (localtime_r(&now, &tmv))
+        (void)strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S ", &tmv);
+    fprintf(stderr, "%s[%s] %s\n", ts, tag, clean + start);
+    fflush(stderr);
+}
+
+/* Each news item is independent in the Web88 log. Bound each write
+ * below the per-line limit without dropping a long tail or splitting UTF-8. */
+static int xz_news_has_decimal(const char *text) {
+    for (const char *p=text+1; *text && *p; ++p)
+        if (*p=='.' && p[-1]>='0' && p[-1]<='9' && p[1]>='0' && p[1]<='9') return 1;
+    return 0;
+}
+
+static void log_news_source(const char *p) {
+    while (*p) {
+        p += strspn(p, "\n\r");
+        size_t len=strcspn(p,"\r\n");
+        if (!len) break;
+        while (len) {
+            size_t n=len<780?len:780;
+            while (n<len && ((unsigned char)p[n]&0xc0)==0x80) --n;
+            if (!n) return;
+            char line[781];
+            memcpy(line,p,n); line[n]=0;
+            xz_user_log("新闻原文",line);
+            p+=n; len-=n;
+        }
+    }
+}
+
 static void emit(xz_timeline *timeline, const char *event, const char *format, ...) {
     char details[320] = "";
     if (format && *format) {
@@ -554,9 +627,21 @@ static void discard_music_feedback(void) {
     music_feedback = (struct held_music_feedback){0};
 }
 
-static int hold_music_feedback(const xz_home_mcp *home, const char *text, xz_timeline *timeline) {
+static int music_notice_matches(const char *spoken, const char *expected, const char *artist);
+
+static int hold_music_feedback(xz_home_mcp *home, const char *text, xz_timeline *timeline) {
     lx06_music_reply_status status = xz_home_mcp_music_reply(home, monotonic_ms());
     if (status == LX06_MUSIC_REPLY_LOCAL) {
+        if (!home->music_progress_spoken && home->music_progress[0] && *text &&
+            music_notice_matches(text, home->music_progress, "")) {
+            discard_music_feedback();
+            home->music_progress_spoken = 1;
+            emit(timeline, "MUSIC_EARLY_ANNOUNCEMENT", "");
+            return 0;
+        }
+        if (home->music_progress_spoken && home->music_progress[0] && *text &&
+            music_notice_matches(text, home->music_progress, "") && !music_feedback.muted)
+            return 0;
         if (!music_feedback.muted) {
             discard_music_feedback();
             music_feedback.muted = 1;
@@ -597,7 +682,10 @@ static void resolve_music_feedback(const xz_home_mcp *home, xz_timeline *timelin
     if (status == LX06_MUSIC_REPLY_PENDING) return;
     if (status == LX06_MUSIC_REPLY_FAILED) {
         if (tts_active) append_spoken_text(spoken, capacity, music_feedback.text);
-        else if (music_feedback.text[0]) xz_talk_log(g_talk, "xiaozhi", music_feedback.text);
+        else if (music_feedback.text[0]) {
+            xz_talk_log(g_talk, "xiaozhi", music_feedback.text);
+            xz_user_log("回复", music_feedback.text);
+        }
         music_feedback = (struct held_music_feedback){0};
         g_skip_completion_sentence = 0;
         emit(timeline, "MUSIC_REPLY_RELEASED", "playback_failed=1");
@@ -737,6 +825,14 @@ static int receive_music_notice(xz_ws *ws, xz_session *session, xz_timeline *tim
                                 unsigned char *message, int16_t *pcm, char spoken[256]) {
     const char *expected = home->music_notice;
     char approved[256] = "";
+    int short_failure = 0;
+    if (home->music_notice_after_progress && !home->music_notice_uses_tool) {
+        char request[256];
+        if (xz_protocol_build_detect(request, sizeof(request), session->session_id, "复述播不了") ||
+            send_text(ws, timeline, "MUSIC_FAILURE_VOICE_REQUEST", request)) return -1;
+        expected = "播不了";
+        short_failure = 1;
+    }
     int receiving = 0, invalid = 0;
     /* Keep servicing the cloud's tool calls until it has the local result.
      * A late search_music reply cannot supply an authoritative sentence. */
@@ -777,7 +873,8 @@ static int receive_music_notice(xz_ws *ws, xz_session *session, xz_timeline *tim
         if (event.type != XZ_EVENT_TTS) continue;
         if (!strcmp(event.state, "start") || !strcmp(event.state, "sentence_start")) {
             receiving = 0;
-            if (!home->music_notice_uses_tool || pending_playback_bytes || !event.text_bytes) continue;
+            if ((!short_failure && !home->music_notice_uses_tool) ||
+                pending_playback_bytes || !event.text_bytes) continue;
             if (event.text_bytes < sizeof(approved) && music_notice_matches(event.text,expected,home->music_notice_artist)) {
                 strcpy(approved,event.text);
                 receiving = 1;
@@ -1047,6 +1144,18 @@ static int resume_after_reply(xz_ws *ws, xz_session *session, xz_timeline *timel
     return 0;
 }
 
+static int weather_sentence_extra(const char *text, int day) {
+    static const char *const dates[] = {"今天", "明天", "后天"};
+    static const char *const advice[] = {
+        "记得", "记著", "记着", "带伞", "多穿", "出门", "保暖", "别着凉", "注意"
+    };
+    for (int d = 0; d < 3; ++d)
+        if (d != day && strstr(text, dates[d])) return 1;
+    for (size_t i = 0; i < sizeof(advice) / sizeof(*advice); ++i)
+        if (strstr(text, advice[i])) return 1;
+    return 0;
+}
+
 static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timeline,
                               const unsigned char *data, size_t length,
                               int *tts_active, char *spoken_text, size_t spoken_cap,
@@ -1064,6 +1173,127 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
 
     switch (event.type) {
         case XZ_EVENT_TTS:
+            if (home->info_latched) {
+                emit(timeline, "LOCAL_INFO_TTS", "state=%s size=%zu", event.state, event.text_bytes);
+                if (home->info_finished) break;
+                if (home->news_aborting) {
+                    if (!strcmp(event.state,"stop")) {
+                        home->news_aborting=0;
+                        char request[384];
+                        const char *cue = home->news_logged ? "从刚才数字起用全汉字接着读" : "请用全汉字读刚才的数据";
+                        if (xz_protocol_build_detect(request,sizeof request,session->session_id,cue) ||
+                            xz_ws_send_text(ws,request)) return -1;
+                        home->info_deadline=monotonic_ms()+12000;
+                    }
+                    break;
+                }
+                if (!home->info_local_voice && home->info_delivered &&
+                    !strcmp(event.state,"sentence_start") &&
+                    xz_news_bad_number(home->info_message,event.text)) {
+                    char cancel[256];
+                    if (xz_protocol_build_abort(cancel,sizeof cancel,session->session_id,"wake_word_detected") ||
+                        xz_ws_send_text(ws,cancel)) return -1;
+                    home->info_entry=home->info_selected;
+                    home->info_audio=0; g_discard_reply_tail=1;
+                    if (*tts_active && session->state==XZ_SPEAKING) (void)xz_session_abort(session);
+                    *tts_active=0;
+                    if (*player_active) { (void)xz_player_finish(player); *playback_draining=1; }
+                    if (home->news_retries++ >= 1) {
+                        home->info_deadline=0;
+                        xz_user_log("错误","小智再次拆分小数，已停止本轮错误播报");
+                    } else {
+                        home->news_aborting=1;
+                        home->info_deadline=monotonic_ms()+4000;
+                        xz_user_log("提示","小智返回的小数被拆分，正在请小智使用中文数字朗读");
+                    }
+                    break;
+                }
+                int anchored = 0;
+                if (!home->info_local_voice && !home->info_audio && !home->news_logged &&
+                    !strcmp(event.state, "sentence_start") && event.text[0] && event.text[0]!='%') {
+                    anchored = xz_news_matches(home,event.text);
+                    if (anchored) home->info_wait_host=0;
+                    else if (home->info_delivered && home->info_selected->accepted &&
+                             (strstr(home->info_message,"\n1. ") || xz_news_has_decimal(home->info_message))) {
+                        /* A tool ACK alone does not prove that the server chose its
+                         * facts. Ignore a short preamble; reject a different story. */
+                        if (++home->news_intro<=2 && event.text_bytes<=72) break;
+                        if (home->info_prompted) break;
+                        home->info_delivered=0;
+                        home->info_wait_host=1;
+                        home->info_deadline=monotonic_ms()+5000;
+                    } else if (home->info_wait_host==1 && !home->news_intro &&
+                             event.text_bytes<=54 && monotonic_ms()<home->info_deadline) {
+                        home->news_intro=1;
+                        break;
+                    }
+                }
+                if (home->info_wait_host && !home->info_delivered) {
+                    if (!strcmp(event.state, "stop")) home->info_wait_host = 0;
+                    else if (home->info_wait_host == 1 && !strcmp(event.state, "sentence_start") &&
+                             event.text[0] && event.text[0] != '%') {
+                        /* Closing a real TTS stream avoids waiting for the
+                         * full muted answer. Abort before synthesis starts
+                         * would leave a producer running across the boundary. */
+                        char abort_json[256];
+                        if (xz_protocol_build_abort(abort_json, sizeof(abort_json),
+                                                    session->session_id, "wake_word_detected") ||
+                            xz_ws_send_text(ws, abort_json)) return -1;
+                        home->info_wait_host = 2;
+                    }
+                    break;
+                }
+                if (home->info_audio && home->info_expected[0] &&
+                    !strcmp(event.state, "sentence_start")) {
+                    home->info_skip_sentence = xz_text_matches_phrase(spoken_text,home->info_expected);
+                    if (home->info_skip_sentence) break;
+                }
+                if (home->info_weather_day >= 0 && !strcmp(event.state, "sentence_start")) {
+                    home->info_skip_sentence = weather_sentence_extra(event.text, home->info_weather_day);
+                    if (home->info_skip_sentence) break;
+                }
+                if (!home->info_audio && home->info_skip_sentence && !strcmp(event.state, "stop")) {
+                    home->info_deadline = monotonic_ms();
+                    break;
+                }
+                if (!home->info_audio) {
+                    if (strcmp(event.state, "sentence_start") || !event.text[0] || event.text[0] == '%')
+                        break;
+                    int has_result = (home->info_delivered || anchored) && home->info_selected->accepted;
+                    int reads_result = home->info_prompted &&
+                        xz_text_matches_phrase(event.text, home->info_expected);
+                    if (!reads_result && home->info_prompted && home->info_clock_only) {
+                        unsigned h, m;
+                        if (sscanf(home->info_message, "现在是%2u点%2u分", &h, &m) == 2) {
+                            char clock[32];
+                            snprintf(clock, sizeof(clock), "%u:%02u", h, m);
+                            reads_result = strstr(event.text, clock) != NULL;
+                            snprintf(clock, sizeof(clock), "%u点%02u分", h, m);
+                            reads_result |= strstr(event.text, clock) != NULL;
+                            snprintf(clock, sizeof(clock), "%u点%u分", h, m);
+                            reads_result |= strstr(event.text, clock) != NULL;
+                        }
+                    }
+                    if (!has_result && !reads_result) break;
+                    home->info_audio = 1;
+                    home->info_entry = NULL;
+                    g_discard_reply_tail = 0;
+                    if (!*tts_active && xz_session_tts_start(session)) return -1;
+                    *tts_active = 1;
+                    *playback_tail_until_ms = 0;
+                    g_waiting = 0;
+                    spoken_text[0] = 0;
+                    g_skip_completion_sentence = 0;
+                    xz_barge_gate_reset(barge_gate);
+                    if (!home->info_local_voice && !home->news_logged) {
+                        home->news_logged=1;
+                        xz_user_log("信息",!home->info_delivered ? "小智原声命中本轮新闻正文" : "新闻结果已交付，播放小智原声");
+                        log_news_source(home->info_message);
+                    }
+                    emit(timeline, "LOCAL_INFO_REPLY", "source=%s", home->info_selected->tool);
+                }
+                if (!strcmp(event.state, "stop")) home->info_finished = 1;
+            }
             if (strcmp(event.state, "start") == 0) {
                 g_turn_transcript_deadline = 0;
                 g_discard_reply_tail=0;
@@ -1141,7 +1371,10 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 }
                 *pending_barge = 0;
                 xz_barge_gate_reset(barge_gate);
-                if (spoken_text[0]) xz_talk_log(g_talk, "xiaozhi", spoken_text);
+                if (spoken_text[0]) {
+                    xz_talk_log(g_talk, "xiaozhi", spoken_text);
+                    xz_user_log("回复", spoken_text);
+                }
                 emit(timeline, "TTS_STOP", "text_bytes=%zu", event.text_bytes);
                 /* TTS has ended at the protocol layer.  Keep the microphone
                  * muted with playback_draining, but mark this false now so a
@@ -1199,9 +1432,11 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 }
                 g_interrupt_consumed=1;
                 g_discard_reply_tail=1;
+                xz_local_info_cancel(home);
                 xz_home_mcp_cancel_ack(home);
                 char abort_json[256];
                 emit(timeline, "INTERRUPT_WORD", "text_bytes=%zu", event.text_bytes);
+                xz_user_log("警告", "检测到打断词，已停止当前播报");
                 if (xz_protocol_build_abort(abort_json, sizeof(abort_json),
                                             session->session_id,
                                             "wake_word_detected") != 0 ||
@@ -1229,14 +1464,39 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 *pending_barge = 0;
                 break;
             }
+            if (home->info_entry) {
+                if (!goodbye->phrase || !xz_text_matches_list(event.text, goodbye->phrase)) break;
+                xz_local_info_cancel(home);
+            }
+            if (event.text[0]) home->info_latched = 0;
             emit(timeline, "STT_RECOGNIZED", "text_bytes=%zu", event.text_bytes);
             if (event.text[0]) g_turn_transcript_deadline = 0;
             if(event.text[0]) g_interrupt_consumed=0;
             if(event.text[0] && !speaking) (void)lx06_dialog_light(LX06_LIGHT_THINKING);
             if (event.text[0]) *last_activity = now;
-            if (event.text[0]) xz_talk_log(g_talk, "user", event.text);
+            if (event.text[0]) {
+                home->home_handoff = 0;
+                xz_talk_log(g_talk, "user", event.text);
+                xz_user_log("我说", event.text);
+            }
             if (!speaking && !goodbye->pending && !goodbye->sent_ms &&
                 (!g_listen_pause_ms || session->state == XZ_WAIT_RESPONSE)) {
+                const char *info = xz_local_info_voice(home, ws, event.text, now);
+                if (info) {
+                    /* The server continues generating a built-in reply even
+                     * after an early abort. Keep it muted until its end event,
+                     * or use the original RPC if it has joined our worker. */
+                    /* News can also receive a hosted answer without a tool call.
+                     * Wait for stop before requesting the cached local result. */
+                    home->info_wait_host = 1;
+                    char label[96];
+                    snprintf(label, sizeof(label), "本机优先调用 %s", info);
+                    xz_user_log("工具", label);
+                    g_waiting = 1;
+                    ++g_reply_serial;
+                    g_discard_reply_tail = 1;
+                    return 0;
+                }
                 xz_local_music_voice(home, ws, event.text, now);
                 int result = xz_home_mcp_voice(home, ws, event.text, now);
                 if (result) {
@@ -1251,6 +1511,7 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
                 goodbye->pending = 1;
                 goodbye->seen_ms = now;
                 emit(timeline, "GOODBYE_WORD_DETECTED", "text_bytes=%zu", event.text_bytes);
+                xz_user_log("信息", "收到结束词，退出对话");
                 if(*env_or("XZ_BARGE_ANY","")) {
                     abort_player(player,player_ready);
                     *player_active=*tts_active=*playback_draining=0;
@@ -1298,12 +1559,23 @@ static int handle_server_text(xz_ws *ws, xz_session *session, xz_timeline *timel
             int result = xz_home_mcp_request(home, ws, session->session_id, (const char *)data,
                                              length, monotonic_ms(), goodbye->pending || goodbye->sent_ms);
             if (modern != home->modern_requests) emit(timeline, "LOCAL_MCP_PROTOCOL", "version=2026-07-28");
-            if (*home->last_tool) emit(timeline, "LOCAL_MCP_TOOL", "name=%s", home->last_tool);
+            if (*home->last_tool) {
+                emit(timeline, "LOCAL_MCP_TOOL", "name=%s", home->last_tool);
+                if (!strcmp(home->last_tool, "self.music.playback")) xz_user_log("工具", "调用在线音乐播放");
+                else if (!strcmp(home->last_tool, "self.story.playback")) xz_user_log("工具", "调用儿童故事播放");
+                else if (!strcmp(home->last_tool, "self.smart_home.control")) xz_user_log("工具", "调用米家智能家居控制");
+                else {
+                    char tbuf[128];
+                    snprintf(tbuf, sizeof(tbuf), "调用工具 %s", home->last_tool);
+                    xz_user_log("工具", tbuf);
+                }
+            }
             if (starts != home->worker_starts)
                 emit(timeline, "HOME_MCP_WORKER_STARTED", "turn=%llu", (unsigned long long)home->action_turn);
             return result;
         }
         case XZ_EVENT_ABORT:
+            if (home->info_latched) break;
             if (g_human_mode && (g_discard_reply_tail ||
                 !strcmp(event.reason, "speech_detected"))) break;
             g_interrupt_consumed=1;
@@ -1803,8 +2075,42 @@ connection_done:
     int auxiliary_active = 0;
     uint64_t music_handoff_at = 0;
     int music_reply_started = 0;
+    uint64_t home_handoff_at = 0;
+    int home_reply_started = 0;
+    unsigned last_pages=0;
 
     while (!g_stop_requested && !finished) {
+        if (!home.home_handoff && home_handoff_at) {
+            home_handoff_at = 0;
+            home_reply_started = 0;
+        }
+        if (home.home_handoff && !home.music_handoff) {
+            uint64_t current = monotonic_ms();
+            if (!home_handoff_at) {
+                home_handoff_at = current;
+                home_reply_started = 0;
+                emit(&timeline, "HOME_DIALOG_HANDOFF", "had_ack=%d", home.home_handoff_had_ack);
+            }
+            int reply_busy = tts_active || player_active || playback_draining || pending_playback_bytes;
+            if (reply_busy) home_reply_started = 1;
+            int ready_to_exit = 0;
+            if (!reply_busy) {
+                if (home_reply_started) ready_to_exit = 1;
+                else if (home.home_handoff_had_ack && current - home_handoff_at >= 600) ready_to_exit = 1;
+                else if (!home.home_handoff_had_ack && current - home_handoff_at >= 6000) ready_to_exit = 1;
+            } else if (current - home_handoff_at >= 20000) {
+                ready_to_exit = 1;
+            }
+            if (ready_to_exit) {
+                if (reply_busy) abort_player(&player, &player_ready);
+                pending_playback_bytes = 0;
+                emit(&timeline, "HOME_DIALOG_END", "reply_received=%d had_ack=%d",
+                     home_reply_started, home.home_handoff_had_ack);
+                xz_user_log("信息", "智能家居控制完成并答复完毕，自动退出小智对话");
+                (void)send_goodbye(&ws, &session, &timeline, &goodbye);
+                break;
+            }
+        }
         if (home.music_handoff) {
             uint64_t current = monotonic_ms();
             int wait_for_reply = home.music_handoff == XZ_MUSIC_HANDOFF_DRAIN_REPLY;
@@ -1878,6 +2184,7 @@ connection_done:
                 if (event_result > 0) finished = 1;
                 if (tts_active) awaiting_startup_reply=0;
             } else if (message_type == XZ_WS_BINARY && !g_discard_reply_tail &&
+                       (!home.info_latched || (home.info_audio && !home.info_finished && !home.info_skip_sentence)) &&
                        (!listen_first || (first_response_allowed && !unsolicited_tts))) {
                 int samples = xz_opus_decode(&codec, message, message_length,
                                              decoded_pcm, XZ_MAX_SERVER_SAMPLES);
@@ -1943,7 +2250,7 @@ connection_done:
             exit_status = 17;
             break;
         }
-        int audible = tts_active || player_active || playback_draining || pending_playback_bytes;
+        int audible = home.info_entry || tts_active || player_active || playback_draining || pending_playback_bytes;
         if (task_poll.awaiting_until && (audible || !g_waiting))
             task_poll.awaiting_until = 0;
         uint64_t manual_tag = g_manual_audio && g_manual_turn && !audible && !g_waiting &&
@@ -2011,6 +2318,7 @@ connection_done:
                     human_barge->partial_since = now;
                 } else if (got || now - human_barge->partial_since >= 75) {
                     int cancel_remote = tts_active;
+                    xz_local_info_cancel(&home);
                     xz_home_mcp_cancel_ack(&home);
                     abort_player(&player, &player_ready);
                     player_active = tts_active = playback_draining = g_waiting = 0;
@@ -2073,6 +2381,7 @@ connection_done:
                     }
                     g_interrupt_consumed=1;
                     g_discard_reply_tail=1;
+                    xz_local_info_cancel(&home);
                     xz_home_mcp_cancel_ack(&home);
                     char abort_json[256];
                     if(xz_protocol_build_abort(abort_json,sizeof(abort_json),session.session_id,"wake_word_detected") || xz_ws_send_text(&ws,abort_json)) {exit_status=16;break;}
@@ -2238,7 +2547,7 @@ connection_done:
                         free(g_manual_audio);
                         g_manual_audio = NULL;
                     }
-                    if (protected_audio || (!full_duplex && !g_phrase_uplink && (tts_active || playback_draining))) {
+                    if (home.info_entry || protected_audio || (!full_duplex && !g_phrase_uplink && (tts_active || playback_draining))) {
                         memset(processed_pcm, 0, sizeof(processed_pcm));
                         uplink_pcm = processed_pcm;
                     }
@@ -2302,7 +2611,10 @@ connection_done:
          * until the actual player has drained. A stalled TTS stream still
          * expires because only decoded audio refreshes the timestamp. */
         if (finished || g_stop_requested) break;
-        if (goodbye.pending || goodbye.sent_ms) xz_home_mcp_cancel_ack(&home);
+        if (goodbye.pending || goodbye.sent_ms) {
+            xz_local_info_cancel(&home);
+            xz_home_mcp_cancel_ack(&home);
+        }
         if (player_active) observe_home_ack_start(&home, &player, &timeline);
         if (tts_active && player_active && !playback_draining && !pending_playback_bytes &&
             !g_discard_reply_tail && !goodbye.pending && !goodbye.sent_ms &&
@@ -2335,6 +2647,26 @@ connection_done:
             exit_status = 11;
             break;
         }
+        if (home.catalog_pages != last_pages) {
+            last_pages = home.catalog_pages;
+            char log[144];
+            snprintf(log, sizeof log,"MCP 目录已返回 %u 页，搜索工具所在页 %u，待取下一页 %d",
+                     last_pages, home.news_page, home.more_pages);
+            xz_user_log("信息",log);
+        }
+        int info = xz_local_info_poll(&home, &ws, session.session_id, now);
+        if (info == 1) {
+            if (!home.info_local_voice) xz_user_log("信息","请小智读取本轮新闻结果");
+            emit(&timeline, "LOCAL_INFO_VOICE_REQUEST", "source=%s", home.info_selected->tool);
+        }
+        if (info < 0) {
+            xz_user_log("错误", "小智没有完成本机查询结果的播报");
+            last_activity = now;
+            g_waiting = 0;
+            if (session.state == XZ_WAIT_RESPONSE) session.state = XZ_LISTENING;
+            if (resume_after_reply(&ws, &session, &timeline, &tts_active, &echo_until_ms,
+                                   g_listen_mode, &goodbye)) { exit_status = 14; break; }
+        }
         if (home.music_notice[0]) {
             abort_player(&player, &player_ready);
             tts_active = player_active = playback_draining = pending_barge = 0;
@@ -2347,6 +2679,7 @@ connection_done:
             last_activity = monotonic_ms();
             if (spoken == 1) {
                 xz_talk_log(g_talk, "xiaozhi", spoken_text);
+                xz_user_log("回复", spoken_text);
                 music_reply_started = 1;
             } else {
                 pending_playback_bytes = 0;
@@ -2359,6 +2692,8 @@ connection_done:
             }
             home.music_notice[0] = '\0';
             home.music_notice_uses_tool = 0;
+            home.music_notice_after_progress = 0;
+            home.music_progress[0] = 0;
         }
         resolve_music_feedback(&home, &timeline, tts_active, spoken_text, sizeof(spoken_text), now);
         if (home_starts != home.worker_starts)
@@ -2370,7 +2705,7 @@ connection_done:
                  home.accepted, home.adapter_code, home.action);
         if (home_results != home.results_sent)
             emit(&timeline, "HOME_MCP_RESULT_SENT", "turn=%llu", (unsigned long long)home.action_turn);
-        if (player_active || playback_draining) last_activity = monotonic_ms();
+        if (home.info_entry || player_active || playback_draining) last_activity = monotonic_ms();
         now = monotonic_ms();
         int task_active = 0;
         if (task_enabled && first_response_allowed) {
@@ -2413,6 +2748,11 @@ connection_done:
             int player_done = xz_player_poll(&player, &exit_code);
             if (player_done == 1) {
                 if (!exit_code) observe_home_ack_start(&home, &player, &timeline);
+                if (home.info_latched && home.info_audio && !home.info_local_voice) {
+                    char log[144];
+                    snprintf(log,sizeof log,"小智新闻播放结束，写入 %zu 字节，退出码 %d",xz_player_pcm_written_total(&player),exit_code);
+                    xz_user_log(exit_code?"错误":"信息",log);
+                }
                 emit(&timeline, "PLAYBACK_EXIT", "exit=%d", exit_code);
                 if (exit_code != 0) emit(&timeline, "PLAYBACK_ERROR", "exit=%d", exit_code);
                 xz_player_destroy(&player);

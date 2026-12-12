@@ -142,14 +142,14 @@ static int manifest_close(void *context, int index, size_t end)
 
 static int manifest_audio(size_t size, const char *expected_duration, int preferred_bandwidth, int rate_only)
 {
-    if (!*expected_duration || strlen(expected_duration) > 6 ||
+    if (!*expected_duration || strlen(expected_duration) > 7 ||
         strspn(expected_duration, "0123456789") != strlen(expected_duration)) return 1;
     int expected = atoi(expected_duration);
     static struct audio_manifest m = {.object = {0, -1, -1, -1}, .array = -1, .backups = -1, .code = -1};
     xz_json_events events = {&m, search_byte, manifest_token, manifest_close};
     doc.source = input;
     if (xz_json_visit(&events, size) || m.code != 0 || m.preview || m.duration <= 0 ||
-        m.duration > 999999 || abs(m.duration - expected) > 2500) return 1;
+        m.duration > 7200000 || abs(m.duration - expected) > 3500) return 1;
     int count = 0, below_preference = 0;
     for (int rank = 0; rank < AUDIO_TIER_COUNT; ++rank) {
         int tier = 0;

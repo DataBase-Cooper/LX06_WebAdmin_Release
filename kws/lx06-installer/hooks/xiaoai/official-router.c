@@ -6,6 +6,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <regex.h>
 #include <signal.h>
 #include <sys/stat.h>
 #include <sys/file.h>
@@ -22,6 +23,10 @@
 #include "../../runtime/common/script-settings-store.h"
 #include "../../runtime/common/music-command.h"
 #include "../../runtime/common/music-control-settings.h"
+#ifndef OR_TEST
+#include "../../runtime/doubao/src/text_match.h"
+#include "../../runtime/common/control_asr.h"
+#endif
 #include "template-matcher.c"
 #include "official-bind.h"
 #ifndef OR_APPS
@@ -36,7 +41,7 @@
 #ifndef OR_GATE_PID
 #define OR_GATE_PID "/tmp/lx06-official-gate.pid"
 #endif
-#define ROUTES 64
+#define ROUTES 128
 #define TPL_MAX 64
 #define DIALOGS OR_MAX_CANCELED
 #ifndef OR_MUSIC_PERMIT
@@ -44,6 +49,9 @@
 #endif
 #ifndef OR_MUSIC_READY_DIR
 #define OR_MUSIC_READY_DIR "/data/lx06/music-accounts"
+#endif
+#ifndef OR_MUSIC_STATE_DIR
+#define OR_MUSIC_STATE_DIR "/tmp/lx06-online-music"
 #endif
 #ifndef OR_MUSIC_SLOT
 #define OR_MUSIC_SLOT "/tmp/lx06-online-music/public-slot"
@@ -55,10 +63,30 @@
 #define OR_NATIVE_QUERY "/tmp/lx06-native-query/capture"
 #define OR_NATIVE_QUERY_READY "/tmp/lx06-native-query/ready"
 #endif
+#ifndef OR_OFFICIAL_CONT
+#define OR_OFFICIAL_CONT "/data/wakeword/official_continuous"
+#endif
+#ifndef OR_OFFICIAL_XIAOAI
+#define OR_OFFICIAL_XIAOAI "/data/wakeword/official_xiaoai"
+#endif
+#ifndef OR_OFFICIAL_INTERRUPT
+#define OR_OFFICIAL_INTERRUPT "/data/wakeword/official_interrupt"
+#endif
+#ifndef OR_OFFICIAL_GOODBYE
+#define OR_OFFICIAL_GOODBYE "/data/wakeword/official_goodbye"
+#endif
+#define OR_DEFAULT_INTERRUPT "等一下,等等"
+#define OR_DEFAULT_GOODBYE "结束对话,闭嘴"
+#define OR_BARGE_MIC_SOCK "/tmp/lx06-mic/official-cont.sock"
+#define OR_CONT_HANDOFF "/tmp/lx06-cont-led-handoff"
+#define OR_CONT_BARGE_PID "/tmp/lx06-cont-barge.pid"
 struct route {char word[128],name[65];int chat,root,ambiguous,managed,phone;};
 static struct route routes[ROUTES];static int route_count;
 struct tpl {char phrase[160],name[65];int chat,root,managed,line,phone;};
 static struct tpl templates[TPL_MAX];static int template_count;
+struct mcp_route {char name[65], words[761];};
+static struct mcp_route mcp_routes[3];
+static unsigned mcp_route_count;
 static char matched_name[65],prompt_kind[32];
 /* No eviction during this boot: a delayed response cannot become audible
  * after DB_Play/new wake. Capacity exhaustion rejects further transfers. */
@@ -67,9 +95,11 @@ static struct dialog dialogs[DIALOGS];static int dialog_count;
 struct observation {
     char id[96], marker[128], music_word[128], speech_id[96];
     char music_query[257];
+    char spoken_text[1024];
     const char *music_control;
     long long at, speech_at;
     int final, music_claimed, music_attempted, music_configured, music_busy, wake_only, preview, music_speech_claimed;
+    int has_speak, no_continue, dialog_finished;
 };
 static struct observation observations[32];static unsigned observation_next;
 struct music_provider {char name[65],ready[65];struct stat script,credential;int channels;};
@@ -78,6 +108,10 @@ static struct {
     char id[96];
     long long next, deadline;
 } pending_music;
+static struct {
+    char dialog[96], marker[128];
+    long long until;
+} media_claim;
 static int save_canceled(void) {
     uint32_t header[2]={OR_MAGIC,0};
     for(int i=0;i<dialog_count;i++)if(dialogs[i].canceled)header[1]++;
@@ -99,9 +133,14 @@ static void load_canceled(void) {
     }
     close(f);
 }
-static int logfd=-1,notifyfd=-1,started,discard_line;static ino_t logino;
+static int logfd=-1,notifyfd=-1,wd_log=-1,wd_apps=-1,wd_settings=-1,started,discard_line;static ino_t logino;
+static char log_head[64];static size_t log_head_len;
 static char linebuf[16384];static size_t used;
-static pid_t worker, music_speaker;
+static pid_t worker, music_speaker, cont_speaker, barge_pid;
+#ifndef OR_TEST
+static pid_t media_stopper;
+#endif
+static char barge_dialog[96];
 static long long next_refresh;
 static volatile sig_atomic_t quit;
 static void stop(int s){(void)s;quit=1;}
@@ -126,6 +165,80 @@ static int name_ok(const char *s) {
             (s[i]>='0'&&s[i]<='9')||strchr("._-",s[i])))return 0;
     return 1;
 }
+static int json_switch_enabled(const xz_json_doc *doc, int obj, const char *key, int fallback) {
+    int tok = xz_json_object_get(doc, obj, key);
+    if (tok < 0) return fallback;
+    char sw[16] = "";
+    if (!xz_json_get_string(doc, obj, key, sw, sizeof(sw))) {
+        if (!strcmp(sw, "false") || !strcmp(sw, "0")) return 0;
+        if (!strcmp(sw, "true") || !strcmp(sw, "1")) return 1;
+        return 0;
+    }
+    if (doc->tokens[tok].type == XZ_JSON_PRIMITIVE) {
+        size_t n = (size_t)(doc->tokens[tok].end - doc->tokens[tok].start);
+        const char *s = doc->source + doc->tokens[tok].start;
+        if ((n == 5 && !memcmp(s, "false", 5)) || (n == 1 && s[0] == '0')) return 0;
+        if ((n == 4 && !memcmp(s, "true", 4)) || (n == 1 && s[0] == '1')) return 1;
+    }
+    return 0;
+}
+
+static const char *mcp_route_switch(const char *script, const char *line) {
+    if(!strcmp(script,"weather_mcp.sh")&&!strcmp(line,"# LX06-OFFICIAL-MCP: weather"))
+        return "official_weather";
+    if(!strcmp(script,"time_mcp.sh")&&!strcmp(line,"# LX06-OFFICIAL-MCP: time"))
+        return "official_time";
+    if(!strcmp(script,"news_mcp.sh")&&!strcmp(line,"# LX06-OFFICIAL-MCP: news"))
+        return "official_news";
+    return NULL;
+}
+
+static int mcp_words_match(const char *rules,const char *word) {
+    char list[sizeof(mcp_routes[0].words)];
+    strcpy(list,rules);
+    for(char *p=list;(p=strstr(p,"，"));) {
+        *p=',';
+        memmove(p+1,p+3,strlen(p+3)+1);
+        ++p;
+    }
+    char *next;
+    for(char *entry=strtok_r(list,",",&next);entry;entry=strtok_r(NULL,",",&next)) {
+        while(*entry==' '||*entry=='\t')++entry;
+        size_t length=strlen(entry);
+        while(length&&(entry[length-1]==' '||entry[length-1]=='\t'))entry[--length]=0;
+        if(!length)continue;
+        if(*entry=='^'&&entry[length-1]=='$') {
+            regex_t expression;
+            if(regcomp(&expression,entry,REG_EXTENDED|REG_NOSUB))continue;
+            int matches=!regexec(&expression,word,0,NULL,0);
+            regfree(&expression);
+            if(matches)return 1;
+        } else {
+            char phrase[128];
+            if(normalize(entry,phrase)&&!strcmp(phrase,word))return 1;
+        }
+    }
+    return 0;
+}
+
+/* Ambiguous shared phrases stay with the official assistant. */
+static int mcp_route_resolve(const char *speech,struct route *out) {
+    char word[128];
+    if(!mcp_route_count||!normalize(speech,word))return 0;
+    const struct mcp_route *match=NULL;
+    for(unsigned i=0;i<mcp_route_count;++i) {
+        if(!mcp_words_match(mcp_routes[i].words,word))continue;
+        if(match)return -1;
+        match=&mcp_routes[i];
+    }
+    if(!match)return 0;
+    memset(out,0,sizeof(*out));
+    strcpy(out->name,match->name);
+    strcpy(out->word,word);
+    out->root=1;
+    return 1;
+}
+
 static void add_template(const char *phrase,const char *name,int chat,int root) {
     int line=0;
     if(!phrase || template_count>=TPL_MAX || strlen(phrase)>=sizeof(templates[0].phrase)) return;
@@ -184,7 +297,7 @@ static void add_aliases(char *text,const char *name,int chat,int root) {
     }
 }
 static void registry(void) {
-    route_count=0;template_count=0;DIR *d=opendir(OR_APPS);if(!d)return;
+    route_count=0;template_count=0;mcp_route_count=0;DIR *d=opendir(OR_APPS);if(!d)return;
     struct dirent *de;
     while((de=readdir(d))) {
         if(!name_ok(de->d_name))continue;
@@ -195,7 +308,11 @@ static void registry(void) {
         struct lx06_script_audio_metadata audio=lx06_script_audio_parse((const unsigned char *)head,(size_t)n);
         if(audio.mode==LX06_AUDIO_INVALID || (audio.mode==LX06_AUDIO_PHONE_BRIDGE&&audio.phone_app!=LX06_PHONE_DOUBAO))continue;
         int phone=audio.mode==LX06_AUDIO_PHONE_BRIDGE&&audio.phone_app==LX06_PHONE_DOUBAO;
-        char aliases[1024]="",actions[1024]="";int root=0,local=0,configurable=0,managed=0;
+        char aliases[1024]="",actions[1024]="",mcp_words[761]="";
+        const char *mcp_switch=NULL;
+        int mcp_enabled=0;
+        char s_next[256]="",s_loop[256]="",s_stop[256]="";
+        int root=0,local=0,configurable=0,managed=0,cmd_enabled=1;
         char *save,*s=strtok_r(head,"\n",&save);
         while(s) {
             size_t l=strlen(s);while(l && (s[l-1]=='\r'||s[l-1]==' '||s[l-1]=='\t'))s[--l]=0;
@@ -204,12 +321,23 @@ static void registry(void) {
             if(!strcmp(s,"# LX06-SETTINGS: official_wake"))configurable|=1;
             if(!strcmp(s,"# LX06-SETTINGS: official_command"))configurable|=2;
             if(!strcmp(s,"# LX06-SESSION-MANAGED: on"))managed=1;
+            const char *channel=mcp_route_switch(de->d_name,s);
+            if(channel)mcp_switch=channel;
+            static const char mcp_prefix[]="# LX06-MCP-CHANNEL-WORDS: ";
+            if(!strncmp(s,mcp_prefix,sizeof(mcp_prefix)-1)) {
+                const char *words=s+sizeof(mcp_prefix)-1;
+                if(strlen(words)<sizeof(mcp_words))strcpy(mcp_words,words);
+            }
             const char *a=phone?"# 小爱通道唤醒词: ":"# 小爱通道唤醒词=",*b="# 小爱通道指令=";
+            const char *sn="# 小爱通道下一个故事=",*sl="# 小爱通道故事循环=",*ss="# 小爱通道停止讲故事=";
             if(!strncmp(s,a,strlen(a)) && strlen(s+strlen(a))<sizeof(aliases))strcpy(aliases,s+strlen(a));
             if(!strncmp(s,b,strlen(b)) && strlen(s+strlen(b))<sizeof(actions))strcpy(actions,s+strlen(b));
+            if(!strncmp(s,sn,strlen(sn)) && strlen(s+strlen(sn))<sizeof(s_next))strcpy(s_next,s+strlen(sn));
+            if(!strncmp(s,sl,strlen(sl)) && strlen(s+strlen(sl))<sizeof(s_loop))strcpy(s_loop,s+strlen(sl));
+            if(!strncmp(s,ss,strlen(ss)) && strlen(s+strlen(ss))<sizeof(s_stop))strcpy(s_stop,s+strlen(ss));
             s=strtok_r(NULL,"\n",&save);
         }
-        if(configurable) {
+        if(configurable||mcp_switch) {
             int dir=settings_dir(0),r=0;char raw[SETTINGS_CAP+1];
             if(dir>=0){r=settings_read(dir,de->d_name,raw);close(dir);}
             else if(errno!=ENOENT)r=-1;
@@ -217,19 +345,43 @@ static void registry(void) {
                 xz_json_doc j;
                 if(xz_json_parse(&j,raw,strlen(raw))||j.tokens[0].type!=XZ_JSON_OBJECT)r=-1;
                 else {
+                    if(mcp_switch) {
+                        mcp_enabled=json_switch_enabled(&j,0,mcp_switch,0);
+                        if(xz_json_object_get(&j,0,"mcp_channel_words")>=0&&
+                           xz_json_get_string(&j,0,"mcp_channel_words",mcp_words,sizeof(mcp_words)))
+                            mcp_words[0]=0;
+                    }
                     if((configurable&1) && xz_json_object_get(&j,0,"official_wake")>=0 &&
                        xz_json_get_string(&j,0,"official_wake",aliases,sizeof(aliases)))aliases[0]=0;
-                    if((configurable&2) && xz_json_object_get(&j,0,"official_command")>=0 &&
-                       xz_json_get_string(&j,0,"official_command",actions,sizeof(actions)))actions[0]=0;
+                    if(configurable&2) {
+                        if(!json_switch_enabled(&j,0,"official_story",1))
+                            cmd_enabled=0;
+                        if(xz_json_object_get(&j,0,"official_command")>=0 &&
+                           xz_json_get_string(&j,0,"official_command",actions,sizeof(actions)))actions[0]=0;
+                        if(xz_json_object_get(&j,0,"story_next_words")>=0 &&
+                           xz_json_get_string(&j,0,"story_next_words",s_next,sizeof(s_next)))s_next[0]=0;
+                        if(xz_json_object_get(&j,0,"story_loop_words")>=0 &&
+                           xz_json_get_string(&j,0,"story_loop_words",s_loop,sizeof(s_loop)))s_loop[0]=0;
+                        if(xz_json_object_get(&j,0,"story_stop_words")>=0 &&
+                           xz_json_get_string(&j,0,"story_stop_words",s_stop,sizeof(s_stop)))s_stop[0]=0;
+                    }
                 }
             }
             /* A missing override preserves defaults. An explicit empty value
              * disables aliases. Corrupt/untrusted state never revives old ones. */
             if(r<0 && (configurable&1))aliases[0]=0;
-            if(r<0 && (configurable&2))actions[0]=0;
+            if((r<0 || !cmd_enabled) && (configurable&2)){actions[0]=0;s_next[0]=0;s_loop[0]=0;s_stop[0]=0;}
         }
         if(local && *aliases)add_aliases(aliases,de->d_name,1,root);
         if(*actions)add_aliases(actions,de->d_name,0,root);
+        if(*s_next)add_aliases(s_next,de->d_name,0,root);
+        if(*s_loop)add_aliases(s_loop,de->d_name,0,root);
+        if(*s_stop)add_aliases(s_stop,de->d_name,0,root);
+        if(root&&mcp_switch&&mcp_enabled&&*mcp_words&&mcp_route_count<sizeof(mcp_routes)/sizeof(*mcp_routes)) {
+            struct mcp_route *route=&mcp_routes[mcp_route_count++];
+            strcpy(route->name,de->d_name);
+            strcpy(route->words,mcp_words);
+        }
         for(int i=0;i<route_count;i++)if(!strcmp(routes[i].name,de->d_name)&&routes[i].chat){routes[i].managed=managed;routes[i].phone=phone;}
         for(int i=0;i<template_count;i++)if(!strcmp(templates[i].name,de->d_name)){templates[i].managed=managed;templates[i].phone=phone;}
     }
@@ -249,6 +401,34 @@ static int snapshot(char *out,size_t cap) {
     int fd=open(OR_NATIVE,O_RDONLY|O_CLOEXEC);if(fd<0){out[0]=0;return 0;}
     ssize_t n=read(fd,out,cap-1);close(fd);if(n<0)n=0;out[n]=0;return (int)n;
 }
+/* Some stock media submissions do not carry a dialogue ID. Apply this
+ * fallback only until the active wake or recognized dialogue changes. */
+static void claim_untagged_media(const char *dialog,const char *marker) {
+    strcpy(media_claim.dialog,dialog);
+    strcpy(media_claim.marker,marker);
+    media_claim.until=lk_now_ms()+12000;
+}
+static int claimed_untagged_media(void) {
+    char marker[128];
+    return media_claim.dialog[0] && lk_now_ms()<media_claim.until &&
+        snapshot(marker,sizeof(marker)) && !strcmp(marker,media_claim.marker);
+}
+
+#ifndef OR_TEST
+static void stop_previous_media_async(const char *wake_marker) {
+    if(media_stopper)return;
+    pid_t child=fork();
+    if(child<0)return;
+    if(child>0){media_stopper=child;return;}
+    char current[128];
+    if(!snapshot(current,sizeof(current))||strcmp(current,wake_marker))_exit(0);
+    int null=open("/dev/null",O_WRONLY);
+    if(null>=0){dup2(null,1);dup2(null,2);close(null);}
+    execl("/bin/ubus","ubus","-t","1","call","mediaplayer","player_play_operation",
+          "{\"media\":\"common_mode\",\"action\":\"stop\"}",(char *)NULL);
+    _exit(127);
+}
+#endif
 static int gate_ready(void) {
     unsigned pid;unsigned long long ticks;
     FILE *f=fopen(OR_GATE_PID,"r");if(!f)return 0;
@@ -264,12 +444,25 @@ static int run_stop(void) {
     int status;while(waitpid(p,&status,0)<0)if(errno!=EINTR)return -1;
     return WIFEXITED(status)&&WEXITSTATUS(status)==0?0:-1;
 }
+static void run_stop_async(void) {
+    pid_t p=fork();if(p<0)return;
+    if(!p) {
+        pid_t g=fork();
+        if(!g) {
+            int null=open("/dev/null",O_WRONLY);if(null>=0){dup2(null,1);dup2(null,2);close(null);}
+            execl("/bin/wakeup.sh","wakeup.sh","--lx06-stop-tts",(char *)NULL);_exit(127);
+        }
+        _exit(0);
+    }
+    while(waitpid(p,NULL,0)<0 && errno==EINTR){}
+}
 
 static const char *music_strip_polite(const char *word) {
     while (!strncmp(word,"嗯",strlen("嗯")) || !strncmp(word,"哦",strlen("哦")) ||
            !strncmp(word,"呃",strlen("呃"))) word+=strlen("嗯");
     if(!strncmp(word,"请帮我",strlen("请帮我")))word+=strlen("请帮我");
     else if(!strncmp(word,"麻烦帮我",strlen("麻烦帮我")))word+=strlen("麻烦帮我");
+    else if(!strncmp(word,"麻烦",strlen("麻烦")))word+=strlen("麻烦");
     else if(!strncmp(word,"帮我",strlen("帮我")))word+=strlen("帮我");
     else if(!strncmp(word,"给我",strlen("给我")))word+=strlen("给我");
     else if(!strncmp(word,"请",strlen("请")))word+=strlen("请");
@@ -277,10 +470,29 @@ static const char *music_strip_polite(const char *word) {
 }
 
 static int music_open_listening(const char *word) {
-    static const char *const phrases[]={"我要听歌","我想听歌","听歌","我要听音乐",
-        "我想听音乐","听音乐","开点音乐","随便放点音乐","随便播放点音乐",
+    static const char *const phrases[]={"播放音乐","播放歌曲","播放一首歌","播放一首音乐","播放点音乐",
+        "放音乐","放首歌","放一首歌","放首音乐","放一首音乐","放点音乐","放点歌",
+        "放个音乐","放个歌","播个音乐","播个歌","再放首歌","再放一首歌","听点音乐","听点歌",
+        "来首歌","来一首歌","来首音乐","来一首音乐","来点音乐","来点歌",
+        "听首歌","听一首歌","播音乐","播首歌","播一首歌",
+        "我要听歌","我想听歌","听歌","我要听音乐","我想听音乐","听音乐",
+        "开点音乐","随便放点音乐","随便播放点音乐","随便播放音乐","随便放音乐","随机播放音乐",
         "随便听听","随便听","随机播放","随机听歌","抖音热曲","抖音热歌","抖音热门歌曲"};
     word=music_strip_polite(word);
+    char trimmed[128];
+    size_t n=strlen(word);
+    if(n>0 && n<sizeof(trimmed)) {
+        memcpy(trimmed,word,n+1);
+        static const char *const tails[]={"吧","啊","呀","呗","哦"};
+        for(unsigned i=0;i<sizeof(tails)/sizeof(tails[0]);i++) {
+            size_t t=strlen(tails[i]);
+            if(n>t && !strcmp(trimmed+n-t,tails[i])) {
+                trimmed[n-t]=0;
+                word=trimmed;
+                break;
+            }
+        }
+    }
     for(unsigned i=0;i<sizeof(phrases)/sizeof(phrases[0]);i++)if(!strcmp(word,phrases[i]))return 1;
     return 0;
 }
@@ -315,7 +527,7 @@ static int music_identity_equal(const struct stat *a,const struct stat *b) {
 }
 
 static int official_music_enabled(const char *name) {
-    char raw[SETTINGS_CAP+1], value[8];
+    char raw[SETTINGS_CAP+1];
     int dir=settings_dir(0);
     if(dir<0)return errno==ENOENT;
     int found=settings_read(dir,name,raw);
@@ -324,8 +536,48 @@ static int official_music_enabled(const char *name) {
     if(found<0)return 0;
     xz_json_doc doc;
     if(xz_json_parse(&doc,raw,strlen(raw)))return 0;
-    if(xz_json_object_get(&doc,doc.root,"official_music")<0)return 1;
-    return !xz_json_get_string(&doc,doc.root,"official_music",value,sizeof(value))&&!strcmp(value,"true");
+    return json_switch_enabled(&doc,doc.root,"official_music",1);
+}
+
+static int music_cred_usable(const char *account, const char *expired_flag) {
+    int fd=open(OR_MUSIC_READY_DIR,O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW);
+    if(fd<0)return 0;
+    struct stat dir_st, cred_st;
+    int ok=!fstat(fd,&dir_st)&&dir_st.st_uid==0&&!(dir_st.st_mode&0022)&&
+        !fstatat(fd,account,&cred_st,AT_SYMLINK_NOFOLLOW);
+    close(fd);
+    if(!ok||!S_ISREG(cred_st.st_mode)||cred_st.st_uid!=0||(cred_st.st_mode&0777)!=0600||
+       cred_st.st_size<=0||cred_st.st_size>2048)
+        return 0;
+    char flag_path[192];
+    int n=snprintf(flag_path,sizeof(flag_path),"%s/%s",OR_MUSIC_STATE_DIR,expired_flag);
+    if(n>0&&(size_t)n<sizeof(flag_path)) {
+        struct stat flag_st;
+        if(!lstat(flag_path,&flag_st)&&S_ISREG(flag_st.st_mode)) {
+            int newer=cred_st.st_mtim.tv_sec>flag_st.st_mtim.tv_sec||
+                (cred_st.st_mtim.tv_sec==flag_st.st_mtim.tv_sec&&
+                 cred_st.st_mtim.tv_nsec>flag_st.st_mtim.tv_nsec);
+            if(!newer)return 0;
+        }
+    }
+    return 1;
+}
+
+static int official_music_auth_missing(const char *name) {
+    char raw[SETTINGS_CAP+1], mode[24]="bili_first";
+    int dir=settings_dir(0);
+    if(dir>=0) {
+        int found=settings_read(dir,name,raw);
+        close(dir);
+        if(found==1) {
+            xz_json_doc doc;
+            if(!xz_json_parse(&doc,raw,strlen(raw)))
+                (void)xz_json_get_string(&doc,doc.root,"music_source_priority",mode,sizeof(mode));
+        }
+    }
+    if(!strcmp(mode,"douyin_only")||!strcmp(mode,"douyin_first"))
+        return !music_cred_usable("douyin","douyin-expired");
+    return !music_cred_usable("bilibili","bili-expired");
 }
 
 /* Read declarations only; never execute provider code or read credentials
@@ -523,29 +775,99 @@ static int prepare_music(const char *token) {
     music_note("music-permit-write-failed",err,0);
     return 0;
 }
-static int commit_music(struct observation *obs,const struct music_provider *provider) {
+static int commit_music_locked(struct observation *obs,const struct music_provider *provider) {
     char marker[128],binding[65];
     struct music_provider current;
+    struct dialog *media=NULL;
     if(!select_music_provider(&current)||strcmp(current.name,provider->name)||
        strcmp(current.ready,provider->ready)||!music_identity_equal(&current.script,&provider->script)||
        !music_identity_equal(&current.credential,&provider->credential)) {
-        note("music-permit-canceled","provider-changed");
+        music_note("music-permit-provider-changed",0,0);
         unlink(OR_MUSIC_PERMIT ".new");
         return 0;
     }
     if(!snapshot(marker,sizeof(marker))||strcmp(obs->marker,marker)||
        !lx06_scripts_allowed()||lx06_session_busy()||
        lx06_official_bind_read(binding,sizeof(binding))!=0) {
-        note("music-permit-canceled","wake-or-owner-changed");
+        music_note("music-permit-wake-or-owner-changed",0,0);
         unlink(OR_MUSIC_PERMIT ".new");
         return 0;
     }
+    if(!obs->music_control) {
+        /* Publish the dialogue block before the worker can start playing.
+         * Late native URL and Speech submissions share this dialogue ID. */
+        if(access(OR_MUSIC_PERMIT ".new",F_OK) ||
+           !(media=find_dialog(obs->id,1))) {
+            music_note("music-permit-dialog-failed",errno,0);
+            unlink(OR_MUSIC_PERMIT ".new");
+            return 0;
+        }
+        media->canceled=1;
+        if(!save_canceled()) {
+            media->canceled=0;
+            music_note("music-permit-state-failed",errno,0);
+            unlink(OR_MUSIC_PERMIT ".new");
+            return 0;
+        }
+        media->final=1;
+    }
     if(!rename(OR_MUSIC_PERMIT ".new",OR_MUSIC_PERMIT)) {
+        if(media) {
+            claim_untagged_media(obs->id,marker);
+#ifndef OR_TEST
+            stop_previous_media_async(marker);
+#endif
+        }
         obs->music_claimed=1;music_note("music-permit-committed",0,0);return 1;
     }
     music_note("music-permit-commit-failed",errno,0);
+    if(media) {
+        media->canceled=0;
+        if(!save_canceled())media->canceled=1;
+    }
     unlink(OR_MUSIC_PERMIT ".new");
     return 0;
+}
+
+/* A native transition can briefly own the idle lock while Keeper is starting
+ * the worker. Keep this exact launch uncommitted until the lock is shared.
+ * A real owner, a different wake or changed provider still cancels it. */
+static int commit_music(struct observation *obs,const struct music_provider *provider) {
+    long long start=lk_now_ms();
+    int lease=-1;
+    for(unsigned retry=0;retry<=8;retry++) {
+        lease=lx06_session_lock_idle(LOCK_SH);
+        if(lease>=0)break;
+        int err=errno;
+        if((err!=EWOULDBLOCK && err!=EAGAIN) || retry==8 || lk_now_ms()-start>=40) {
+            music_note("music-permit-session-busy",err,lk_now_ms()-start);
+            unlink(OR_MUSIC_PERMIT ".new");
+            return 0;
+        }
+        usleep(5000);
+    }
+    int ok=commit_music_locked(obs,provider);
+    close(lease);
+    return ok;
+}
+static void or_notify_music_wake_duck(void) {
+    struct timespec ts;
+    char buf[32];
+    int fd, n;
+    if (access("/tmp/lx06-online-music", F_OK) != 0) return;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0 || ts.tv_sec < 0) return;
+    n = snprintf(buf, sizeof(buf), "%llu\n",
+                 (unsigned long long)ts.tv_sec * 1000ULL + (unsigned long long)ts.tv_nsec / 1000000ULL);
+    if (n <= 0 || (size_t)n >= sizeof(buf)) return;
+    fd = open("/tmp/lx06-online-music/pcm-wake-duck.router", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd < 0) return;
+    if (write(fd, buf, (size_t)n) == (ssize_t)n) {
+        close(fd);
+        (void)rename("/tmp/lx06-online-music/pcm-wake-duck.router", "/tmp/lx06-online-music/pcm-wake-duck");
+    } else {
+        close(fd);
+        unlink("/tmp/lx06-online-music/pcm-wake-duck.router");
+    }
 }
 static int dispatch(struct route route,const char *wake,const char *marker) {
     if(route.phone) {
@@ -562,12 +884,14 @@ static int dispatch(struct route route,const char *wake,const char *marker) {
         while(lx06_session_busy()&&lk_now_ms()<end)usleep(20000);
         if(lx06_session_busy())return 1;
     }
-    /* No unbounded player waits. Never use VOIP, global mute or engine restart. */
-    if(run_stop()) {note("stop-failed",route.name);return 1;}
+    /* Chat and story scripts can launch while prior TTS is being stopped. */
+    if(route.chat || !strcmp(route.name,"kids_story_mcp.sh")) run_stop_async();
+    else if(run_stop()) {note("stop-failed",route.name);return 1;}
     snapshot(current,sizeof(current));if(strcmp(marker,current)){note("new-wake-canceled",route.name);return 1;}
     if(!lx06_scripts_allowed())return 1;
     registry();struct route *fresh=match(wake);struct route again;
-    if(!fresh){int tr=template_resolve(wake,&again);if(tr==1)fresh=&again;}
+    if(!fresh){int tr=template_resolve(wake,&again);if(tr==1)fresh=&again;
+        else if(tr==0&&mcp_route_resolve(wake,&again)==1)fresh=&again;}
     if(!fresh||strcmp(fresh->name,route.name)||fresh->chat!=route.chat||fresh->root!=route.root||fresh->managed!=route.managed||fresh->phone!=route.phone)return 1;
     struct lk_request q={.magic=LK_MAGIC,.action=LK_STATUS};struct lk_reply reply;
     if(lk_call(&q,&reply,300)||reply.safe_mode)return 1;
@@ -581,8 +905,10 @@ static int dispatch(struct route route,const char *wake,const char *marker) {
         int f=open(tmp,O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC|O_NOFOLLOW,0600);if(f<0)return 1;
         int ok=write(f,event,strlen(event))==(ssize_t)strlen(event);close(f);
         if(!ok||rename(tmp,dst))return 1;
+        or_notify_music_wake_duck();
         note("mailbox",route.name);return 0;
     }
+    or_notify_music_wake_duck();
     memset(&q,0,sizeof(q));q.magic=LK_MAGIC;q.action=LK_START;q.flags=route.root?LK_ROOT:0;
     /* Managed conversation scripts enforce their configurable deadline inside
      * session-run (including owned group cleanup). A competing keeper timeout
@@ -609,6 +935,346 @@ static int preview_speech(const char *speech) {
            strstr(speech,"试听") && strstr(speech,"会员") && strstr(speech,"全曲");
 }
 
+static int read_flag_file(const char *path,int fallback) {
+    char c[8]={0};
+    int f=open(path,O_RDONLY|O_CLOEXEC);
+    if(f<0)return fallback;
+    ssize_t n=read(f,c,sizeof(c)-1);
+    close(f);
+    if(n<=0)return fallback;
+    return c[0]=='1';
+}
+
+static int official_continuous_enabled(void) {
+    /* 官方小爱连续对话已移除；连续对话由超级小爱等绑定脚本承担。 */
+    return 0;
+}
+
+static void read_word_list_file(const char *path,const char *fallback,char *out,size_t cap) {
+    if(!cap)return;
+    out[0]=0;
+    int f=open(path,O_RDONLY|O_CLOEXEC);
+    if(f<0){snprintf(out,cap,"%s",fallback);return;}
+    ssize_t n=read(f,out,cap-1);
+    close(f);
+    if(n<0){snprintf(out,cap,"%s",fallback);return;}
+    while(n>0 && (out[n-1]=='\n'||out[n-1]=='\r'))--n;
+    out[n]=0;
+}
+
+static int cont_list_sep(const unsigned char *s,size_t n,size_t *used) {
+    if(n>=1 && (s[0]==','||s[0]==';'||s[0]=='\n'||s[0]=='\r')){*used=1;return 1;}
+    if(n>=3 && s[0]==0xef && s[1]==0xbc && (s[2]==0x8c||s[2]==0x9b)){*used=3;return 1;} /* ， ； */
+    if(n>=3 && s[0]==0xe3 && s[1]==0x80 && s[2]==0x81){*used=3;return 1;} /* 、 */
+    return 0;
+}
+
+static int cont_word_matches_list(const char *observed_norm,const char *list) {
+    if(!observed_norm||!*observed_norm||!list||!*list)return 0;
+    const unsigned char *p=(const unsigned char *)list;
+    size_t n=strlen(list),i=0;
+    while(i<n) {
+        size_t used=0;
+        while(i<n && (p[i]==' '||p[i]=='\t'||cont_list_sep(p+i,n-i,&used))) {
+            i+=used?used:1;used=0;
+        }
+        if(i>=n)break;
+        size_t start=i;used=0;
+        while(i<n && !cont_list_sep(p+i,n-i,&used))i++;
+        size_t end=i;
+        while(end>start && (p[end-1]==' '||p[end-1]=='\t'))end--;
+        if(end<=start)continue;
+        char raw[128],norm[128];
+        size_t len=end-start;
+        if(len>=sizeof(raw))len=sizeof(raw)-1;
+        memcpy(raw,p+start,len);raw[len]=0;
+        if(normalize(raw,norm) && strlen(norm)>=2 && strstr(observed_norm,norm))return 1;
+    }
+    return 0;
+}
+
+static int is_continuous_exit_phrase(const char *word) {
+    static const char *const exits[]={
+        "退下","退下吧","闭嘴","再见","拜拜","拜拜了","拜拜了哦",
+        "好了","好了吧","没事了","没别的事了","不用了","不需要了",
+        "结束对话","退出连续对话","关闭连续对话","退出对话",
+        "停止","停","停下","安静","别说了","算了","好的谢谢","谢谢","谢谢你"
+    };
+    for(size_t i=0;i<sizeof(exits)/sizeof(*exits);i++)
+        if(!strcmp(word,exits[i]))return 1;
+    return 0;
+}
+
+#ifndef OR_TEST
+static volatile sig_atomic_t barge_stop;
+static void barge_sig(int s){(void)s;barge_stop=1;}
+
+static void cont_write_num_file(const char *path,long long val) {
+    char tmp[160],buf[32];
+    int n=snprintf(buf,sizeof(buf),"%lld\n",val);
+    if(n<=0||(size_t)n>=sizeof(buf))return;
+    snprintf(tmp,sizeof(tmp),"%s.tmp.%ld",path,(long)getpid());
+    int f=open(tmp,O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC|O_NOFOLLOW,0644);
+    if(f<0)return;
+    int ok=write(f,buf,(size_t)n)==n;
+    if(close(f)!=0)ok=0;
+    if(!ok||rename(tmp,path)!=0)unlink(tmp);
+}
+static void cont_arm_handoff(int seconds) {
+    long long now_s=lk_now_ms()/1000;
+    if(now_s>0) cont_write_num_file(OR_CONT_HANDOFF,now_s+seconds);
+}
+static void cont_disarm_handoff(void) {
+    unlink(OR_CONT_HANDOFF);
+}
+
+static void run_ubus_quick(const char *obj,const char *method,const char *arg) {
+    pid_t p=fork();
+    if(p<0)return;
+    if(p==0) {
+        int null=open("/dev/null",O_WRONLY);
+        if(null>=0){dup2(null,1);dup2(null,2);close(null);}
+        execl("/bin/ubus","ubus","-t","2","call",obj,method,arg,(char *)NULL);
+        _exit(127);
+    }
+    while(waitpid(p,NULL,0)<0 && errno==EINTR){}
+}
+
+static void run_ubus_async(const char *obj,const char *method,const char *arg) {
+    pid_t p=fork();
+    if(p<0)return;
+    if(p==0) {
+        pid_t g=fork();
+        if(g==0) {
+            int null=open("/dev/null",O_WRONLY);
+            if(null>=0){dup2(null,1);dup2(null,2);close(null);}
+            execl("/bin/ubus","ubus","-t","2","call",obj,method,arg,(char *)NULL);
+            _exit(127);
+        }
+        _exit(0);
+    }
+    while(waitpid(p,NULL,0)<0 && errno==EINTR){}
+}
+
+static int mediaplayer_tts_playing(void) {
+    int pfd[2];
+    if(pipe2(pfd,O_CLOEXEC)<0)return -1;
+    pid_t p=fork();
+    if(p<0){close(pfd[0]);close(pfd[1]);return -1;}
+    if(p==0) {
+        dup2(pfd[1],1);
+        int null=open("/dev/null",O_WRONLY);
+        if(null>=0){dup2(null,2);close(null);}
+        close(pfd[0]);close(pfd[1]);
+        execl("/bin/ubus","ubus","-t","1","call","mediaplayer","player_get_play_status","{}",(char *)NULL);
+        _exit(127);
+    }
+    close(pfd[1]);
+    char buf[512];size_t got=0;
+    while(got<sizeof(buf)-1) {
+        ssize_t n=read(pfd[0],buf+got,sizeof(buf)-1-got);
+        if(n<0 && errno==EINTR)continue;
+        if(n<=0)break;
+        got+=(size_t)n;
+    }
+    buf[got]=0;
+    close(pfd[0]);
+    while(waitpid(p,NULL,0)<0 && errno==EINTR){}
+    if(!got)return -1;
+    if(strstr(buf,"\"status\": 1")||strstr(buf,"\\\"status\\\": 1")||
+       strstr(buf,"\"status\":1")||strstr(buf,"\\\"status\\\":1"))return 1;
+    if(strstr(buf,"\"status\": 0")||strstr(buf,"\\\"status\\\": 0")||
+       strstr(buf,"\"status\":0")||strstr(buf,"\\\"status\\\":0"))return 0;
+    return -1;
+}
+
+static int run_barge_watcher(const char *dialog_id,const char *wake_marker,
+                             const char *spoken_text,const char *interrupt_list,
+                             const char *goodbye_list) {
+    signal(SIGTERM,barge_sig);signal(SIGINT,barge_sig);signal(SIGPIPE,SIG_IGN);
+    if(logfd>=0){close(logfd);logfd=-1;}
+    if(notifyfd>=0){close(notifyfd);notifyfd=-1;}
+
+    /* Wait until mediaplayer has actually started playing this TTS (status=1)
+     * before sending ExpectSpeech, so mediaplayer attaches ExpectSpeech to the
+     * active TTS item instead of firing it prematurely while idle. */
+    int playing=0;
+    long long wait_start=lk_now_ms();
+    while(!barge_stop && lk_now_ms()-wait_start<2500) {
+        if(!read_flag_file(OR_OFFICIAL_CONT,0)||lx06_session_busy())return 0;
+        char cur_marker[128];
+        if(wake_marker[0] && snapshot(cur_marker,sizeof(cur_marker)) && strcmp(cur_marker,wake_marker))return 0;
+        int st=mediaplayer_tts_playing();
+        if(st==1){playing=1;break;}
+        usleep(80000);
+    }
+    if(barge_stop || !read_flag_file(OR_OFFICIAL_CONT,0) || lx06_session_busy())return 0;
+
+    char arg[256];
+    int n=snprintf(arg,sizeof(arg),
+        "{\"media\":\"mibrain\",\"action\":\"ExpectSpeech\",\"dialog_id\":\"%s\","
+        "\"message\":\"{\\\"dialog_continuous\\\":\\\"1\\\"}\"}",dialog_id);
+    if(n<=0||(size_t)n>=sizeof(arg))return 0;
+    cont_arm_handoff(50);
+    run_ubus_quick("mediaplayer","player_play_operation",arg);
+    note("continuous-expect-speech",dialog_id);
+
+    /* If TTS already finished (ultra-short reply) or no barge-in words are
+     * configured, ExpectSpeech is already sent and no mic monitor is needed. */
+    if(!playing || (!interrupt_list[0] && !goodbye_list[0]))return 0;
+
+    cont_write_num_file(OR_CONT_BARGE_PID,(long long)getpid());
+    mkdir("/tmp/lx06-mic",0755);
+    unlink(OR_BARGE_MIC_SOCK);
+    int mic_fd=socket(AF_UNIX,SOCK_DGRAM|SOCK_NONBLOCK|SOCK_CLOEXEC,0);
+    if(mic_fd<0){unlink(OR_CONT_BARGE_PID);return 1;}
+    struct sockaddr_un addr={0};
+    addr.sun_family=AF_UNIX;
+    snprintf(addr.sun_path,sizeof(addr.sun_path),"%s",OR_BARGE_MIC_SOCK);
+    if(bind(mic_fd,(struct sockaddr *)&addr,sizeof(addr))<0){close(mic_fd);unlink(OR_CONT_BARGE_PID);return 1;}
+    int rcvbuf=262144;
+    setsockopt(mic_fd,SOL_SOCKET,SO_RCVBUF,&rcvbuf,sizeof(rcvbuf));
+    lx06_control_asr *asr=lx06_control_asr_open(NULL);
+    if(!asr){close(mic_fd);unlink(OR_BARGE_MIC_SOCK);unlink(OR_CONT_BARGE_PID);return 1;}
+    lx06_control_asr_reply(asr,1);
+
+    long long started=lk_now_ms(),last_check=started;
+    int action=0;
+    char matched_text[256]="";
+    note("continuous-barge-start",dialog_id);
+
+    while(!barge_stop) {
+        long long now=lk_now_ms();
+        if(now-started>=45000)break;
+        if(now-last_check>=250) {
+            last_check=now;
+            if(!read_flag_file(OR_OFFICIAL_CONT,0)||lx06_session_busy())break;
+            char cur_marker[128];
+            if(wake_marker[0] && snapshot(cur_marker,sizeof(cur_marker)) && strcmp(cur_marker,wake_marker))break;
+            int st=mediaplayer_tts_playing();
+            if(st==0)break;
+        }
+        struct pollfd pf={mic_fd,POLLIN,0};
+        (void)poll(&pf,1,30);
+        now=lk_now_ms();
+        if(pf.revents & POLLIN) {
+            for(int burst=0;burst<16;burst++) {
+                struct { uint32_t magic,seq,rate,bytes; unsigned char pcm[4096]; } pkt;
+                ssize_t rn=recv(mic_fd,&pkt,sizeof(pkt),MSG_DONTWAIT);
+                if(rn<0){if(errno==EAGAIN||errno==EWOULDBLOCK)break;continue;}
+                if(rn<16 || pkt.magic!=0x3141584c || pkt.rate!=16000 ||
+                   !pkt.bytes || pkt.bytes>sizeof(pkt.pcm) || (pkt.bytes&1) ||
+                   rn!=(ssize_t)(16+pkt.bytes))continue;
+                if(lx06_control_asr_feed(asr,1,pkt.pcm,pkt.bytes,(uint64_t)now))goto cleanup;
+            }
+        }
+        char text[2048]="";
+        int got=lx06_control_asr_poll(asr,text,sizeof(text),(uint64_t)now);
+        if(got<0)break;
+        /* Fast-path: act immediately on a clear multi-char partial match
+         * (e.g. "等一下"/"等等"/"结束对话", >=6 UTF-8 bytes) that is not
+         * self-echo, eliminating the 400-1200ms wait for cloud is_final. */
+        if(got==0) {
+            uint64_t pr=0;
+            const char *partial=lx06_control_asr_partial(asr,&pr);
+            if(partial && *partial) {
+                char pnorm[128];
+                if(normalize(partial,pnorm) &&
+                   (!spoken_text[0] || !xz_self_echo(partial,spoken_text,"",goodbye_list,interrupt_list))) {
+                    if(cont_word_matches_list(pnorm,goodbye_list)) {
+                        if(strlen(pnorm)>=6){action=2;snprintf(matched_text,sizeof(matched_text),"%s",partial);break;}
+                        (void)lx06_control_asr_end_utterance(asr,pr?pr:1,(uint64_t)now);
+                    } else if(cont_word_matches_list(pnorm,interrupt_list)) {
+                        if(strlen(pnorm)>=6){action=1;snprintf(matched_text,sizeof(matched_text),"%s",partial);break;}
+                        (void)lx06_control_asr_end_utterance(asr,pr?pr:1,(uint64_t)now);
+                    }
+                }
+            }
+            continue;
+        }
+        if(got>0 && *text) {
+            if(spoken_text[0] && xz_self_echo(text,spoken_text,"",goodbye_list,interrupt_list))continue;
+            char hnorm[128];
+            if(!normalize(text,hnorm))continue;
+            if(cont_word_matches_list(hnorm,goodbye_list)) {
+                action=2;snprintf(matched_text,sizeof(matched_text),"%s",text);break;
+            }
+            if(cont_word_matches_list(hnorm,interrupt_list)) {
+                action=1;snprintf(matched_text,sizeof(matched_text),"%s",text);break;
+            }
+        }
+    }
+
+cleanup:
+    /* Explicitly send 'C' (SpeechRecognizer.Cancel) before closing the socket
+     * so mico_aivs_lab immediately clears the auxiliary dialog on its shared
+     * WebSocket before official multirounds ASR starts. */
+    (void)lx06_control_asr_feed(asr,0,NULL,0,(uint64_t)lk_now_ms());
+    lx06_control_asr_close(asr);
+    close(mic_fd);
+    unlink(OR_BARGE_MIC_SOCK);
+    unlink(OR_CONT_BARGE_PID);
+    if(action==2) {
+        cont_disarm_handoff();
+        note("continuous-barge-goodbye",matched_text);
+        run_ubus_quick("mediaplayer","player_play_operation","{\"media\":\"tts\",\"action\":\"stop\"}");
+    } else if(action==1) {
+        cont_arm_handoff(15);
+        note("continuous-barge-interrupt",matched_text);
+        /* Fast mute via player_wakeup (~10ms) + async TTS queue stop so we
+         * never block 800-900ms with a fake listening light before opening mic. */
+        run_ubus_quick("mediaplayer","player_wakeup","{\"action\":\"start\"}");
+        run_ubus_async("mediaplayer","player_play_operation","{\"media\":\"tts\",\"action\":\"stop\"}");
+        usleep(40000);
+        if(!barge_stop && read_flag_file(OR_OFFICIAL_CONT,0) && !lx06_session_busy())
+            run_ubus_quick("pnshelper","event_notify","{\"src\":0,\"event\":0}");
+    }
+    return 0;
+}
+
+static void stop_barge_watcher(int wait_brief) {
+    if(barge_pid<=0)return;
+    kill(barge_pid,SIGTERM);
+    if(wait_brief) {
+        for(int i=0;i<20;i++) {
+            if(waitpid(barge_pid,NULL,WNOHANG)==barge_pid){barge_pid=0;barge_dialog[0]=0;return;}
+            usleep(10000);
+        }
+    }
+}
+
+static void start_barge_watcher(const struct observation *seen) {
+    char interrupt_list[256],goodbye_list[256];
+    read_word_list_file(OR_OFFICIAL_INTERRUPT,OR_DEFAULT_INTERRUPT,interrupt_list,sizeof(interrupt_list));
+    read_word_list_file(OR_OFFICIAL_GOODBYE,OR_DEFAULT_GOODBYE,goodbye_list,sizeof(goodbye_list));
+    stop_barge_watcher(1);
+    if(barge_pid>0 && waitpid(barge_pid,NULL,WNOHANG)!=barge_pid)return;
+    barge_pid=0;
+    pid_t p=fork();
+    if(p==0) {
+        _exit(run_barge_watcher(seen->id,seen->marker,seen->spoken_text,interrupt_list,goodbye_list));
+    }
+    if(p>0) {
+        barge_pid=p;
+        snprintf(barge_dialog,sizeof(barge_dialog),"%s",seen->id);
+    }
+}
+#endif
+
+static void trigger_continuous_expect_speech(const struct observation *seen) {
+#ifdef OR_TEST
+    note("continuous-expect-speech",seen->id);
+#else
+    const char *dialog_id=seen->id;
+    if(!dialog_id||!*dialog_id||strlen(dialog_id)>=88)return;
+    for(const char *s=dialog_id;*s;s++) {
+        char ch=*s;
+        if(!((ch>='0'&&ch<='9')||(ch>='a'&&ch<='z')||(ch>='A'&&ch<='Z')||ch=='_'||ch=='-'))return;
+    }
+    start_barge_watcher(seen);
+#endif
+}
+
 static void instruction(const char *text,size_t len) {
     static xz_json_doc j;
     if(xz_json_parse(&j,text,len))return;
@@ -621,31 +1287,107 @@ static void instruction(const char *text,size_t len) {
      * build exposes its lifecycle events in the instruction log. */
     if(!strncmp(id,"lx06-ctrl-",10))return;
     struct observation *seen=find_observation(id);
-    if(!strcmp(ns,"SpeechSynthesizer") && !strcmp(name,"Speak")) {
+    if(!strcmp(ns,"SpeechSynthesizer") && (!strcmp(name,"Speak") || !strcmp(name,"SpeakStream"))) {
         if(!seen || !seen->final)return;
+        seen->has_speak=1;
         seen->speech_at=lk_now_ms();
-        seen->speech_id[0]=0;
-        (void)xz_json_get_string(&j,h,"id",seen->speech_id,sizeof(seen->speech_id));
-        seen->preview=seen->music_word[0]&&!seen->music_control&&
-            !xz_json_get_string(&j,p,"text",speech,sizeof(speech))&&preview_speech(speech);
+        if(!strcmp(name,"Speak")) {
+            seen->speech_id[0]=0;
+            (void)xz_json_get_string(&j,h,"id",seen->speech_id,sizeof(seen->speech_id));
+        }
+        if(!xz_json_get_string(&j,p,"text",speech,sizeof(speech))) {
+            if(!strcmp(name,"Speak") && seen->music_word[0]&&!seen->music_control&&preview_speech(speech))
+                seen->preview=1;
+            size_t cur=strlen(seen->spoken_text),add=strlen(speech);
+            if(cur+1<sizeof(seen->spoken_text) && add>0) {
+                size_t room=sizeof(seen->spoken_text)-1-cur;
+                if(add>room)add=room;
+                memcpy(seen->spoken_text+cur,speech,add);
+                seen->spoken_text[cur+add]=0;
+            }
+        }
+        return;
+    }
+    if(!strcmp(ns,"AudioPlayer") || !strcmp(ns,"PlaybackController") ||
+       !strcmp(ns,"Alerts") || !strcmp(ns,"Phone") || !strcmp(ns,"Bluetooth") ||
+       !strcmp(ns,"Launcher") || !strcmp(ns,"System")) {
+        if(seen) seen->no_continue=1;
+        return;
+    }
+    if(!strcmp(ns,"UIController") && !strcmp(name,"Navigate")) {
+        char op[64]="";
+        if(seen && p>=0 && !xz_json_get_string(&j,p,"operation",op,sizeof(op)) && !strcmp(op,"EXIT_XIAOAI"))
+            seen->no_continue=1;
+        return;
+    }
+    if(!strcmp(ns,"Dialog") && !strcmp(name,"Finish")) {
+        if(!seen || !seen->final || seen->dialog_finished || !seen->has_speak ||
+           seen->wake_only || seen->no_continue || seen->music_claimed ||
+           seen->music_speech_claimed || seen->music_word[0] || seen->music_control)
+            return;
+        seen->dialog_finished=1;
+        struct dialog *cd=find_dialog(id,0);
+        if(cd && cd->canceled)return;
+        if(lk_now_ms()-seen->at>=25000)return;
+        if(official_continuous_enabled())
+            trigger_continuous_expect_speech(seen);
         return;
     }
     if(strcmp(ns,"SpeechRecognizer")||strcmp(name,"RecognizeResult"))return;
+    if(!seen && strcmp(media_claim.dialog,id))media_claim.dialog[0]=0;
+    if(!seen && pending_music.id[0] && strcmp(pending_music.id,id))pending_music.id[0]=0;
+#ifndef OR_TEST
+    if(barge_pid>0 && strcmp(barge_dialog,id)) stop_barge_watcher(0);
+#endif
     if(!seen){seen=&observations[observation_next++%32];memset(seen,0,sizeof(*seen));strcpy(seen->id,id);snapshot(seen->marker,sizeof(seen->marker));seen->at=lk_now_ms();}
     int f=xz_json_object_get(&j,p,"is_final");
-    if(f<0 || j.tokens[f].end-j.tokens[f].start!=4 || memcmp(text+j.tokens[f].start,"true",4))return;
+    int is_final=(f>=0 && j.tokens[f].end-j.tokens[f].start==4 && !memcmp(text+j.tokens[f].start,"true",4));
+    int results=xz_json_object_get(&j,p,"results");
+    if(results<0||j.tokens[results].type!=XZ_JSON_ARRAY)return;
+    int r0=j.tokens[results].first_child;
+    if(r0<0)return;
+    int is_stop_early=0;
+    if(!is_final) {
+        int sf=xz_json_object_get(&j,r0,"is_stop");
+        if(sf<0 || j.tokens[sf].end-j.tokens[sf].start!=4 || memcmp(text+j.tokens[sf].start,"true",4))return;
+        is_stop_early=1;
+    }
     char current_marker[128];snapshot(current_marker,sizeof(current_marker));
     if(seen->final||strcmp(seen->marker,current_marker)||lk_now_ms()-seen->at>30000)return;
-    seen->final=1;
     /* Deduplicate every final, including unmatched finals. Corrections/partials
      * never execute a physical action and never provisionally discard audio. */
     struct dialog *old=find_dialog(id,0);if(old&&old->final)return;
-    int results=xz_json_object_get(&j,p,"results");
-    if(results<0||j.tokens[results].type!=XZ_JSON_ARRAY)return;
-    if(xz_json_get_string(&j,j.tokens[results].first_child,"text",speech,sizeof(speech))||!normalize(speech,word))return;
+    if(xz_json_get_string(&j,r0,"text",speech,sizeof(speech))||!normalize(speech,word))return;
+    if(is_stop_early) {
+        const char *cw=word;
+        if(!strncmp(cw,"小爱同学",sizeof("小爱同学")-1) && cw[sizeof("小爱同学")-1])
+            cw+=sizeof("小爱同学")-1;
+        struct route *early=match(word);
+        if(!early && cw!=word) early=match(cw);
+        if(!early || !early->chat)return;
+    }
+    seen->final=1;
     if(!strcmp(word,"小爱同学")) {
         seen->wake_only=1;
         return;
+    }
+    if(is_continuous_exit_phrase(word))
+        seen->no_continue=1;
+    if(official_continuous_enabled()) {
+        char goodbye_list[256];
+        read_word_list_file(OR_OFFICIAL_GOODBYE,OR_DEFAULT_GOODBYE,goodbye_list,sizeof(goodbye_list));
+        if(cont_word_matches_list(word,goodbye_list)) {
+            seen->no_continue=1;
+#ifndef OR_TEST
+            cont_disarm_handoff();
+#endif
+            note("continuous-goodbye-exit",word);
+            if(gate_ready()) {
+                struct dialog *ex=find_dialog(id,1);
+                if(ex){ex->final=1;ex->canceled=1;if(!save_canceled())ex->canceled=0;}
+            }
+            return;
+        }
     }
     /* Stock ASR sometimes includes the activation phrase in its final
      * transcript. Omit it from music requests while preserving exact and
@@ -655,8 +1397,17 @@ static void instruction(const char *text,size_t len) {
     if(!strncmp(music,activation,sizeof(activation)-1))
         music=music_strip_polite(music+sizeof(activation)-1);
     struct route synthesized,*r=match(word);
+    if(!r && !strncmp(word,activation,sizeof(activation)-1) && word[sizeof(activation)-1]) {
+        struct route *pref=match(word+sizeof(activation)-1);
+        if(pref) r=pref;
+    }
+    if(!r && music!=word && *music) {
+        struct route *pref=match(music);
+        if(pref) r=pref;
+    }
     if(!r && template_count) {
         int tr=template_resolve(word,&synthesized);
+        if(tr==0 && music!=word && *music) tr=template_resolve(music,&synthesized);
         if(tr<0) {
             note("prompt","reject");
             /* Block the official reply without starting a script. A dead gate
@@ -673,25 +1424,42 @@ static void instruction(const char *text,size_t len) {
         if(tr==1) r=&synthesized;
     }
     if(!r) {
+        int hit=mcp_route_resolve(word,&synthesized);
+        if(!hit&&music!=word&&*music)hit=mcp_route_resolve(music,&synthesized);
+        if(hit<0){note("mcp-channel-ambiguous","");return;}
+        if(hit>0)r=&synthesized;
+    }
+    if(!r) {
+        /* When official_music is disabled (no enabled music provider), leave
+         * music requests completely untouched for stock XiaoAI. */
+        struct music_provider active_provider;
+        if(!select_music_provider(&active_provider)) return;
         /* Recognized playlist controls and unambiguous listening requests
          * can reach the configured provider while native NLP prepares its reply. */
         const char *spoken=music_strip_polite(speech);
         if(!strncmp(spoken,activation,sizeof(activation)-1))spoken+=sizeof(activation)-1;
-        while(*spoken==' '||*spoken==','||!strncmp(spoken,"，",3))
-            spoken+=*spoken==' '||*spoken==','?1:3;
+        while(*spoken==' '||*spoken==','||*spoken=='.'||*spoken=='!'||*spoken=='?'||
+              !strncmp(spoken,"，",3)||!strncmp(spoken,"。",3)||!strncmp(spoken,"！",3)||
+              !strncmp(spoken,"？",3)||!strncmp(spoken,"、",3))
+            spoken+=(unsigned char)*spoken<128?1:3;
         spoken=music_strip_polite(spoken);
         const char *music_control=NULL;
         int channel=configured_official_music(spoken,seen->music_query,&music_control);
         if(!channel)music_control=lx06_music_control(music);
         int set_mode=music_control&&(!strcmp(music_control,"single")||!strcmp(music_control,"cancel"));
         int music_mode=music_mode_phrase(music)&&(!channel||!lx06_music_is_configurable_control(music));
-        if(!music_control&&!music_mode&&(channel>0||(!channel&&music_phrase(music)))) {
-            strcpy(seen->music_word,music);
-            seen->music_configured=channel>0;
+        int open_listening=!music_control&&music_open_listening(music);
+        if(!music_control&&!music_mode&&(channel>0||open_listening||(!channel&&music_phrase(music)))) {
+            if(open_listening) {
+                strcpy(seen->music_word,"播放音乐");
+                seen->music_query[0]=0;
+            } else {
+                strcpy(seen->music_word,music);
+            }
+            seen->music_configured=channel>0||open_listening;
             if(strcmp(pending_music.id,id))pending_music.id[0]=0;
         }
         int managed=(music_control||music_mode||(seen->music_word[0]&&music_explicit_pick(music)))&&managed_music_slot();
-        int open_listening=(!channel||music_mode)&&music_open_listening(music);
         if((managed||(!music_control&&channel>0)||open_listening)&&gate_ready()) {
             if(music_control||music_mode) {
                 seen->music_control=music_control&&!set_mode?music_control:"mode";
@@ -722,12 +1490,19 @@ static void instruction(const char *text,size_t len) {
     struct dialog *d=find_dialog(id,1);if(!d){note("dialog-capacity",r->name);return;}
     d->final=1;d->canceled=1;
     if(!save_canceled()){d->canceled=0;note("gate-state-failed",r->name);return;}
+    int story=!strcmp(r->name,"kids_story_mcp.sh");
+    if(story)claim_untagged_media(id,current_marker);
 #ifdef OR_TEST
     note("matched",r->name);
 #else
     worker=fork();
-    if(worker==0){if(logfd>=0)close(logfd);if(notifyfd>=0)close(notifyfd);_exit(dispatch(*r,word,current_marker));}
-    if(worker<0){worker=0;d->canceled=0;note("fork-failed",r->name);}
+    if(worker==0){if(logfd>=0)close(logfd);if(notifyfd>=0)close(notifyfd);_exit(dispatch(*r,r->word,current_marker));}
+    if(worker<0) {
+        worker=0;d->canceled=0;save_canceled();
+        if(story)media_claim.dialog[0]=0;
+        note("fork-failed",r->name);
+    }
+    else if(story)stop_previous_media_async(current_marker);
 #endif
 }
 
@@ -825,11 +1600,14 @@ static int routed_music_pick(const struct observation *seen) {
 /* A definite busy reply means the song worker never ran. Keep one exact
  * request while the previous job clears and use the usual launch permit. */
 static void queue_music_retry(const struct observation *seen) {
-    if(!seen->music_configured||!seen->music_busy||pending_music.id[0])return;
+    if(!seen->music_busy||pending_music.id[0]||!routed_music_pick(seen))return;
     long long now=lk_now_ms();
     strcpy(pending_music.id,seen->id);
     pending_music.next=now+180;
-    pending_music.deadline=now+1800;
+    /* Bound the retry by this utterance, even for an older gate event. */
+    pending_music.deadline=now+4500;
+    if(pending_music.deadline>seen->at+11500)pending_music.deadline=seen->at+11500;
+    music_note("music-reselect-queued",0,0);
 }
 
 static void retry_music(void) {
@@ -848,14 +1626,16 @@ static void retry_music(void) {
         struct observation *obs=accept_music(pending_music.id,token,&provider,0);
         if(obs&&prepare_music(token)&&commit_music(obs,&provider)) {
             pending_music.id[0]=0;
-            if(seen->music_speech_claimed&&!music_speaker)music_announcement(seen,0);
+            if(seen->music_speech_claimed&&!music_speaker&&!official_music_auth_missing(provider.name))
+                music_announcement(seen,0);
             return;
         }
         if(!obs&&seen->music_busy) {
-            pending_music.next=now+180;
+            pending_music.next=lk_now_ms()+300;
             return;
         }
     }
+    music_note("music-reselect-exhausted",0,0);
     pending_music.id[0]=0;
     seen->music_busy=0;
     if(seen->music_speech_claimed&&!music_speaker)music_announcement(seen,1);
@@ -868,10 +1648,29 @@ static void readlog(void) {
     if(logfd<0||st.st_ino!=logino) {
         if(logfd>=0)close(logfd);
         logfd=open(OR_LOG,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);if(logfd<0)return;
-        logino=st.st_ino;used=0;discard_line=0;
-        if(!started){lseek(logfd,0,SEEK_END);started=1;}
+        logino=st.st_ino;used=0;discard_line=0;log_head_len=0;
+        if(!started){
+            lseek(logfd,0,SEEK_END);started=1;
+            ssize_t hn=pread(logfd,log_head,sizeof(log_head),0);
+            if(hn>0)log_head_len=(size_t)hn;
+        }
     }
-    off_t pos=lseek(logfd,0,SEEK_CUR);if(pos>st.st_size){lseek(logfd,0,SEEK_SET);used=0;discard_line=0;}
+    off_t pos=lseek(logfd,0,SEEK_CUR);
+    int truncated=(pos>st.st_size);
+    /* mico_aivs_lab reuses the same inode with O_TRUNC per dialog. If the new
+     * dialog grows past the previous offset before we wake up, detect the
+     * in-place overwrite by comparing the offset-0 header bytes. */
+    if(!truncated && pos>0 && log_head_len>0 && st.st_size>=(off_t)log_head_len) {
+        char cur_head[sizeof(log_head)];
+        ssize_t hn=pread(logfd,cur_head,log_head_len,0);
+        if(hn==(ssize_t)log_head_len && memcmp(cur_head,log_head,log_head_len)!=0)
+            truncated=1;
+    }
+    if(truncated){lseek(logfd,0,SEEK_SET);used=0;discard_line=0;log_head_len=0;pos=0;}
+    if(pos==0 && st.st_size>0 && log_head_len==0) {
+        ssize_t hn=pread(logfd,log_head,sizeof(log_head),0);
+        if(hn>0)log_head_len=(size_t)hn;
+    }
     char buf[4096];int budget=65536;ssize_t n;
     while(budget>0 && (n=read(logfd,buf,sizeof(buf)))>0) {
         budget-=(int)n;
@@ -879,6 +1678,10 @@ static void readlog(void) {
             if(buf[i]=='\n') {if(!discard_line&&used)instruction(linebuf,used);used=0;discard_line=0;}
             else if(!discard_line) {if(used<sizeof(linebuf))linebuf[used++]=buf[i];else{used=0;discard_line=1;}}
         }
+    }
+    if(log_head_len<sizeof(log_head) && st.st_size>(off_t)log_head_len) {
+        ssize_t hn=pread(logfd,log_head,sizeof(log_head),0);
+        if(hn>0)log_head_len=(size_t)hn;
     }
 }
 /* Consume denied FIFO via its existing HTTP server. nano_httpd retains FIFO
@@ -942,6 +1745,11 @@ static void query(int server) {
        recv(fd,&q,sizeof(q),MSG_TRUNC)!=sizeof(q)||q.magic!=OR_MAGIC||
        !memchr(q.dialog,0,sizeof(q.dialog))||!memchr(q.url,0,sizeof(q.url))){close(fd);return;}
     readlog(); /* Close the watcher-versus-player race before answering. */
+    if(q.action==OR_MEDIA_WITHOUT_DIALOG) {
+        r.blocked=claimed_untagged_media();
+        (void)send(fd,&r,sizeof(r),MSG_NOSIGNAL);
+        close(fd);return;
+    }
     struct dialog *d=find_dialog(q.dialog,0);
     struct observation *seen=find_observation(q.dialog);
     if((q.action==OR_PLAY||q.action==OR_STOCK_SPEECH)&&capture_dialog(q.dialog)) {
@@ -953,11 +1761,15 @@ static void query(int server) {
         (void)send(fd,&r,sizeof(r),MSG_NOSIGNAL);
         close(fd);return;
     }
-    if(q.action==OR_STOCK_SPEECH&&q.url[96]&&memchr(q.url+96,0,sizeof(q.url)-96)&&d&&d->canceled) {
-        /* A typed stock TTS query carries the FIFO as well as the speech ID.
-         * Resolve cancellation here, without a second synchronous gate RPC. */
-        r.blocked=2;
-        if(!drain_url(q.url+96))note("drain-failed",q.dialog);
+    if(d&&d->canceled && (q.action==OR_PLAY || q.action==OR_STOCK_SPEECH ||
+       q.action==OR_MUSIC || q.action==OR_MUSIC_CONTROL)) {
+        /* A delegated dialogue owns its reply, including stock media URLs.
+         * Only redirected local FIFOs need draining after suppression. */
+        r.blocked=q.action==OR_PLAY||q.action==OR_MUSIC_CONTROL?1:OR_CANCELED_MEDIA;
+        const char *fifo=q.action==OR_PLAY?q.url:q.action==OR_STOCK_SPEECH?q.url+96:NULL;
+        if(fifo && *fifo && memchr(fifo,0,q.url+sizeof(q.url)-fifo) && !drain_url(fifo))
+            note("drain-failed",q.dialog);
+        note("delegated-media-blocked",q.dialog);
         (void)send(fd,&r,sizeof(r),MSG_NOSIGNAL);
         close(fd);return;
     }
@@ -1020,7 +1832,8 @@ static void query(int server) {
                 if(r.blocked&&music_feedback) {
                     obs->music_speech_claimed=1;
                     if(q.url[96]&&memchr(q.url+96,0,sizeof(q.url)-96))(void)drain_url(q.url+96);
-                    if(!music_speaker)music_announcement(obs,0);
+                    if(!music_speaker&&!official_music_auth_missing(provider.name))
+                        music_announcement(obs,0);
                     note("music-feedback-replaced","accepted");
                 }
             }
@@ -1032,12 +1845,6 @@ static void query(int server) {
         close(fd);return;
     }
     if(r.blocked==2&&q.url[96]&&memchr(q.url+96,0,sizeof(q.url)-96))(void)drain_url(q.url+96);
-    if(q.action==OR_PLAY&&d&&d->canceled) {
-        /* Deny even on drain failure: never leak a canceled response. Log the
-         * resource failure so the failed transfer can be diagnosed. */
-        r.blocked=1;if(!drain_url(q.url))note("drain-failed",q.dialog);
-        note("blocked",q.dialog);
-    }
     (void)send(fd,&r,sizeof(r),MSG_NOSIGNAL);close(fd);
 }
 #ifndef OR_TEST
@@ -1065,20 +1872,44 @@ int main(void) {
     /* A log created after service startup contains new events, not history. */
     started=access(OR_LOG,F_OK)!=0;
     readlog();notifyfd=inotify_init1(IN_CLOEXEC|IN_NONBLOCK);
-    if(notifyfd>=0) {inotify_add_watch(notifyfd,"/tmp/mico_aivs_lab",IN_MODIFY|IN_CREATE|IN_MOVED_TO|IN_DELETE_SELF);inotify_add_watch(notifyfd,OR_APPS,IN_CLOSE_WRITE|IN_MOVED_TO|IN_DELETE);}
+    if(notifyfd>=0) {
+        wd_log=inotify_add_watch(notifyfd,"/tmp/mico_aivs_lab",IN_MODIFY|IN_CREATE|IN_MOVED_TO|IN_DELETE_SELF);
+        wd_apps=inotify_add_watch(notifyfd,OR_APPS,IN_CLOSE_WRITE|IN_MOVED_TO|IN_DELETE);
+        wd_settings=inotify_add_watch(notifyfd,LX06_SETTINGS_DIR,IN_CLOSE_WRITE|IN_MOVED_TO|IN_DELETE);
+    }
     note("ready","shared official command routing");
     while(!quit) {
         struct pollfd fds[6]={{server,POLLIN,0},{notifyfd,POLLIN,0}};
         for(int i=0;i<4;i++)fds[i+2]=(struct pollfd){drains[i].fd,POLLIN,0};
         poll(fds,6,100);
-        if(fds[1].revents){char events[4096];while(read(notifyfd,events,sizeof(events))>0){};registry();}
-        if(lk_now_ms()>=next_refresh){registry();next_refresh=lk_now_ms()+2000;}
-        readlog();if(fds[0].revents)query(server);retry_music();drain_poll();
+        int apps_dirty=0;
+        if(fds[1].revents){
+            char events[4096] __attribute__((aligned(__alignof__(struct inotify_event))));
+            ssize_t en;
+            while((en=read(notifyfd,events,sizeof(events)))>0){
+                for(ssize_t off=0;off<en;){
+                    const struct inotify_event *ev=(const struct inotify_event *)(events+off);
+                    if(ev->wd==wd_apps || (wd_settings>=0 && ev->wd==wd_settings))apps_dirty=1;
+                    off+=(ssize_t)(sizeof(*ev)+ev->len);
+                }
+            }
+        }
+        readlog();
+        if(apps_dirty || lk_now_ms()>=next_refresh){registry();next_refresh=lk_now_ms()+2000;}
+        if(fds[0].revents)query(server);retry_music();drain_poll();
         if(worker&&waitpid(worker,NULL,WNOHANG)==worker)worker=0;
+        if(media_stopper&&waitpid(media_stopper,NULL,WNOHANG)==media_stopper)media_stopper=0;
         if(music_speaker&&waitpid(music_speaker,NULL,WNOHANG)==music_speaker)music_speaker=0;
+        if(cont_speaker&&waitpid(cont_speaker,NULL,WNOHANG)==cont_speaker)cont_speaker=0;
+        if(barge_pid&&waitpid(barge_pid,NULL,WNOHANG)==barge_pid){barge_pid=0;barge_dialog[0]=0;}
     }
     if(worker){kill(worker,SIGTERM);waitpid(worker,NULL,0);}
+    if(media_stopper){kill(media_stopper,SIGTERM);waitpid(media_stopper,NULL,0);}
     if(music_speaker){kill(music_speaker,SIGTERM);waitpid(music_speaker,NULL,0);}
+    if(cont_speaker){kill(cont_speaker,SIGTERM);waitpid(cont_speaker,NULL,0);}
+    if(barge_pid){kill(barge_pid,SIGTERM);waitpid(barge_pid,NULL,0);}
+    cont_disarm_handoff();
+    unlink(OR_CONT_BARGE_PID);
     if(valid_query_dir)unlink(OR_NATIVE_QUERY_READY);
     unlink(OR_SOCKET);return 0;
 }

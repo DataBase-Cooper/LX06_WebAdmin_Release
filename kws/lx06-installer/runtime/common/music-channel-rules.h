@@ -87,9 +87,9 @@ static inline int lx06_music_rule(const char *rule, const char *text, char query
     enum { FIELDS = 3, GROUP_LIMIT = 16 };
     const char *names[FIELDS] = {"歌手", "歌名", "专辑"};
     unsigned position[FIELDS] = {0}, groups = 0;
-    char pattern[256], captures[FIELDS][257] = {{0}};
+    char pattern[320], captures[FIELDS][257] = {{0}};
     size_t n = strlen(rule);
-    if (!n || n >= sizeof(pattern)) return -1;
+    if (!n || n >= 256) return -1;
     if (rule[0] != '^') {
         if (strstr(rule, "(?<")) return -1;
         if (!text) return 0;
@@ -101,10 +101,22 @@ static inline int lx06_music_rule(const char *rule, const char *text, char query
     char *out = pattern;
     int bracket = 0;
     for (const char *p = rule; *p; ++p) {
+        /* POSIX ERE under C locale treats multi-byte UTF-8 "一?" as optional
+         * trailing byte only; normalize to "(一)?" while preserving group indices. */
+        if (!bracket && !strncmp(p, "一?", 4)) {
+            if (++groups > GROUP_LIMIT) return -1;
+            if ((size_t)(out - pattern) + 6 >= sizeof(pattern)) return -1;
+            memcpy(out, "(一)?", 6);
+            out += 6;
+            p += 3;
+            continue;
+        }
+        if ((size_t)(out - pattern) + 1 >= sizeof(pattern)) return -1;
         *out++ = *p;
         if (*p == '{' || *p == '}') return -1;
         if (*p == '\\' && p[1]) {
             if (p[1] >= '0' && p[1] <= '9') return -1;
+            if ((size_t)(out - pattern) + 1 >= sizeof(pattern)) return -1;
             *out++ = *++p;
             continue;
         }
@@ -263,6 +275,24 @@ static inline int lx06_music_switch_rules(char *rules, const char *speech) {
     return 0;
 }
 
+/* "故事" is also part of song titles. A song-specific classifier and a
+ * possessive before the title identify requests such as "放首李雨婷的故事停在花开那天". */
+static inline int lx06_music_story_request(const char *text) {
+    const char *story = strstr(text, "故事");
+    if (!story) return 0;
+    if (!strcmp(text, "播放春天的故事") || !strcmp(text, "播放《春天的故事》")) return 0;
+    static const char *const prefixes[] = {"放首", "放一首", "来首", "来一首", "播放一首", "播放歌曲"};
+    for (unsigned i = 0; i < sizeof(prefixes)/sizeof(*prefixes); ++i) {
+        size_t length = strlen(prefixes[i]);
+        if (strncmp(text, prefixes[i], length)) continue;
+        const char *separator = strstr(text + length, "的");
+        if (separator && separator > text + length && story >= separator + strlen("的") &&
+            strcmp(separator + strlen("的"), "故事")) return 0;
+        break;
+    }
+    return 1;
+}
+
 /* A NULL utterance validates every entry on save. A match returns the query
  * as a single argv item and keeps text for acknowledgments at the caller. */
 static inline int lx06_music_channels(char *rules, const char *speech, char query[257]) {
@@ -293,7 +323,7 @@ static inline int lx06_music_channels(char *rules, const char *speech, char quer
             }
         }
         if (strstr(input, "然后") || strstr(input, "同时") || strstr(input, "新闻") ||
-            strstr(input, "故事") || strstr(input, "有声书") || strstr(input, "视频") ||
+            lx06_music_story_request(input) || strstr(input, "有声书") || strstr(input, "视频") ||
             strstr(input, "几点") || strstr(input, "笑话")) return 0;
         has_weather = strstr(input, "天气") != NULL;
     }

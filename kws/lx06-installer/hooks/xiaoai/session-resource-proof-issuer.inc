@@ -69,10 +69,53 @@ static void resource_issuer_tick(struct lx06_resource_issuer *p,int lock) {
 /* Cleanup candidates come only from this subreaper's own direct-child
  * list. waitid WNOWAIT verifies each PID is STILL our unreaped child before
  * signalling; it cannot be recycled while this sole wait owner retains it.
- * These are cleanup requests, never a reap/completion certificate. */
+ * These are cleanup requests, never a reap/completion certificate.
+ * When CONFIG_PROC_CHILDREN is absent (LX06 4.9 kernel), fall back to reading
+ * /proc/<pid>/stat PPid for direct children of getpid() with the exact same
+ * waitid WNOWAIT verification before signalling. */
+static int resource_issuer_signal_child_pid(pid_t pid,int sig) {
+    if(pid<2)return 1;
+    siginfo_t information;memset(&information,0,sizeof information);
+    if(waitid(P_PID,(id_t)pid,&information,WEXITED|WNOHANG|WNOWAIT)){
+        if(errno==ECHILD)return 1;
+        return 0;
+    }
+    if(kill(pid,sig)&&errno!=ESRCH)return 0;
+    return 1;
+}
+static int resource_issuer_ppid_matches(unsigned pid,pid_t self_pid) {
+    char path[64],data[512];
+    snprintf(path,sizeof path,"/proc/%u/stat",pid);
+    int fd=open(path,O_RDONLY|O_CLOEXEC);
+    if(fd<0)return 0;
+    ssize_t n=read(fd,data,sizeof(data)-1);close(fd);
+    if(n<=0)return 0;
+    data[n]=0;
+    char *p=strrchr(data,')');
+    if(!p||p[1]!=' '||!p[2]||p[3]!=' ')return 0;
+    /* field 3 = state (1 char), field 4 = ppid */
+    char *q=p+4;
+    unsigned long ppid=0;int digits=0;
+    while(*q>='0'&&*q<='9'){ppid=ppid*10+(unsigned)(*q++-'0');digits=1;}
+    return digits&&ppid==(unsigned long)self_pid;
+}
 static int resource_issuer_signal_children(int sig) {
-    char path[96],bytes[16384];snprintf(path,sizeof path,"/proc/self/task/%ld/children",(long)getpid());
-    int f=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);if(f<0)return 0;
+    pid_t self_pid=getpid();
+    char path[96],bytes[16384];snprintf(path,sizeof path,"/proc/self/task/%ld/children",(long)self_pid);
+    int f=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    if(f<0) {
+        if(errno!=ENOENT)return 0;
+        DIR *dir=opendir("/proc");if(!dir)return 0;
+        struct dirent *entry;int ok=1;
+        while((entry=readdir(dir))) {
+            unsigned pid=0;const char *d=entry->d_name;
+            while(*d>='0'&&*d<='9'&&pid<10000000)pid=pid*10+(unsigned)(*d++-'0');
+            if(*d||pid<2||pid==(unsigned)self_pid)continue;
+            if(!resource_issuer_ppid_matches(pid,self_pid))continue;
+            if(!resource_issuer_signal_child_pid((pid_t)pid,sig)){ok=0;break;}
+        }
+        closedir(dir);return ok;
+    }
     ssize_t n=read(f,bytes,sizeof(bytes)-1);char extra;ssize_t tail=n>=0?read(f,&extra,1):-1;close(f);
     if(n<0||n==(ssize_t)sizeof(bytes)-1||tail!=0||memchr(bytes,0,(size_t)n))return 0;
     bytes[n]=0;char *at=bytes;
@@ -82,12 +125,7 @@ static int resource_issuer_signal_children(int sig) {
         unsigned long pid=0;int digits=0;
         while(*at>='0'&&*at<='9'){if(pid>214748364u)return 0;pid=pid*10+(unsigned)(*at++-'0');digits=1;}
         if(!digits||pid<2||pid>2147483647u||(*at&&*at!=' '&&*at!='\n'&&*at!='\t'))return 0;
-        siginfo_t information;memset(&information,0,sizeof information);
-        if(waitid(P_PID,(id_t)pid,&information,WEXITED|WNOHANG|WNOWAIT)){
-            if(errno==ECHILD)continue;
-            return 0;
-        }
-        if(kill((pid_t)pid,sig)&&errno!=ESRCH)return 0;
+        if(!resource_issuer_signal_child_pid((pid_t)pid,sig))return 0;
     }
     return 1;
 }

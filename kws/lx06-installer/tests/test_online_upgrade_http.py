@@ -84,11 +84,16 @@ class HttpUploadTests(unittest.TestCase):
         self.assertTrue(body['authenticated'])
 
     def test_install_preparation_reports_memory_rejection_before_second_upload(self):
-        code, body = self.request(custom='verify-v2', available_kb=12000)
+        code, body = self.request(custom='verify-v2', available_kb=8000)
         self.assertEqual((code, body.get('error')), (503, 'insufficient_memory'))
-        self.assertEqual((body['mem_available_kb'], body['mem_required_kb']), (12000, 16448))
+        self.assertEqual((body['mem_available_kb'], body['mem_required_kb']), (8000, 10304))
         self.assertNotIn('receipt', body)
-        code, body = self.request(custom='verify-v1', available_kb=12000)
+        # 128 MiB speakers with 12 MiB free should pass streaming verify-v2 (only 64 KiB buffered)
+        code, body = self.request(custom='verify-v2', available_kb=12000)
+        self.assertEqual(code, 200)
+        self.assertTrue(body['verified'])
+        self.assertIn('receipt', body)
+        code, body = self.request(custom='verify-v1', available_kb=8000)
         self.assertEqual(code, 200)
         self.assertTrue(body['verified'])
 
@@ -139,7 +144,7 @@ class HttpUploadTests(unittest.TestCase):
         self.assertEqual(body['error'], 'insufficient_memory')
 
     def stream_install(self, package, mode):
-        for name in ('boot1.bin', 'system1.bin', 'committed', 'rebooted', 'status', 'status.reject'):
+        for name in ('boot1.bin', 'system1.bin', 'committed', 'commit-try', 'rebooted', 'status', 'status.reject'):
             (self.base/name).unlink(missing_ok=True)
         self.session.write_text('test-session\nother-session\n')
         self.meminfo.write_text('MemAvailable: 30436 kB\n')
@@ -172,10 +177,27 @@ class HttpUploadTests(unittest.TestCase):
     def test_stream_install_faults_cannot_commit(self):
         package = self.base/'small.lx06ota'
         package.write_bytes(self.package)
-        for mode in ('preflight-memory', 'tamper', 'cancel', 'revoke', 'readback', 'slot-before', 'slot-after',
-                     'wrong-session', 'expired', 'boot-id'):
+        for mode in ('preflight-memory', 'graceful-reject-no-rst', 'tamper', 'cancel', 'revoke', 'readback',
+                     'slot-before', 'slot-after', 'wrong-session', 'expired', 'boot-id'):
             with self.subTest(mode=mode):
                 self.stream_install(package, mode)
+
+    def test_stream_install_resilience_and_bad_block_accounting(self):
+        package = self.base/'small.lx06ota'
+        package.write_bytes(self.package)
+        for mode in ('post-upload-halfclose', 'commit-silent-fail-retry', 'commit-readback-retry'):
+            with self.subTest(mode=mode):
+                self.stream_install(package, mode)
+        # 39.85 MiB rootfs fits raw 40 MiB mtd5, but exceeds 39.75 MiB usable after 2 NAND bad blocks
+        fixture = fixtures.PackageTests(); fixture.setUp()
+        try:
+            with fixture.rootfs.open('r+b') as f:
+                f.truncate(40 * 1024 * 1024 - 128 * 1024)
+            result = fixture.build()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.stream_install(fixture.output, 'bad-blocks-reject')
+        finally:
+            fixture.doCleanups()
 
     def test_public_version_reports_mounted_slot_and_current_boot_without_fw_env(self):
         runner = shlex.split(os.environ.get('OTA_TEST_RUNNER', ''))

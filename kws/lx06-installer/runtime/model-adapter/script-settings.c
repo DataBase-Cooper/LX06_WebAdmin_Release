@@ -262,16 +262,19 @@ static int defaults(void) {
 }
 static int commit_record(int dir,const char*name);
 static int save(int dir,const char*name) {
-    char raw[EXT_CAP+2],action[33];size_t n=fread(raw,1,sizeof(raw)-1,stdin);raw[n]=0;
-    if(n>EXT_CAP||memchr(raw,0,n)||!ext_request(&schema,raw,action)||strcmp(action,"save"))return -1;
-    xz_json_doc d;if(xz_json_parse(&d,raw,n))return -1;
+    char *raw=malloc(EXT_CAP+2),action[33];
+    if(!raw)return -1;
+    size_t n=fread(raw,1,EXT_CAP+1,stdin);raw[n]=0;
+    if(n>EXT_CAP||memchr(raw,0,n)||!ext_request(&schema,raw,action)||strcmp(action,"save")){free(raw);return -1;}
+    xz_json_doc d;if(xz_json_parse(&d,raw,n)){free(raw);return -1;}
     int vs=xz_json_object_get(&d,0,"values");
     for(int i=0;i<schema.nf;i++)if(xz_json_object_get(&d,vs,schema.fields[i].name)>=0) {
-        char b[2049];if(!ext_text(&d,vs,schema.fields[i].name,b,sizeof(b),0))return -1;
+        char b[2049];if(!ext_text(&d,vs,schema.fields[i].name,b,sizeof(b),0)){free(raw);return -1;}
         if(!*b&&!strcmp(schema.fields[i].type,"password"))continue;
-        if(!ext_rows_edit(&schema,i,b,values[i]))return -1;
+        if(!ext_rows_edit(&schema,i,b,values[i])){free(raw);return -1;}
         present[i]=1;
     }
+    free(raw);
     return commit_record(dir,name);
 }
 static int commit_record(int dir,const char*name) {

@@ -449,3 +449,84 @@ test('rc54-style preflight failures are deduplicated across reloads and download
   assert.ok(content.endsWith(log+'\n'));
   assert.doesNotMatch(content,new RegExp([receipt,attempt,prior].join('|')));
 });
+
+const staleVersion='V20261205.1-rc77';
+const installedVersion='V20261205.1-rc83';
+const staleUpgrade={attempt,version:staleVersion,slot:'boot1',priorBoot:prior};
+const installedStatus={ok:true,boot_id:fresh,run_version:installedVersion,
+  running_slot:'boot0',boot:'boot0',ota:{state:'idle'}};
+const pendingStorage='lx06-upgrade-pending-v2';
+test('an older abandoned result does not lock the next upload or repeat a boot failure',async()=>{
+  const latest='最近失败 '+installedVersion+' → '+staleVersion+' | boot | boot_target_mismatch | boot1';
+  const storage=new Map([[pendingStorage,JSON.stringify(staleUpgrade)],
+    ['lx06-upgrade-last-error-v1',latest],
+    ['lx06-upgrade-diagnostics-v2','2026-12-06T14:07:04Z | boot | boot_target_mismatch | '+staleVersion+' | boot1 | -']]);
+  const h=harness(storage);
+  h.fetchQueue.push(ok(installedStatus));
+  h.node('firmwareUpgradeButton').click();
+  await settle();
+  assert.equal(h.timers.length,0);
+  assert.equal(h.node('upgradeVerify').disabled,false);
+  assert.equal(h.node('upgradeLogLatest').hidden,true);
+  assert.equal(h.storage.get(pendingStorage),'');
+  assert.match(h.node('upgradeLogText').value,/previous_upgrade_superseded.*当前版本=V20261205.1-rc83/);
+  assert.equal(h.node('upgradeLogText').value.match(/boot_target_mismatch/g).length,1);
+  await triggerInstall(h);
+  assert.equal(h.requests.length,2);
+  assert.equal(h.requests[1].path,'/api/upgrade/install');
+});
+test('rollback to the recorded source of an intentional downgrade stays a boot failure',async()=>{
+  const h=harness(new Map([[pendingStorage,JSON.stringify({...staleUpgrade,sourceVersion:installedVersion})]]));
+  h.fetchQueue.push(ok(installedStatus),ok(installedStatus));
+  h.node('firmwareUpgradeButton').click();
+  await settle();
+  await poll(h,1,state(installedVersion,'boot0',fresh));
+  assert.match(h.node('upgradeStatus').textContent,/目标固件启动未确认/);
+  assert.match(h.node('upgradeLogText').value,/boot_target_mismatch/);
+  assert.doesNotMatch(h.node('upgradeLogText').value,/previous_upgrade_superseded/);
+});
+test('a reported rejection for the same attempt still gives its actual error',async()=>{
+  const h=harness(new Map([[pendingStorage,JSON.stringify(staleUpgrade)]]));
+  const snapshot={...installedStatus,rejection:{...currentAttempt,version:staleVersion,
+    state:'failed',phase:'preflight',error:'insufficient_memory'}};
+  h.fetchQueue.push(ok(snapshot),ok(snapshot));
+  h.node('firmwareUpgradeButton').click();
+  await settle();
+  assert.equal(h.timers[0],null);
+  assert.equal(h.node('upgradeVerify').disabled,false);
+  assert.match(h.node('upgradeLogText').value,/preflight \| insufficient_memory/);
+  assert.doesNotMatch(h.node('upgradeLogText').value,/previous_upgrade_superseded/);
+});
+test('abandoned pending upgrade older than 30 minutes auto-retires when device is idle',async()=>{
+  const expired={attempt,version:'V20261205.1-rc99',slot:'boot1',priorBoot:prior,savedAt:Date.now()-31*60*1000};
+  const storage=new Map([[pendingStorage,JSON.stringify(expired)]]);
+  const h=harness(storage);
+  h.fetchQueue.push(otaStatus({state:'idle'}));
+  h.node('firmwareUpgradeButton').click();
+  await settle();
+  assert.equal(h.timers.length,0);
+  assert.equal(h.node('upgradeVerify').disabled,false);
+  assert.equal(storage.get(pendingStorage),'');
+  assert.match(h.node('upgradeLogText').value,/previous_upgrade_expired/);
+});
+test('slot rejection with NAND bad blocks displays MiB capacity and logs bad block count',async()=>{
+  const h=harness();
+  h.node('upgradeFile').files=[otaFile()];
+  await h.node('upgradeVerify').click();
+  h.requests[0].reply(413,{
+    ok:false,phase:'preflight',error:'rootfs_too_large_for_slot',version:'V20261208.1-rc105',
+    source:'boot0',target:'boot1',kernel_size:4194304,kernel_slot_bytes:6291456,
+    rootfs_size:39976960,rootfs_slot_bytes:39583744,boot0_bytes:6291456,boot1_bytes:6291456,
+    kernel_bad_blocks:0,rootfs_bad_blocks:2
+  });
+  assert.match(h.node('upgradeStatus').textContent,/系统镜像超过目标系统分区容量.*38\.13 MiB > 可用 37\.75 MiB.*2 个坏块/);
+  assert.match(h.node('upgradeLogText').value,/内核坏块=0 系统槽坏块=2/);
+});
+test('slot mismatch between boot env and running slot warns user upfront',async()=>{
+  const h=harness();
+  h.fetchQueue.push(ok({ok:true,boot_id:prior,run_version:'V20261208.1-rc105',
+    running_slot:'boot0',boot:'boot1',ota:{state:'idle'}}));
+  h.node('firmwareUpgradeButton').click();
+  await settle();
+  assert.match(h.node('upgradeSlotInfo').textContent,/启动配置槽 boot1 与运行槽 boot0 不一致/);
+});

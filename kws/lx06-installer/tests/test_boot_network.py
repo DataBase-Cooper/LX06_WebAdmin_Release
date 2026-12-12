@@ -11,16 +11,18 @@ spec.loader.exec_module(patch)
 
 
 class BootNetwork(unittest.TestCase):
-    def test_removes_old_and_background_boot_timers_without_changing_adjacent_lines(self):
-        original=b"#!/bin/sh\nboot() {\n    boot_prepare\n"
-        suffix=b"    boot_ready\n}\n"
+    def test_keeps_the_background_boot_diagnostic_exactly_once(self):
+        original=b"#!/bin/sh\nboot() {\n    boot_prepare\n    "+patch.BOOT_DELAY_BACKGROUND+b"\n    boot_ready\n}\n"
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/"boot"
-            for hook in (patch.BOOT_DELAY_OLD,patch.BOOT_DELAY_BACKGROUND):
-                path.write_bytes(original+b"    "+hook+b"\n"+suffix)
+            path.write_bytes(original)
+            patch.patch_boot(path)
+            patch.patch_boot(path)
+            self.assertEqual(path.read_bytes(),original)
+            blocked=original.replace(patch.BOOT_DELAY_BACKGROUND, patch.BOOT_DELAY_OLD, 1)
+            path.write_bytes(blocked)
+            with self.assertRaisesRegex(ValueError,"blocking"):
                 patch.patch_boot(path)
-                patch.patch_boot(path)
-                self.assertEqual(path.read_bytes(),original+suffix)
 
     def test_lease_is_reported_before_dns_restart_and_keeps_bound_hooks(self):
         dhcp=b'''case "$1" in
@@ -52,3 +54,30 @@ esac
             self.assertLess(patched.index(b"fsync /tmp/dhcp_done_flag"),patched.index(patch.BOUND_READY))
             self.assertLess(patched.index(patch.BOUND_READY),patched.index(patch.DNS_RESTART))
             self.assertLess(patched.index(patch.DNS_RESTART),patched.index(b"restart_audio"))
+
+    def test_internet_check_waits_for_dns_and_does_not_switch_early(self):
+        wireless=b'''miio_internet_check()
+{
+    local from=$1
+    internet_check 12
+}
+internet_check()
+{
+        [ $wait_times -eq $(($try_times/2)) ] && {
+            wireless_log "waiting internet check done failed $(($try_times/2)) times, try use predef DNS"
+            [ x"$country" == x"CN" ] && {
+                file_create > /data/status/use_predef_dns
+            }
+        }
+}
+'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"wireless"
+            path.write_bytes(wireless)
+            patch.patch_wireless(path)
+            patched=path.read_bytes()
+            patch.patch_wireless(path)
+            self.assertEqual(path.read_bytes(),patched)
+            self.assertLess(patched.index(b"lx06-dns-wait"),patched.index(b"internet_check 12"))
+            self.assertIn(b"route -n 2>/dev/null | grep -q '^0.0.0.0'",patched)
+            self.assertNotIn(b'[ x"$country" == x"CN" ] && {',patched)

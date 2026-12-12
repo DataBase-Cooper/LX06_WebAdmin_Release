@@ -51,8 +51,14 @@ voice_http_start() {
     # This provider hook only assigns a public same-origin URL. Anonymous
     # HEAD opens DNS/TCP/TLS without reading credentials, taking account locks,
     # creating chat history, submitting a question or consuming model tokens.
-    if awk '/^MemAvailable:/ { available=$2 } /^MemFree:/ { physical=$2 }
-            END { exit !(available >= 32768 && physical >= 10240) }' /proc/meminfo &&
+    _mem_avail=0; _mem_free=0
+    while read -r _mk _mv _; do
+        case "$_mk" in
+            MemAvailable:) _mem_avail=$_mv;;
+            MemFree:) _mem_free=$_mv;;
+        esac
+    done < /proc/meminfo
+    if [ "${_mem_avail:-0}" -ge 32768 ] && [ "${_mem_free:-0}" -ge 10240 ] &&
        command -v provider_preconnect >/dev/null 2>&1 && provider_preconnect &&
        [ -n "$HTTP_WARM_URL" ]; then
         # Optional preparation errors (for example full TMP) must preserve the
@@ -77,8 +83,8 @@ voice_http_start() {
 voice_worker() {
     umask 077
     DIALOGUED=${LX06_DIALOGUED:-/usr/bin/lx06-dialogued}
-    [ -x "$DIALOGUED" ] && [ "$("$DIALOGUED" --protocol 2>/dev/null)" = LX06DIALOGUE/1 ] || {
-        echo '固件缺少统一会话组件，请更新固件。'; return 1;
+    [ -x "$DIALOGUED" ] || {
+        echo '[错误] 固件缺少统一会话组件，请更新固件。'; return 1;
     }
     SESSION=$(mktemp -d /tmp/lx06-account-mic.XXXXXX) || return 1
     CORE=; HTTP_PID=
@@ -116,8 +122,18 @@ voice_worker() {
     return "$core_status"
 }
 voice_warmup() {
-    # The unified core owns greeting synthesis. Do not start the retired audio
-    # controller in parallel at resident startup or after a conversation.
+    # Pre-warm greeting.cache when idle if missing or text mismatches, so the
+    # very first wake plays the local greeting immediately in parallel with connect.
+    [ -x "${SETTINGS:-}" ] && [ -f "$0" ] || return 0
+    _gcache="/data/lx06/greetings/${0##*/}/greeting.cache"
+    _gwant=$("$SETTINGS" run "$0" sh -c 'printf "%s" "${MODEL_GREETING:-}"' 2>/dev/null || :)
+    [ -n "$_gwant" ] || return 0
+    if [ -f "$_gcache" ]; then
+        _ghave=$(dd if="$_gcache" bs=241 count=1 2>/dev/null | tr -d '\0')
+        [ "$_ghave" = "$_gwant" ] && return 0
+    fi
+    "$SETTINGS" greeting-upload "$0" >/dev/null 2>&1 &
+    WARMUP_PID=$!
     return 0
 }
 account_greeting_action() {
@@ -137,6 +153,18 @@ voice_session() {
         *) return 2;;
     esac
     [ -z "$_voice_ticket" ] || { [ -n "$_voice_epoch" ] && [ -n "$_voice_expires" ]; } || return 2
+    if [ ! -s "$ROOT/$PROVIDER/credentials.json" ]; then
+        case "$PROVIDER" in
+            deepseek) _pname='DeepSeek';;
+            grok) _pname='Grok';;
+            chatgpt) _pname='ChatGPT';;
+            super_xiaoai) _pname='超级小爱';;
+            *) _pname="$PROVIDER";;
+        esac
+        echo "[警告] ${_pname} 账号尚未登录，请到管理页面脚本配置中登录账号"
+        ubus -t 3 call mibrain text_to_speech "$(printf '{"text":"%s账号尚未登录，请到管理页面脚本配置中登录账号。","play":1,"save":0}' "$_pname")" >/dev/null 2>&1 || :
+        return 0
+    fi
     # Give the actual conversation priority over our optional idle warmer.
     if [ -n "${WARMUP_PID:-}" ]; then
         kill -TERM "$WARMUP_PID" 2>/dev/null || :
@@ -144,13 +172,13 @@ voice_session() {
         WARMUP_PID=
     fi
     DIALOGUED=${LX06_DIALOGUED:-/usr/bin/lx06-dialogued}
-    [ -x "$DIALOGUED" ] && [ -x "$SETTINGS" ] || { echo '统一会话组件未部署，请更新固件。'; return 1; }
+    [ -x "$DIALOGUED" ] && [ -x "$SETTINGS" ] || { echo '[错误] 统一会话组件未部署，请更新固件。'; return 1; }
     "$SETTINGS" run "$0" sh -c '
         export LX06_DIALOG_LIGHTS=1 LX06_SESSION_MAX_SECONDS="$MODEL_MAX_SECONDS"
         if [ -n "$5" ]; then
-            exec "$1/session-run" run-local "$3" "$5" "$6" sh "$2" --session-worker "$4"
+            exec "$1/session-run" run-local "$3" "$5" "$6" sh "$2" --configured --session-worker "$4"
         fi
-        exec "$1/session-run" run "$3" sh "$2" --session-worker "$4"
+        exec "$1/session-run" run "$3" sh "$2" --configured --session-worker "$4"
     ' lx06 "$XA" "$0" "${0##*/}" "$WAKEWORD" "$_voice_epoch" "$_voice_expires" &
     SESSION_PID=$!
     wait "$SESSION_PID" || :
@@ -217,7 +245,7 @@ voice_resident() {
     if [ "$_voice_phone" = 1 ]; then
         phone_session "${2:-}" "${3:-}" || return $?
     elif [ "${1:-}" = --wakeup ]; then voice_session "${2:-}" "${3:-}" || return $?; else voice_warmup; fi
-    echo '账户语音入口就绪；等待本地唤醒或小爱通道唤醒。'
+    echo '[信息] 账户语音入口已就绪，等待本地唤醒或小爱通道唤醒'
     while :; do
         if [ -n "$WARMUP_PID" ] && ! kill -0 "$WARMUP_PID" 2>/dev/null; then wait "$WARMUP_PID" || :; WARMUP_PID=; fi
         if [ -s "$EVENT" ]; then
@@ -254,13 +282,14 @@ case "${1:-}" in
         "$SETTINGS" forget "$0" || exit 2
         # Web/keeper first stop this resident and its extension process tree.
         # Remove only this provider's credentials; never another account.
-        case "$PROVIDER" in grok|chatgpt) ;; *) exit 2;; esac
+        case "$PROVIDER" in grok|chatgpt|deepseek|super_xiaoai) ;; *) exit 2;; esac
         account="$ROOT/$PROVIDER"
         if [ -d "$account" ] && [ ! -L "$account" ]; then
             [ ! -L "$account/lock" ] || exit 2
             ( flock -n 9 || exit 2
+              rm -rf "$account/pending-login"
               rm -f "$account/credentials.json" "$account"/.credentials.* "$account/lock"
-              rmdir "$account"
+              rmdir "$account" 2>/dev/null || :
             ) 9>"$account/lock" || exit 2
         fi
         rm -f "/tmp/lx06-$PROVIDER-resident.lock" "/tmp/lx06-wake-${0##*/}.event"

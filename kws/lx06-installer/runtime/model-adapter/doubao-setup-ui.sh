@@ -2,7 +2,11 @@
 doubao_setup_event() {
   _config=$("$SETTINGS" show "$0") || { printf '%s\n' "$_config"; return 1; }
   _values=$(printf '%s' "$_config" | /usr/bin/lx06-model-tool get values) || return 1
-  printf '{"step":"%s","message":"%s","values":%s}\n' "$1" "$2" "$_values"
+  if [ "$1" = connect ]; then
+    printf '{"step":"%s","message":"%s","link":"https://console.volcengine.com/speech/new/experience/call","linkLabel":"获取豆包 API Key","values":%s}\n' "$1" "$2" "$_values"
+  else
+    printf '{"step":"%s","message":"%s","values":%s}\n' "$1" "$2" "$_values"
+  fi
 }
 doubao_setup_save() {
   _step=$(doubao_setup_step)

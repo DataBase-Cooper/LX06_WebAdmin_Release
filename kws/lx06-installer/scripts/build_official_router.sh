@@ -12,7 +12,9 @@ DL=libdl.so.2
   exit 1
 }
 $CC -D_TIME_BITS=32 -D_FILE_OFFSET_BITS=32 -O2 -Wall -Wextra -static \
-  -o "$OUT/official-router" hooks/xiaoai/official-router.c runtime/doubao/src/json.c
+  -o "$OUT/official-router" hooks/xiaoai/official-router.c runtime/doubao/src/json.c \
+  runtime/doubao/src/text_match.c runtime/common/control_asr.c hooks/robust/stat225_shim.c \
+  "${LX06_OPUS_ARCHIVE:--lopus}" -lm -lpthread
 $CC -D_TIME_BITS=32 -D_FILE_OFFSET_BITS=32 -O2 -Wall -Wextra -fPIC -shared -nostdlib \
   -Wl,-z,now -Wl,-z,relro -Wl,-z,defs -L"$LIB" -Wl,-rpath-link,"$LIB" \
   -o "$OUT/official-play-gate.so" hooks/xiaoai/official-play-gate.c \

@@ -2,9 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p build/obj
-sources=(src/main.c src/json.c src/ws.c src/ws_frame.c src/player.c src/echo.c src/text_match.c src/ogg_audio.c ../common/control_asr.c)
+sources=(src/main.c src/json.c src/ws.c src/ws_frame.c src/player.c src/echo.c src/text_match.c src/ogg_audio.c src/web_tool.c ../common/control_asr.c)
 if [ "${1:-}" = host ]; then
-  gcc -D_POSIX_C_SOURCE=200809L -std=c11 -O2 -g -Wall -Wextra -Werror -Isrc "${sources[@]}" -o build/doubao-host -lssl -lcrypto -lpthread -lopus
+  gcc -D_POSIX_C_SOURCE=200809L -std=c11 -O2 -g -Wall -Wextra -Werror -Isrc "${sources[@]}" -o build/doubao-host -lssl -lcrypto -lpthread -lopus -ldl
   exit
 fi
 legacy=${LX06_LEGACY_LIB:-/mnt/c/root}

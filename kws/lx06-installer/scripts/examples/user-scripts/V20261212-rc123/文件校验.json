@@ -1,0 +1,74 @@
+{
+  "version": "V20261212-rc123",
+  "script_version": "V20261212-rc123",
+  "generated_at": "2026-12-12",
+  "file_count": 13,
+  "total_bytes": 2756783,
+  "files": [
+    {
+      "path": "chatgpt_account.sh",
+      "bytes": 74703,
+      "sha256": "7dd7e3849f88c357a960f790e774a27746ba085da2fe717455de6b8d4966998c"
+    },
+    {
+      "path": "deepseek_account.sh",
+      "bytes": 157793,
+      "sha256": "07824b3e5bce31677d008dbdb244e4ff006ced19310e94b8845586189ca556ee"
+    },
+    {
+      "path": "doubao_watch.sh",
+      "bytes": 308851,
+      "sha256": "840ce29987c82c3d9143e23bcec4f97db6e2261a278dbdc69e942160605f4498"
+    },
+    {
+      "path": "grok_account.sh",
+      "bytes": 66112,
+      "sha256": "2d4d2b5cad0dda42c038f39c16f8f7889842f112411a0a5945c6a71d42893dee"
+    },
+    {
+      "path": "kids_story_mcp.sh",
+      "bytes": 576688,
+      "sha256": "25eeefb2916616d979934e12199198b2b79811f615743414c0cdf225751c7fb0"
+    },
+    {
+      "path": "mcp_task_watch.sh",
+      "bytes": 8169,
+      "sha256": "03dcfcd11ad1a149097777d84cffe775dc9073163a3c202dcf8bb6ed47e258ce"
+    },
+    {
+      "path": "mijia_mcp.sh",
+      "bytes": 66017,
+      "sha256": "88082cb28f67291f5c26ca17e6ed598a77e11b232a740a7a668cb5f0be44521b"
+    },
+    {
+      "path": "news_mcp.sh",
+      "bytes": 223377,
+      "sha256": "5c92d1e96e557ef1422bac2cd37b36ce3423eb5957c8b9f7ab952646f42308b5"
+    },
+    {
+      "path": "online_music_mcp.sh",
+      "bytes": 535417,
+      "sha256": "35dee94f278dad42e5550485d2a0cc16d287cbdd761669130ceb5adf4f4532c4"
+    },
+    {
+      "path": "open-door.sh",
+      "bytes": 12290,
+      "sha256": "af30561a65b1ce8a1f14332aa48469c98e51732a83a8e17d41621e852fd9e2dc"
+    },
+    {
+      "path": "super_xiaoai_account.sh",
+      "bytes": 176119,
+      "sha256": "99ef933f3bd4e2f25f0f2ac143826c73c83176c3901d9682318e5edeeacc4e43"
+    },
+    {
+      "path": "xz_watch.sh",
+      "bytes": 550137,
+      "sha256": "d46ac1fbb6a43ac80ae2a5d7e93bac81abe58c105f9d01592fb3b547459c59f1"
+    },
+    {
+      "path": "使用说明.md",
+      "bytes": 1110,
+      "sha256": "29f05e414a598bc15642fa5d32c40e11920e22b57679cda292532121808d4c58"
+    }
+  ]
+}

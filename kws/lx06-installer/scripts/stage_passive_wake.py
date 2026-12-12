@@ -40,11 +40,8 @@ def stage(target,feature):
     protected=['usr/lib/libxaudio_engine.so','etc/asound.conf','etc/asound.conf.dts']
     stock_hashes={p:hashlib.sha256((target/p).read_bytes()).hexdigest() for p in protected}
     subprocess.run(['bash',str(ROOT/'hooks/wakeword'/build)]+(['robust'] if feature=='mfcc-lifter32' else []),check=True,cwd=ROOT)
-    if feature=='mfcc-lifter32':
-        subprocess.run(['arm-linux-gnueabihf-gcc','-O3','-mcpu=cortex-a53','-mfpu=neon-vfpv4',
-                        '-static','-ffast-math','-o',str(ROOT/'hooks/wakeword/build/wakeword_calibrate'),
-                        str(ROOT/'hooks/wakeword/wakeword_calibrate.c'),'-lm'],check=True)
-        subprocess.run(['arm-linux-gnueabihf-strip',str(ROOT/'hooks/wakeword/build/wakeword_calibrate')],check=True)
+    # The robust build emits both binaries using the same compiler and flags.
+    # Rebuilding the calibrator separately can break exact MFCC reproduction.
     subprocess.run(['bash','scripts/build_processed_mic.sh'],cwd=ROOT,check=True,
                    env=dict(os.environ,LX06_SYSROOT_LIB=str(target/'lib')))
     subprocess.run(['bash','scripts/build_listen_window.sh'],cwd=ROOT,check=True)

@@ -4,9 +4,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../song-language.h"
 #include <strings.h>
 #include "bili-title-number.h"
 #include "../../../hooks/wakeword/wake_pinyin_table.h"
+
+enum { UNLABELLED_RANK_OFFSET = 3, MAX_TRACK_RANK = 5 };
 
 enum { INPUT_LIMIT = 131072, ROWS = 20, QUEUE_LIMIT = 100, PAGES = 8, ALBUM_SOURCES = 6 };
 static char input[INPUT_LIMIT + 1];
@@ -21,6 +24,11 @@ static void clean(char *s) {
         if (!strncmp(p, mark, sizeof(mark) - 1)) p += sizeof(mark) - 1;
         else if (!strncmp(p, "</em>", 5)) p += 5;
         else if (!strncmp(p, "&amp;", 5)) { *d++ = '&'; p += 5; }
+        else if (!strncmp(p, "&#x27;", 6)) { *d++ = '\''; p += 6; }
+        else if (!strncmp(p, "&#39;", 5)) { *d++ = '\''; p += 5; }
+        else if (!strncmp(p, "&quot;", 6)) { *d++ = '"'; p += 6; }
+        else if (!strncmp(p, "&lt;", 4)) { *d++ = '<'; p += 4; }
+        else if (!strncmp(p, "&gt;", 4)) { *d++ = '>'; p += 4; }
         else if (!strncmp(p, "\xe2\x80\x8b", 3) || !strncmp(p, "\xe2\x80\x8c", 3) ||
                  !strncmp(p, "\xef\xbb\xbf", 3)) p += 3;
         else { if ((unsigned char)*p >= 32 && *p != 127) *d++ = *p; p++; }
@@ -75,6 +83,13 @@ static const char *trim_quality_tail(const char *s, const char *end) {
                 (end - q >= 6 && !memcmp(q, "无损", 6)) ||
                 (end - q >= 6 && !memcmp(q, "官方", 6)) ||
                 (end - q >= 6 && !memcmp(q, "原版", 6)) ||
+                (end - q >= 6 && !memcmp(q, "原唱", 6)) ||
+                (end - q >= 6 && !memcmp(q, "原声", 6)) ||
+                (end - q >= 9 && !memcmp(q, "录音室", 9)) ||
+                (end - q >= 9 && !memcmp(q, "完整版", 9)) ||
+                (end - q >= 9 && !memcmp(q, "高音质", 9)) ||
+                (end - q >= 6 && !memcmp(q, "音源", 6)) ||
+                (end - q >= 6 && !memcmp(q, "正版", 6)) ||
                 (end - q >= 6 && !memcmp(q, "国语", 6)) ||
                 (end - q >= 6 && !memcmp(q, "粤语", 6))) {
                 end = p;
@@ -110,12 +125,30 @@ static int segment_matches(const char *s, const char *end, const char *title) {
 static int credit_matches(const char *s, const char *end, const char *artist) {
     s = skip_leading_tags(s, end);
     end = trim_quality_tail(s, end);
+    /* Strip common English stage-name prefixes (e.g. "G.E.M.邓紫棋", "JJ林俊杰", "Eason陈奕迅") */
+    static const char *const stage_prefixes[] = {
+        "G.E.M. ", "G.E.M.", "G.E.M ", "G.E.M", "GEM ", "GEM",
+        "g.e.m. ", "g.e.m.", "gem ", "gem",
+        "JJ ", "JJ", "Jay ", "JAY ", "Eason ", "EASON ",
+    };
+    for (size_t i = 0; i < sizeof(stage_prefixes) / sizeof(stage_prefixes[0]); i++) {
+        size_t plen = strlen(stage_prefixes[i]);
+        if ((size_t)(end - s) > plen && !memcmp(s, stage_prefixes[i], plen)) {
+            s += plen;
+            while (s < end && (*s == ' ' || *s == '.' || *s == '-' || *s == '_')) s++;
+            break;
+        }
+    }
     if ((size_t)(end - s) == strlen(artist) && !memcmp(s, artist, end - s)) return 1;
     /* Accept the usual script variants without accepting partial names. */
     static const char *const aliases[][2] = {
         {"周杰伦", "周杰倫"}, {"林俊杰", "林俊傑"}, {"陈奕迅", "陳奕迅"},
         {"孙燕姿", "孫燕姿"}, {"张学友", "張學友"}, {"邓丽君", "鄧麗君"},
         {"邓紫棋", "鄧紫棋"}, {"李荣浩", "李榮浩"}, {"刘德华", "劉德華"},
+        {"张国荣", "張國榮"}, {"谭咏麟", "譚詠麟"}, {"杨千嬅", "楊千嬅"},
+        {"陈慧娴", "陳慧嫻"}, {"许巍", "許巍"}, {"赵雷", "趙雷"},
+        {"张韶涵", "張韶涵"}, {"梁静茹", "梁靜茹"}, {"蔡依林", "蔡依琳"},
+        {"是七叔呢", "七叔"}, {"是二智呀", "你的二智呀"},
     };
     for (size_t i = 0; i < sizeof(aliases) / sizeof(aliases[0]); i++) {
         for (int j = 0; j < 2; j++) {
@@ -198,6 +231,20 @@ static int bracket_credit(const char *raw, const char *open, const char *close,
         end = strstr(start, ascii ? ")" : "）");
         return end && credit_matches(start, end, artist);
     }
+    /* Also accept "《歌名》歌手「...」" / "《歌名》歌手【...】" / "《歌名》歌手 ..." */
+    if (*start) {
+        const char *tail = start + strlen(start);
+        if (credit_matches(start, tail, artist)) return 1;
+        size_t n = strlen(artist);
+        if ((size_t)(tail - start) > n && !memcmp(start, artist, n)) {
+            const char *after = start + n;
+            if (*after == ' ' || *after == '(' || *after == '[' || *after == ',' || *after == '-' ||
+                !strncmp(after, "「", 3) || !strncmp(after, "【", 3) ||
+                !strncmp(after, "（", 3) || !strncmp(after, "｜", 3) || *after == '|' ||
+                !strncmp(after, "，", 3) || !strncmp(after, "—", 3) || !strncmp(after, "‖", 3))
+                return 1;
+        }
+    }
     return 0;
 }
 
@@ -226,14 +273,167 @@ static int mv_credit(const char *start, const char *end, const char *artist) {
     return (size_t)(end - start) > n && start[n] == ' ' && credit_matches(start, start+n, artist);
 }
 
-static int studio(const char *t) {
-    static const char *const exclude[] = {
-        "现场", "現場", "演唱会", "演唱會", "live", "concert", "翻唱", "伴奏",
-        "cover", "remix", "试听", "試聽", "片段", "剪辑", "剪輯", "教程",
-        "reaction", "混剪", "循环", "合集", "串烧", "钢琴版", "鋼琴版", NULL
+static int is_children_topic(const char *requested) {
+    return requested && (strstr(requested, "儿歌") || strstr(requested, "儿童") ||
+                         strstr(requested, "童谣") || strstr(requested, "摇篮曲") ||
+                         strstr(requested, "胎教") || strstr(requested, "宝宝"));
+}
+
+static int is_light_topic(const char *requested) {
+    return requested && (strstr(requested, "轻音乐") || strstr(requested, "纯音乐") ||
+                         strstr(requested, "钢琴") || strstr(requested, "古筝") ||
+                         strstr(requested, "助眠") || strstr(requested, "睡眠") ||
+                         strstr(requested, "冥想"));
+}
+
+static int is_dj_topic(const char *requested) {
+    return requested && (strstr(requested, "嗨歌") || strstr(requested, "DJ") ||
+                         strstr(requested, "dj") || strstr(requested, "舞曲") ||
+                         strstr(requested, "电音") || strstr(requested, "蹦迪") ||
+                         strstr(requested, "车载"));
+}
+
+static int child_safe(const char *lower, int allow_mix) {
+    static const char *const bad[] = {
+        "鬼畜", "恶搞", "恐怖", "鬼故事", "吐槽", "解说", "教学", "教程", "伴奏",
+        "dj", "蹦迪", "伤感", "失恋", "分手", "酒吧", "夜店", "暗黑", "黑化",
+        "诡异", "沙雕", "魔性", "循环", "reaction", "混剪", "试听", "片段",
+        "盘点", "排行", "排名", "天花板", "哪一首", "几首歌", "五首歌", "十首歌",
+        "都是她唱", "都是他唱", "推荐", "一口气", "为什么", "居然", "竟然", "原来", "揭秘",
+        "解析", "乐评", "科普", "bgm", "冥诞", "白活", "不吱声", "阴间", "整活",
+        "计算器", "唢呐", "摇滚版", "重金属", "电音版", "恐怖版", "病娇", "健身舞", "广场舞", NULL
     };
-    for (int i = 0; exclude[i]; i++) if (strstr(t, exclude[i])) return 0;
+    static const char *const mix_only[] = {
+        "串烧", "合集", "1小时", "一小时", "30分钟", "半小时", "连播", "精选集",
+        "100首", "50首", "30首", "20首", "10首", "联唱", "连唱", NULL
+    };
+    for (int i = 0; bad[i]; i++) if (strstr(lower, bad[i])) return 0;
+    if (!allow_mix) {
+        for (int i = 0; mix_only[i]; i++) if (strstr(lower, mix_only[i])) return 0;
+    }
     return 1;
+}
+
+static int contains_ascii_word(const char *lower, const char *word) {
+    if (!lower || !word || !*word) return 0;
+    size_t wlen = strlen(word);
+    for (const char *p = lower; (p = strstr(p, word)) != NULL; p += wlen) {
+        int left_ok = (p == lower) || !((unsigned char)p[-1] >= 'a' && (unsigned char)p[-1] <= 'z');
+        int right_ok = !((unsigned char)p[wlen] >= 'a' && (unsigned char)p[wlen] <= 'z');
+        if (left_ok && right_ok) return 1;
+    }
+    return 0;
+}
+
+static int wants_live_request(const char *requested) {
+    if (!requested || !*requested) return 0;
+    char low[256];
+    size_t n = strlen(requested);
+    if (n >= sizeof(low)) n = sizeof(low) - 1;
+    for (size_t i = 0; i < n; i++) low[i] = (char)tolower((unsigned char)requested[i]);
+    low[n] = 0;
+    static const char *const live_req[] = {
+        "现场", "現場", "演唱会", "演唱會", "巡演", "音乐节", "音樂節",
+        "音乐会", "音樂會", "不插电", "不插電", "concert", "unplugged", "livehouse", NULL
+    };
+    for (int i = 0; live_req[i]; i++) if (strstr(low, live_req[i])) return 1;
+    return contains_ascii_word(low, "live");
+}
+
+static int wants_cover_request(const char *requested) {
+    if (!requested || !*requested) return 0;
+    char low[256];
+    size_t n = strlen(requested);
+    if (n >= sizeof(low)) n = sizeof(low) - 1;
+    for (size_t i = 0; i < n; i++) low[i] = (char)tolower((unsigned char)requested[i]);
+    low[n] = 0;
+    return strstr(low, "翻唱") != NULL || strstr(low, "弹唱") != NULL ||
+           strstr(low, "彈唱") != NULL || contains_ascii_word(low, "cover");
+}
+
+static int is_live_or_stage(const char *lower) {
+    static const char *const live_kw[] = {
+        "现场", "現場", "演唱会", "演唱會", "巡演", "巡回", "巡迴",
+        "音乐会", "音樂會", "音乐节", "音樂節", "concert",
+        "直拍", "饭拍", "飯拍", "舞台", "舞臺",
+        "清唱", "大合唱", "万人合唱", "全场合唱", "全场大合唱",
+        "不插电", "不插電", "unplugged", "acoustic",
+        "路演", "街头", "街頭", "livehouse", "live house",
+        "晚会", "晚會", "跨年", "春晚", "音乐现场", "音樂現場",
+        "我是歌手", "天赐的声音", "声生不息", "好声音", "综艺", NULL
+    };
+    for (int i = 0; live_kw[i]; i++) if (strstr(lower, live_kw[i])) return 1;
+    return contains_ascii_word(lower, "live");
+}
+
+static int is_live_tag(const char *tags_lower) {
+    if (!tags_lower || !*tags_lower) return 0;
+    static const char *const live_tags[] = {
+        "音乐现场", "音樂現場", "演唱会", "演唱會", "现场版", "現場版",
+        "演唱会现场", "巡演", "巡回演唱会", "直拍", "饭拍", "飯拍",
+        "音乐节", "音樂節", "live现场", "大合唱", "跨年晚会", "春晚",
+        "不插电", "livehouse", "路演", "翻唱", "ai翻唱", NULL
+    };
+    for (int i = 0; live_tags[i]; i++) if (strstr(tags_lower, live_tags[i])) return 1;
+    return 0;
+}
+
+static int is_cover_or_amateur(const char *lower, int allow_dj) {
+    static const char *const cover_kw[] = {
+        "翻唱", "弹唱", "彈唱", "ktv版", "消音",
+        "降调", "升调", "变速", "加速版", "减速版", "慢放", "nightcore", "slowed",
+        "3d环绕", "8d环绕", "环绕音", "低音炮", "重低音",
+        "吉他版", "唢呐版", "二胡版", "口琴版",
+        "指弹", "尤克里里", "改编", "改編", "魔改",
+        "ai翻唱", "ai演唱", "ai版", "ai合成", NULL
+    };
+    for (int i = 0; cover_kw[i]; i++) if (strstr(lower, cover_kw[i])) return 1;
+    if (!allow_dj && (strstr(lower, "dj版") || strstr(lower, "舞曲版"))) return 1;
+    return contains_ascii_word(lower, "cover");
+}
+
+static int studio_for_mode(const char *t, const char *mode, const char *requested) {
+    int is_theme = !strcmp(mode, "theme");
+    if (!wants_live_request(requested) && is_live_or_stage(t)) return 0;
+    if (is_theme && is_children_topic(requested))
+        return child_safe(t, 1);
+    int light = is_theme && is_light_topic(requested);
+    int dj = is_theme && is_dj_topic(requested);
+    static const char *const common[] = {
+        "试听", "試聽", "片段", "剪辑", "剪輯", "教程", "教学", "解说",
+        "reaction", "混剪", "循环", "伴奏", "盘点", "天花板", "哪一首",
+        "几首歌", "五首歌", "十首歌",
+        "乐评", "科普", "揭秘", "解析", "一口气", "3种", "种乐队",
+        "为什么", "竟然", "居然", "推荐一部", "bgm", "鬼畜", "恶搞", "吐槽", NULL
+    };
+    static const char *const mix_kw[] = {
+        "合集", "串烧", "1小时", "一小时", "30分钟", "半小时", "连播", "精选集",
+        "100首", "50首", "30首", "20首", "10首", "联唱", "连唱", NULL
+    };
+    for (int i = 0; common[i]; i++) if (strstr(t, common[i])) return 0;
+    if (!is_theme) {
+        for (int i = 0; mix_kw[i]; i++) if (strstr(t, mix_kw[i])) return 0;
+    }
+    if (!light) {
+        if (strstr(t, "钢琴版") || strstr(t, "鋼琴版")) return 0;
+    }
+    if (!dj) {
+        if (strstr(t, "remix")) return 0;
+    }
+    int allow_cover = wants_cover_request(requested) ||
+                      (!strcmp(mode, "theme") && requested &&
+                       (strstr(requested, "戏曲") || strstr(requested, "京剧") || strstr(requested, "黄梅戏")));
+    if (!allow_cover && is_cover_or_amateur(t, dj)) return 0;
+    return 1;
+}
+
+static int studio(const char *t) {
+    return studio_for_mode(t, "song", "");
+}
+
+static int any_kw(const char *text, const char *const *kws) {
+    for (int i = 0; kws[i]; i++) if (strstr(text, kws[i])) return 1;
+    return 0;
 }
 
 static int seconds(const char *s) {
@@ -247,13 +447,192 @@ static int seconds(const char *s) {
 }
 
 static int topic(const char *requested, const char *text) {
-    if (strstr(requested, "助眠") || strstr(requested, "睡眠"))
-        return strstr(text, "助眠") || strstr(text, "睡眠") || strstr(text, "催眠");
+    if (!requested || !*requested || !text || !*text) return 0;
+    if (is_children_topic(requested)) {
+        static const char *const kw[] = {
+            "儿歌", "兒歌", "儿童", "兒童", "宝宝", "寶寶", "童谣", "童謠", "亲子", "早教",
+            "摇篮曲", "胎教", "幼儿", "贝瓦", "宝宝巴士", "小星星", "两只老虎", "数鸭子",
+            "拔萝卜", "小兔子乖乖", "虫儿飞", "找朋友", "粉刷匠", "葫芦娃", "黑猫警长",
+            "小红帽", "卖报歌", "小燕子", "小毛驴", "蓝精灵", "大头儿子", "蜗牛与黄鹂鸟",
+            "听我说谢谢你", "挖呀挖", "花园种花", "采蘑菇", "捉泥鳅", "上学歌", "健康歌",
+            "字母歌", "泥娃娃", "娃哈哈", "小跳蛙", "勇气大爆发", "小白兔", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (is_light_topic(requested)) {
+        static const char *const kw[] = {
+            "轻音乐", "輕音樂", "纯音乐", "純音樂", "钢琴", "鋼琴", "古筝", "古箏",
+            "小提琴", "大提琴", "笛子", "二胡", "助眠", "睡眠", "睡前", "催眠",
+            "冥想", "放松", "班得瑞", "久石让", "宫崎骏", "理查德", "神秘园", "治愈纯音", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "粤语") || strstr(requested, "广东") || strstr(requested, "港乐")) {
+        static const char *const kw[] = {
+            "粤语", "粵語", "广东歌", "廣東歌", "港乐", "港樂", "香港", "Beyond", "beyond",
+            "陈奕迅", "张学友", "刘德华", "谭咏麟", "王菲", "容祖儿", "陈慧娴", "李克勤",
+            "杨千嬅", "林子祥", "张国荣", "梅艳芳", "许冠杰", "郑秀文", "周慧敏", "林忆莲", "陈百强", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (!strcmp(requested, "影视歌曲") || !strcmp(requested, "电影歌曲") || !strcmp(requested, "电视剧歌曲") ||
+        !strcmp(requested, "影视金曲") || !strcmp(requested, "动漫歌曲")) {
+        static const char *const kw[] = {
+            "影视", "影視", "电影", "電影", "电视剧", "電視劇", "主题曲", "主題曲",
+            "插曲", "片尾曲", "片头曲", "原声", "原聲", "OST", "ost", "动漫", "国漫", "动画", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "经典老歌") || strstr(requested, "怀旧")) {
+        static const char *const kw[] = {
+            "经典", "經典", "老歌", "怀旧", "懷舊", "金曲", "80后", "90后", "港台",
+            "回忆", "年代", "华语经典", "经典歌曲", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "流行")) {
+        static const char *const kw[] = {
+            "华语流行", "流行歌曲", "流行金曲", "华语金曲", "华语热门", "华语新歌",
+            "周杰伦", "林俊杰", "陈奕迅", "邓紫棋", "薛之谦", "毛不易", "李荣浩",
+            "周深", "张杰", "汪苏泷", "许嵩", "陶喆", "王力宏", "孙燕姿", "梁静茹", "蔡依林", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "摇滚")) {
+        static const char *const kw[] = {
+            "摇滚", "搖滾", "rock", "Rock", "乐队", "樂隊", "Beyond", "beyond", "窦唯", "崔健",
+            "黑豹", "唐朝", "许巍", "汪峰", "朴树", "痛仰", "万能青年旅店", "新裤子", "伍佰",
+            "信乐团", "逃跑计划", "五月天", "回春丹", "二手玫瑰", "草东", "重金属", "朋克", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "民谣")) {
+        static const char *const kw[] = {
+            "民谣", "民謠", "校园民谣", "吉他", "赵雷", "陈粒", "房东的猫", "宋冬野", "马頔",
+            "好妹妹", "老狼", "朴树", "毛不易", "谢春花", "花粥", "焦迈奇", "鹿先森", "成都", "南山南", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "古风") || strstr(requested, "国风") || strstr(requested, "中国风")) {
+        static const char *const kw[] = {
+            "古风", "古風", "国风", "國風", "中国风", "中國風", "戏腔", "戲腔", "古装", "仙侠",
+            "河图", "银临", "双笙", "等什么君", "李玉刚", "周深", "许嵩", "司南", "音频怪物",
+            "红昭愿", "赤伶", "牵丝戏", "探窗", "清明上河图", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "英文") || strstr(requested, "欧美")) {
+        static const char *const kw[] = {
+            "英文", "英语", "欧美", "歐美", "外文", "English", "english", "Taylor", "Adele",
+            "Justin", "Ed Sheeran", "Bruno Mars", "Maroon", "Coldplay", "Alan Walker",
+            "Charlie Puth", "Avril", "Westlife", "Linkin Park", "Michael Jackson", "Lady Gaga",
+            "Rihanna", "Billie Eilish", "Official", "official", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "说唱") || strstr(requested, "嘻哈")) {
+        static const char *const kw[] = {
+            "说唱", "說唱", "嘻哈", "饶舌", "饒舌", "rap", "Rap", "RAP", "hiphop", "HipHop",
+            "GAI", "热狗", "顽童", "法老", "艾热", "派克特", "马思唯", "弹壳", "宝石Gem", "王以太", "早安", "盛宇", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (is_dj_topic(requested)) {
+        static const char *const kw[] = {
+            "嗨歌", "高燃", "热血", "劲爆", "DJ", "dj", "电音", "電音", "舞曲", "蹦迪", "车载", "动感", "EDM", "edm", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "爵士") || strstr(requested, "蓝调")) {
+        static const char *const kw[] = {
+            "爵士", "jazz", "Jazz", "蓝调", "藍調", "布鲁斯", "Blues", "blues", "咖啡厅", "R&B", "r&b", "Bossa", "萨克斯", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "伤感") || strstr(requested, "情歌")) {
+        static const char *const kw[] = {
+            "伤感", "傷感", "情歌", "抒情", "苦情", "失恋", "催泪", "温柔", "深情", "治愈系", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "治愈") || strstr(requested, "励志")) {
+        static const char *const kw[] = {
+            "治愈", "治癒", "励志", "勵志", "阳光", "正能量", "温暖", "青春", "梦想", "奔跑", "加油", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "广场舞") || strstr(requested, "草原")) {
+        static const char *const kw[] = {
+            "广场舞", "廣場舞", "草原", "凤凰传奇", "玖月奇迹", "乌兰图雅", "降央卓玛", "刀郎", "云朵", "民族舞", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "红歌") || strstr(requested, "民歌")) {
+        static const char *const kw[] = {
+            "红歌", "紅歌", "民歌", "爱国", "军歌", "红色", "歌唱祖国", "我和我的祖国", "映山红", "茉莉花", "好日子", "青藏高原", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "热门") || strstr(requested, "热歌") || strstr(requested, "最火") ||
+        strstr(requested, "神曲") || strstr(requested, "新歌") || strstr(requested, "好听") ||
+        strstr(requested, "榜单") || strstr(requested, "排行") || strstr(requested, "金曲")) {
+        if (strstr(text, "儿歌") || strstr(text, "儿童")) return 0;
+        static const char *const kw[] = {
+            "热门", "热歌", "爆火", "神曲", "金曲", "流行", "抖音", "新歌", "华语", "KTV", "ktv",
+            "官方MV", "官方mv", "Official", "official", "原版", "单曲", "经典", "周杰伦", "林俊杰",
+            "陈奕迅", "邓紫棋", "薛之谦", "毛不易", "周深", "李荣浩", "汪苏泷", "张杰", "告五人",
+            "任然", "井胧", "王心凌", "五月天", "凤凰传奇", "许嵩", "赵雷", "许巍", "伍佰", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "车载") || strstr(requested, "开车") || strstr(requested, "自驾")) {
+        static const char *const kw[] = {
+            "车载", "开车", "自驾", "兜风", "公路", "劲爆", "动感", "嗨歌", "DJ", "dj",
+            "流行", "经典", "金曲", "MV", "mv", "原版", "单曲", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "运动") || strstr(requested, "健身") || strstr(requested, "跑步")) {
+        static const char *const kw[] = {
+            "运动", "健身", "跑步", "燃脂", "高燃", "热血", "劲爆", "战歌", "电音",
+            "摇滚", "动感", "燃", "BGM", "bgm", "踩点", "节拍", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "欢快") || strstr(requested, "轻松") || strstr(requested, "甜歌")) {
+        static const char *const kw[] = {
+            "欢快", "开心", "快乐", "轻松", "甜歌", "甜蜜", "浪漫", "告白", "恋爱", "夏日",
+            "治愈", "温暖", "轻快", "下午茶", "学习", "专注", "舒缓", "纯音乐", "民谣", "情歌", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "日韩") || strstr(requested, "日文") || strstr(requested, "日语") ||
+        strstr(requested, "韩文") || strstr(requested, "韩语") || strstr(requested, "二次元")) {
+        static const char *const kw[] = {
+            "日文", "日语", "日本", "动漫", "二次元", "ACG", "acg", "OP", "ED", "韩文", "韩语",
+            "韩国", "KPOP", "kpop", "K-POP", "JPOP", "jpop", "米津玄师", "久石让", "RADWIMPS",
+            "YOASOBI", "BLACKPINK", "BTS", "IU", "BIGBANG", "Official", "official", "MV", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "闽南") || strstr(requested, "台语")) {
+        static const char *const kw[] = {
+            "闽南语", "閩南語", "闽南歌", "台语", "台語", "台湾", "爱拼才会赢", "浪子回头",
+            "世界第一等", "欢喜就好", "茄子蛋", "伍佰", "叶启田", "江蕙", "陈雷", "黄乙玲", "翁立友", NULL
+        };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "戏曲") || strstr(requested, "京剧") || strstr(requested, "黄梅戏") ||
+        strstr(requested, "越剧") || strstr(requested, "豫剧")) {
+        static const char *const kw[] = {
+            "戏曲", "戲曲", "京剧", "京劇", "黄梅戏", "黃梅戲", "越剧", "越劇", "豫剧", "豫劇",
+            "评剧", "秦腔", "昆曲", "花鼓戏", "粤剧", "选段", "唱段", "名段", NULL
+        };
+        return any_kw(text, kw);
+    }
     if (strstr(requested, "抖音"))
         return strstr(text, "抖音热歌") || strstr(text, "抖音热曲") || strstr(text, "抖音热门") ||
                strstr(text, "抖音神曲") || strstr(text, "抖音爆款");
-    if (!strcmp(requested, "嗨歌"))
-        return strstr(text, "嗨歌") || strstr(text, "高燃") || strstr(text, "热血") || strstr(text, "劲爆");
     const char *kind = strstr(requested, "主题曲");
     if (!kind) kind = strstr(requested, "插曲");
     if (kind) {
@@ -324,6 +703,94 @@ static int album_credit(const char *raw, const char *open, const char *close, co
     return !strncmp(raw, "第", strlen("第")) && edition && edition < open;
 }
 
+static int story_safe(const char *t) {
+    static const char *const bad[] = {
+        "恐怖", "鬼故事", "灵异", "惊悚", "悬疑", "血腥", "凶杀", "鬼畜", "恶搞", "吐槽",
+        "沙雕", "冥诞", "阴间", "暗黑", "黑化", "诡异", "1小时", "一小时", "2小时", "两小时",
+        "3小时", "三小时", "合集", "合辑", "100个", "50个", "30个", "20个", "全集", "连播",
+        "串烧", "dj", "蹦迪", "伴奏", "纯音乐", "王者荣耀", "和平精英", "我的世界", "蛋仔",
+        "广告", "带货", "开箱", "测评", "解说电影", "教程", "教学", "失恋", "分手", "酒吧", "夜店", NULL
+    };
+    for (int i = 0; bad[i]; i++) if (strstr(t, bad[i])) return 0;
+    return 1;
+}
+
+static int story_topic(const char *requested, const char *text) {
+    if (!requested || !*requested || !text || !*text) return 0;
+    if (strstr(requested, "成语")) {
+        static const char *const kw[] = { "成语", "成語", "典故", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "寓言")) {
+        static const char *const kw[] = { "寓言", "伊索", "故事", "哲理", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "童话")) {
+        static const char *const kw[] = { "童话", "童話", "安徒生", "格林", "公主", "王子", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "睡前")) {
+        static const char *const kw[] = { "睡前", "晚安", "哄睡", "故事", "绘本", "童话", "宝宝", "儿童", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "神话")) {
+        static const char *const kw[] = { "神话", "神話", "盘古", "女娲", "哪吒", "后羿", "嫦娥", "精卫", "夸父", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "西游")) {
+        static const char *const kw[] = { "西游", "悟空", "美猴王", "八戒", "唐僧", "白骨精", "大闹天宫", "三借芭蕉扇", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "三国")) {
+        static const char *const kw[] = { "三国", "三國", "诸葛亮", "刘备", "关羽", "张飞", "曹操", "赤壁", "草船借箭", "空城计", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "历史")) {
+        static const char *const kw[] = { "历史", "歷史", "古代", "名人", "上下五千年", "朝代", "皇帝", "将军", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "科普")) {
+        static const char *const kw[] = { "科普", "为什么", "科学", "百科", "宇宙", "太空", "地球", "自然", "海洋", "奥秘", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "恐龙")) {
+        static const char *const kw[] = { "恐龙", "恐龍", "霸王龙", "三角龙", "翼龙", "剑龙", "侏罗纪", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "动物")) {
+        static const char *const kw[] = { "动物", "小猪", "小兔", "小熊", "小猴", "小猫", "小狗", "狮子", "老虎", "森林", "蚂蚁", "青蛙", "狐狸", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "绘本")) {
+        static const char *const kw[] = { "绘本", "繪本", "图画书", "故事", "早教", "启蒙", "宝宝", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "习惯")) {
+        static const char *const kw[] = { "习惯", "情商", "礼貌", "安全", "刷牙", "洗手", "勇敢", "分享", "挑食", "独立", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "民间")) {
+        static const char *const kw[] = { "民间", "传统", "年兽", "十二生肖", "节日", "端午", "中秋", "春节", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "探险") || strstr(requested, "冒险") || strstr(requested, "侦探")) {
+        static const char *const kw[] = { "探险", "冒险", "侦探", "奇幻", "魔法", "破案", "森林", "寻宝", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "诗词") || strstr(requested, "国学")) {
+        static const char *const kw[] = { "古诗", "唐诗", "诗词", "国学", "三字经", "弟子规", "论语", "诗人", "李白", "杜甫", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    if (strstr(requested, "名著")) {
+        static const char *const kw[] = { "名著", "水浒", "红楼梦", "一千零一夜", "木偶奇遇记", "绿野仙踪", "小王子", "鲁滨逊", "故事", NULL };
+        return any_kw(text, kw);
+    }
+    static const char *const gen[] = {
+        "故事", "童话", "绘本", "寓言", "成语", "睡前", "儿童", "宝宝", "凯叔", "米小圈", "贝瓦", "宝宝巴士", NULL
+    };
+    return any_kw(text, gen);
+}
+
 static int track(int obj, const char *mode, const char *requested, const char *artist,
                  struct track *out) {
     char raw[768], lower[768], id[13], temp[64], title[161] = "", owner[161] = "";
@@ -331,16 +798,123 @@ static int track(int obj, const char *mode, const char *requested, const char *a
     if (xz_json_get_string(&doc, obj, "bvid", id, sizeof(id)) ||
         strlen(id) != 12 || strncmp(id, "BV", 2)) return 0;
     for (const char *p = id + 2; *p; p++) if (!isalnum((unsigned char)*p)) return 0;
-    if (xz_json_get_string(&doc, obj, "typename", temp, sizeof(temp)) ||
-        (strcmp(temp, "MV") && strcmp(temp, "音乐综合"))) return 0;
+    if (xz_json_get_string(&doc, obj, "typename", temp, sizeof(temp))) return 0;
+    int is_story_mode = !strcmp(mode, "story") || !strcmp(mode, "story-cat");
+    if (is_story_mode) {
+        static const char *const story_types[] = {
+            "儿童", "少儿", "亲子", "动画", "动画综合", "国创相关", "日常", "人文历史",
+            "科学科普", "校园学习", "社科·法律·心理", "有声书", "电台", "音乐综合",
+            "MV", "动物圈", "知识", "野生技术协会", "综合", "短片·手书", "搞笑", "社科人文", NULL
+        };
+        int st_ok = 0;
+        for (int i = 0; story_types[i]; i++) if (!strcmp(temp, story_types[i])) { st_ok = 1; break; }
+        if (!st_ok) return 0;
+        if (xz_json_get_string(&doc, obj, "duration", temp, sizeof(temp))) return 0;
+        ms = seconds(temp) * 1000;
+        if (ms < 45000 || ms > 1500000) return 0;
+        if (xz_json_get_string(&doc, obj, "title", raw, sizeof(raw))) return 0;
+        clean(raw);
+        size_t r = strlen(raw);
+        for (size_t i = 0; i <= r; i++) lower[i] = (char)tolower((unsigned char)raw[i]);
+        if (!story_safe(lower)) return 0;
+        char tags[1024] = "";
+        if (xz_json_get_string(&doc, obj, "tag", tags, sizeof(tags))) *tags = 0;
+        if (!strcmp(mode, "story")) {
+            if (!requested || !*requested || !strstr(raw, requested)) return 0;
+        } else {
+            if (!story_topic(requested, raw) && !story_topic(requested, tags)) return 0;
+        }
+        /* Clean display title: prefer 《...》 if reasonable, otherwise cleaned raw */
+        const char *open = strstr(raw, "《");
+        const char *close = open ? strstr(open + strlen("《"), "》") : NULL;
+        if (open && close && close > open + strlen("《") && (size_t)(close - open - strlen("《")) < sizeof(title)) {
+            size_t len = (size_t)(close - open - strlen("《"));
+            memcpy(title, open + strlen("《"), len);
+            title[len] = 0;
+        } else {
+            const char *s = skip_leading_tags(raw, raw + r);
+            const char *e = raw + r;
+            const char *bar = strstr(s, "｜");
+            if (!bar) bar = strchr(s, '|');
+            if (!bar) bar = strchr(s, '#');
+            if (bar && bar > s + 6) e = bar;
+            while (e > s && e[-1] == ' ') e--;
+            size_t len = (size_t)(e - s);
+            if (len >= sizeof(title)) len = sizeof(title) - 1;
+            /* Avoid cutting a multi-byte UTF-8 char */
+            while (len > 0 && ((unsigned char)s[len] & 0xC0) == 0x80) len--;
+            memcpy(title, s, len);
+            title[len] = 0;
+        }
+        if (!*title) snprintf(title, sizeof(title), "%s", requested && *requested ? requested : "儿童故事");
+        if (xz_json_get_string(&doc, obj, "author", owner, sizeof(owner))) *owner = 0;
+        clean(owner);
+        if (!*owner) strcpy(owner, "-");
+        strcpy(out->id, id);
+        strcpy(out->title, title);
+        strcpy(out->artist, owner);
+        out->ms = ms;
+        int kid_brand = strstr(raw, "凯叔") || strstr(raw, "米小圈") || strstr(raw, "宝宝巴士") ||
+                        strstr(raw, "贝瓦") || strstr(raw, "口袋故事") || strstr(raw, "睡前故事") ||
+                        strstr(raw, "儿童故事") || strstr(owner, "凯叔") || strstr(owner, "宝宝巴士");
+        out->rank = kid_brand ? 0 : 1;
+        out->heat = 0;
+        if (xz_json_get_int(&doc, obj, "play", &out->heat) || out->heat < 0) out->heat = 0;
+        return 1;
+    }
+    int want_live = wants_live_request(requested);
     int mv_category = !strcmp(temp, "MV");
+    int cover_or_radio = !strcmp(temp, "翻唱") || !strcmp(temp, "电台");
+    int type_ok = mv_category || !strcmp(temp, "音乐综合") ||
+                  !strcmp(temp, "原创音乐") ||
+                  (want_live && !strcmp(temp, "音乐现场")) ||
+                  (!strcmp(mode, "song") && artist && *artist && cover_or_radio);
+    if (!type_ok && !strcmp(mode, "theme")) {
+        if (!strcmp(temp, "演奏") || !strcmp(temp, "说唱") ||
+            !strcmp(temp, "电台") || !strcmp(temp, "综合") ||
+            !strcmp(temp, "运动") || !strcmp(temp, "健身") ||
+            !strcmp(temp, "舞蹈") || !strcmp(temp, "翻唱") ||
+            !strcmp(temp, "音乐选集"))
+            type_ok = 1;
+        else if (is_children_topic(requested) &&
+                 (!strcmp(temp, "儿童") || !strcmp(temp, "少儿") || !strcmp(temp, "亲子") ||
+                  !strcmp(temp, "动画") || !strcmp(temp, "国创相关") || !strcmp(temp, "翻唱")))
+            type_ok = 1;
+        else if ((strstr(requested, "戏曲") || strstr(requested, "京剧") || strstr(requested, "黄梅戏")) &&
+                 (!strcmp(temp, "传统") || !strcmp(temp, "人文历史") || !strcmp(temp, "戏曲") || !strcmp(temp, "翻唱")))
+            type_ok = 1;
+        else if (strstr(requested, "日韩") && (!strcmp(temp, "动画") || !strcmp(temp, "综合")))
+            type_ok = 1;
+    }
+    if (!type_ok) return 0;
     if (xz_json_get_string(&doc, obj, "duration", temp, sizeof(temp))) return 0;
     ms = seconds(temp) * 1000;
     if (xz_json_get_string(&doc, obj, "title", raw, sizeof(raw))) return 0;
     clean(raw);
     size_t r = strlen(raw);
     for (size_t i = 0; i <= r; i++) lower[i] = (char)tolower((unsigned char)raw[i]);
-    if (!studio(lower)) return 0;
+    if (!studio_for_mode(lower, mode, requested)) return 0;
+    char tags[1024] = "", tags_lower[1024] = "";
+    if (xz_json_get_string(&doc, obj, "tag", tags, sizeof(tags))) *tags = 0;
+    int unlabelled = 0;
+    const char *display_title = requested;
+    char base_title[sizeof(title)];
+    if (!strcmp(mode, "song") || !strcmp(mode, "search")) {
+        const char *const *language = song_language_request(requested, base_title, sizeof(base_title));
+        if (language) {
+            if (!song_language_in(language, raw) && !song_language_in(language, tags)) {
+                if (!*artist || !song_can_use_unlabelled(language, raw, tags)) return 0;
+                unlabelled = 1;
+                display_title = base_title;
+            }
+            requested = base_title;
+        }
+    }
+    if (*tags && !want_live) {
+        size_t tn = strlen(tags);
+        for (size_t i = 0; i <= tn; i++) tags_lower[i] = (char)tolower((unsigned char)tags[i]);
+        if (is_live_tag(tags_lower)) return 0;
+    }
 
     const char *open = strstr(raw, "《");
     if (!strcmp(mode, "album")) {
@@ -358,7 +932,9 @@ static int track(int obj, const char *mode, const char *requested, const char *a
         snprintf(out->artist, sizeof(out->artist), "%s", *artist ? artist : *owner ? owner : "-");
         return 1;
     }
-    if (ms < 100000 || ms > 480000) return 0;
+    int min_ms = (!strcmp(mode, "theme") && is_children_topic(requested)) ? 45000 : 100000;
+    int max_ms = !strcmp(mode, "theme") ? 2400000 : 480000;
+    if (ms < min_ms || ms > max_ms) return 0;
     if (!strcmp(mode, "theme") && (strstr(requested, "主题曲") || strstr(requested, "插曲"))) {
         const char *cue = strstr(raw, "主题曲");
         if (!cue) cue = strstr(raw, "插曲");
@@ -386,36 +962,45 @@ static int track(int obj, const char *mode, const char *requested, const char *a
     int exact = !strcmp(mode, "song") || !strcmp(mode, "search");
     int artist_list = !strcmp(mode, "artist");
     int mixed = !strcmp(mode, "random") || !strcmp(mode, "chart");
-    int official = (strstr(raw, "官方") && strstr(lower, "mv")) ||
-                   (mixed && (strstr(lower, "official music video") || strstr(lower, "official video")));
-    int original = strstr(raw, "原版") || strstr(raw, "录音室");
+    int official = (strstr(raw, "官方") && (strstr(lower, "mv") || strstr(raw, "音源") || strstr(raw, "原版") || strstr(raw, "原声"))) ||
+                   strstr(raw, "录音室") || strstr(lower, "official audio") ||
+                   ((mixed || artist_list) && (strstr(lower, "official music video") || strstr(lower, "official video") || strstr(lower, "official mv")));
+    int original = strstr(raw, "原版") || strstr(raw, "原唱") || strstr(raw, "原声") ||
+                   strstr(raw, "无损") || strstr(lower, "flac") || strstr(lower, "hi-res") ||
+                   strstr(lower, "cd版") || strstr(raw, "高音质") || strstr(raw, "音源") ||
+                   (exact && mv_category);
     int paired = exact && *artist && artist_title_pair(raw, artist, requested);
     if (*artist && !paired && !bracket_credit(raw, open, end, artist) &&
         !(suffix && mv_credit(suffix, raw + r, artist))) return 0;
     if (exact) {
         size_t n = strlen(requested);
         if (!n || n >= sizeof(title)) return 0;
-        if (!paired && !equivalent_title(title, requested) && !equivalent_title(raw, requested)) {
+        if (!paired && !equivalent_title(title, requested) &&
+            !(*title && segment_matches(title, title + strlen(title), requested)) &&
+            !equivalent_title(raw, requested)) {
             const char *sep = strchr(raw, '-');
             if (!sep || (!segment_matches(raw, sep, requested) &&
                          !segment_matches(sep + 1, raw + r, requested))) return 0;
         }
-        strcpy(title, requested);
+        if (strlen(display_title) >= sizeof(title)) return 0;
+        strcpy(title, display_title);
     } else if (artist_list) {
-        if (!*artist || !*title || !(official || original)) return 0;
+        if (!*artist || !*title || !(official || original || mv_category)) return 0;
     } else {
         int themed = !strcmp(mode, "theme") || !strcmp(mode, "chart");
         if (mixed) mixed_credit(raw, open, end, owner);
         if (themed) {
-            char tags[1024] = "";
-            if (xz_json_get_string(&doc, obj, "tag", tags, sizeof(tags))) *tags = 0;
             if (!topic(requested, raw) && !topic(requested, tags)) return 0;
         }
         if (!(official || original || (themed && *title) || (mixed && mv_category && *title && *owner) ||
-              (!strcmp(mode, "theme") && strstr(raw, "轻音乐")))) return 0;
+              !strcmp(mode, "theme"))) return 0;
         if (!*title) {
-            if (!*raw || r >= sizeof(title)) return 0;
-            strcpy(title, raw);
+            if (!*raw) return 0;
+            size_t cap = r < sizeof(title) - 1 ? r : sizeof(title) - 1;
+            while (cap > 0 && (((unsigned char)raw[cap] & 0xC0) == 0x80)) cap--;
+            if (cap == 0) return 0;
+            memcpy(title, raw, cap);
+            title[cap] = 0;
         }
         if (suffix) {
             while (*suffix == ' ') suffix++;
@@ -433,7 +1018,8 @@ static int track(int obj, const char *mode, const char *requested, const char *a
     strcpy(out->title, title);
     strcpy(out->artist, owner);
     out->ms = ms;
-    out->rank = official ? 0 : original ? 1 : 2;
+    out->rank = cover_or_radio ? 2 : official ? 0 : original ? 1 : 2;
+    if (unlabelled) out->rank += UNLABELLED_RANK_OFFSET;
     out->heat = 0;
     if (xz_json_get_int(&doc, obj, "play", &out->heat) || out->heat < 0) out->heat = 0;
     return 1;
@@ -474,8 +1060,24 @@ static int duplicate(const struct track *a, const struct track *b) {
     return *at && !strcmp(aa, ba) && (!strcmp(at, bt) || equivalent_title(a->title, b->title));
 }
 
+static int is_mix_title_or_long(const char *title, int ms) {
+    if (ms > 480000) return 1;
+    if (!title || !*title) return 0;
+    static const char *const mkw[] = {
+        "合集", "合辑", "串烧", "连播", "联唱", "连唱", "精选集", "歌单",
+        "1小时", "一小时", "两小时", "2小时", "30分钟", "分钟",
+        "10首", "20首", "30首", "50首", "60首", "70首", "80首", "100首",
+        "人物志", "乐评", "hopico", "HOPICO", NULL
+    };
+    for (int i = 0; mkw[i]; i++) if (strstr(title, mkw[i])) return 1;
+    return 0;
+}
+
 static int hot_first(const void *a, const void *b) {
     const struct track *x = a, *y = b;
+    int xm = is_mix_title_or_long(x->title, x->ms);
+    int ym = is_mix_title_or_long(y->title, y->ms);
+    if (xm != ym) return xm - ym;
     if (x->heat != y->heat) return x->heat > y->heat ? -1 : 1;
     if (x->rank != y->rank) return x->rank - y->rank;
     return strcmp(x->id, y->id);
@@ -514,11 +1116,11 @@ static int parse_playlist_row(char *line, int page, struct track *row) {
         strspn(f[0] + 11, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789") != 10 ||
         strcmp(f[2], "哔哩哔哩") || strcmp(f[5], "full") || *f[6] || !*f[3] || !*f[4] ||
         strlen(f[3]) >= sizeof(row->title) || strlen(f[4]) >= sizeof(row->artist)) return 1;
-    if (!decimal(f[1], 480000, &row->ms) || row->ms < 100000) return 1;
+    if (!decimal(f[1], 7200000, &row->ms) || row->ms < 45000) return 1;
     strcpy(row->id, f[0] + 9); strcpy(row->title, f[3]); strcpy(row->artist, f[4]);
     if (nf == 9) {
         if (!decimal(f[7], 2147483647U, &row->heat)) return 1;
-        if (strlen(f[8]) != 1 || *f[8] < '0' || *f[8] > '2') return 1;
+        if (strlen(f[8]) != 1 || *f[8] < '0' || *f[8] > '0' + MAX_TRACK_RANK) return 1;
         row->rank = *f[8] - '0';
     }
     return 0;
@@ -534,7 +1136,10 @@ static int merge_pages(const char *seed, int paged) {
         char *end = strchr(line, '\n');
         if (!end) return 1;
         *end = 0;
-        if (parse_playlist_row(line, paged && n != 0, &rows[n])) return 1;
+        if (parse_playlist_row(line, paged && n != 0, &rows[n])) {
+            if (n == 0) return 1;
+            continue;
+        }
         n++;
     }
     if (!n || ferror(stdin)) return 1;
@@ -570,47 +1175,60 @@ static int same_artist(const struct track *a, const struct track *b) {
 /* Draw without replacement from the most-played valid results. When two
  * known singers are available, bias the next entry toward a different one. */
 static int mix_pages(const char *seed, const char *last, const char *protect) {
-    enum { MIX_LIMIT = 16, POOL_LIMIT = 4 * ROWS, RECENT = 6 };
+    enum { MIX_LIMIT = 16, POOL_LIMIT = 4 * ROWS, RECENT = 16 };
     static struct track rows[POOL_LIMIT];
     struct track previous[RECENT];
     char line[512], saved[RECENT * 512 + 1];
     int roll, remembered = 0, protected = 1;
     if (!decimal(seed, 65535, &roll) || strlen(last) >= sizeof(saved) ||
-        (protect && !decimal(protect, 2, &protected))) return 1;
+        (protect && !decimal(protect, RECENT, &protected))) return 1;
     strcpy(saved, last);
     for (char *entry = saved; *entry; ) {
         char *separator = strchr(entry, '\n');
         if (separator) *separator = 0;
-        if (remembered == RECENT || parse_playlist_row(entry, 0, &previous[remembered++])) return 1;
+        if (remembered < RECENT && *entry && parse_playlist_row(entry, 0, &previous[remembered]) == 0)
+            remembered++;
         if (!separator) break;
         entry = separator + 1;
     }
     if (protected > remembered) protected = remembered;
     int n = 0;
     while (fgets(line, sizeof(line), stdin)) {
-        if (n == POOL_LIMIT) return 1;
+        if (n == POOL_LIMIT) break;
         char *end = strchr(line, '\n');
-        if (!end) return 1;
+        if (!end) continue;
         *end = 0;
-        if (parse_playlist_row(line, 1, &rows[n])) return 1;
+        if (parse_playlist_row(line, 1, &rows[n])) continue;
         n++;
     }
     if (!n || ferror(stdin)) return 1;
+    int clean_n = 0;
+    for (int i = 0; i < n; ++i)
+        if (!is_mix_title_or_long(rows[i].title, rows[i].ms)) clean_n++;
+    if (clean_n >= 3) {
+        int w = 0;
+        for (int i = 0; i < n; ++i)
+            if (!is_mix_title_or_long(rows[i].title, rows[i].ms)) rows[w++] = rows[i];
+        n = w;
+    }
     qsort(rows, n, sizeof(rows[0]), hot_first);
     int count = 0;
-    for (int i = 0; i < n && count < MIX_LIMIT; ++i) {
-        int j = 0;
-        while (j < protected && !duplicate(&rows[i], &previous[j])) ++j;
-        if (j < protected) continue;
-        int credited = 0;
-        j = 0;
-        for (; j < count; ++j) {
-            if (duplicate(&rows[i], &rows[j])) break;
-            credited += same_artist(&rows[i], &rows[j]);
+    for (int pass = 0; pass < 2 && count == 0; ++pass) {
+        int prot_lim = (pass == 0) ? protected : 0;
+        for (int i = 0; i < n && count < MIX_LIMIT; ++i) {
+            int j = 0;
+            while (j < prot_lim && !duplicate(&rows[i], &previous[j])) ++j;
+            if (j < prot_lim) continue;
+            int credited = 0;
+            j = 0;
+            for (; j < count; ++j) {
+                if (duplicate(&rows[i], &rows[j])) break;
+                credited += same_artist(&rows[i], &rows[j]);
+            }
+            if (j == count && credited < 4) rows[count++] = rows[i];
         }
-        if (j == count && credited < 4) rows[count++] = rows[i];
     }
-    unsigned rand_state = (unsigned)roll + 1;
+    unsigned rand_state = (unsigned)roll * 2654435761u + 1013904223u;
     struct track selected = {0};
     while (count) {
         int candidates[MIX_LIMIT], size = 0;
@@ -628,14 +1246,9 @@ static int mix_pages(const char *seed, const char *last, const char *protect) {
         }
         if (!size) for (int i = 0; i < count; ++i) candidates[size++] = i;
         rand_state = rand_state * 1664525u + 1013904223u;
-        /* Popularity is already used to choose the pool. Give the higher
-         * ranks more chances while retaining different first tracks. */
-        unsigned ticket = (rand_state >> 8) % (unsigned)(size * (size + 1) / 2);
-        int choice = 0;
-        for (unsigned weight = (unsigned)size; ticket >= weight; --weight) {
-            ticket -= weight;
-            ++choice;
-        }
+        /* Uniform random across the quality-filtered top pool so repeated
+         * category plays start with genuinely varied tracks. */
+        int choice = (int)((rand_state >> 8) % (unsigned)size);
         int slot = candidates[choice];
         selected = rows[slot];
         emit(&selected, 0);
@@ -681,8 +1294,14 @@ static int search_token(void *ctx, int index, xz_json_type type, size_t start,
     if (parent == 0) {
         if (!p->root_key.type) p->root_key = value;
         else {
-            if (key_is(p->root_key, "code") && !p->code)
-                p->code = type == XZ_JSON_PRIMITIVE && end - start == 1 && input[start] == '0' ? 1 : -1;
+            if (key_is(p->root_key, "code") && !p->code) {
+                if (type == XZ_JSON_PRIMITIVE && end - start == 1 && input[start] == '0')
+                    p->code = 1;
+                else if (type == XZ_JSON_PRIMITIVE && end - start == 4 && !memcmp(input + start, "-101", 4))
+                    p->code = -101;
+                else
+                    p->code = -1;
+            }
             if (key_is(p->root_key, "data") && !p->data_seen) {
                 p->data_seen = 1;
                 if (!p->album_bv && type == XZ_JSON_OBJECT) p->data = index;
@@ -822,21 +1441,24 @@ static int same_title_sound(const char *heard, const char *catalogue) {
 }
 
 #include "music-asr-match.inc"
+#include "music-asr-normalize.inc"
 
-struct cache_hit { char bv[13], cid[16], title[161], artist[161]; int ms, rank; };
+struct cache_hit { int is_douyin; char id[32], cid[16], title[161], artist[161]; int ms, rank; };
 
 static int cache_hit_cmp(const void *a, const void *b) {
     const struct cache_hit *x = a, *y = b;
     if (x->rank != y->rank) return x->rank - y->rank;
-    return strcmp(x->bv, y->bv);
+    return strcmp(x->id, y->id);
 }
 
-/* Lookup verified Bilibili tracks in a 7-column TSV:
- * artist<TAB>title<TAB>studio<TAB>bili<TAB>BVxxxxxxxxxx[:cid]<TAB>ms<TAB>rank */
-static int cache_lookup_tsv(const char *path, const char *artist, const char *title) {
+/* Lookup verified Bilibili / Douyin tracks in the shared 7-column TSV:
+ * artist<TAB>title<TAB>studio<TAB>bili|douyin-aac<TAB>id[:cid]<TAB>ms<TAB>rank */
+static int cache_lookup_tsv(const char *path, const char *artist, const char *title, const char *provider) {
     if (!path || !*path || !title || !*title) return 1;
     FILE *f = fopen(path, "r");
     if (!f) return 1;
+    int want_bili = (!provider || !*provider || !strcmp(provider, "bili") || !strcmp(provider, "any"));
+    int want_dy = (provider && (!strcmp(provider, "douyin") || !strcmp(provider, "douyin-aac") || !strcmp(provider, "any")));
     struct cache_hit hits[8];
     int count = 0;
     char line[512];
@@ -855,29 +1477,49 @@ static int cache_lookup_tsv(const char *path, const char *artist, const char *ti
                 cols[nf++] = p + 1;
             }
         }
-        if (nf != 7 || strcmp(cols[2], "studio") || strcmp(cols[3], "bili")) continue;
+        if (nf != 7 || strcmp(cols[2], "studio")) continue;
+        int is_dy = 0;
+        if (!strcmp(cols[3], "bili")) {
+            if (!want_bili) continue;
+        } else if (!strcmp(cols[3], "douyin-aac")) {
+            if (!want_dy) continue;
+            is_dy = 1;
+        } else {
+            continue;
+        }
         if (want_artist && !credit_matches(cols[0], cols[0] + strlen(cols[0]), artist)) continue;
         if (!equivalent_title(cols[1], title)) continue;
-        char *colon = strchr(cols[4], ':');
-        size_t bv_len = colon ? (size_t)(colon - cols[4]) : strlen(cols[4]);
-        if (bv_len != 12 || strncmp(cols[4], "BV", 2)) continue;
-        int valid_bv = 1;
-        for (size_t i = 2; i < 12; i++) if (!isalnum((unsigned char)cols[4][i])) valid_bv = 0;
-        if (!valid_bv) continue;
+        char clean_id[32];
         const char *cid = "";
-        if (colon && colon[1]) {
-            cid = colon + 1;
-            if (strlen(cid) >= sizeof(hits[0].cid) || cid[strspn(cid, "0123456789")]) cid = "";
+        if (is_dy) {
+            size_t ilen = strlen(cols[4]);
+            if (ilen < 6 || ilen >= sizeof(clean_id) || cols[4][strspn(cols[4], "0123456789")]) continue;
+            memcpy(clean_id, cols[4], ilen + 1);
+        } else {
+            char *colon = strchr(cols[4], ':');
+            size_t bv_len = colon ? (size_t)(colon - cols[4]) : strlen(cols[4]);
+            if (bv_len != 12 || strncmp(cols[4], "BV", 2)) continue;
+            int valid_bv = 1;
+            for (size_t i = 2; i < 12; i++) if (!isalnum((unsigned char)cols[4][i])) valid_bv = 0;
+            if (!valid_bv) continue;
+            memcpy(clean_id, cols[4], 12);
+            clean_id[12] = 0;
+            if (colon && colon[1]) {
+                cid = colon + 1;
+                if (strlen(cid) >= sizeof(hits[0].cid) || cid[strspn(cid, "0123456789")]) cid = "";
+            }
         }
         int ms = 0, rank = 9;
-        if (!decimal(cols[5], 900000, &ms) || ms < 55000) continue;
+        if (!decimal(cols[5], 900000, &ms) || ms < 45000) continue;
         if (!decimal(cols[6], 99, &rank)) rank = 9;
         int dup = 0;
-        for (int i = 0; i < count; i++) if (!memcmp(hits[i].bv, cols[4], 12)) { dup = 1; break; }
+        for (int i = 0; i < count; i++) {
+            if (hits[i].is_douyin == is_dy && !strcmp(hits[i].id, clean_id)) { dup = 1; break; }
+        }
         if (dup || count >= 8) continue;
-        memcpy(hits[count].bv, cols[4], 12);
-        hits[count].bv[12] = 0;
-        snprintf(hits[count].cid, sizeof(hits[count].cid), "%s", cid);
+        hits[count].is_douyin = is_dy;
+        snprintf(hits[count].id, sizeof(hits[count].id), "%s", clean_id);
+        snprintf(hits[count].cid, sizeof(hits[count].cid), "%s", is_dy ? "0" : cid);
         snprintf(hits[count].title, sizeof(hits[count].title), "%s", cols[1]);
         snprintf(hits[count].artist, sizeof(hits[count].artist), "%s", *cols[0] ? cols[0] : "-");
         hits[count].ms = ms;
@@ -888,8 +1530,13 @@ static int cache_lookup_tsv(const char *path, const char *artist, const char *ti
     if (!count) return 1;
     qsort(hits, (size_t)count, sizeof(hits[0]), cache_hit_cmp);
     for (int i = 0; i < count; i++) {
-        printf("bilibili:%s\t%d\t哔哩哔哩\t%s\t%s\tfull\t%s\n",
-               hits[i].bv, hits[i].ms, hits[i].title, hits[i].artist, hits[i].cid);
+        if (hits[i].is_douyin) {
+            printf("douyin-aac:%s\t%d\t抖音\t%s\t%s\tfull\t%s\n",
+                   hits[i].id, hits[i].ms, hits[i].title, hits[i].artist, hits[i].cid);
+        } else {
+            printf("bilibili:%s\t%d\t哔哩哔哩\t%s\t%s\tfull\t%s\n",
+                   hits[i].id, hits[i].ms, hits[i].title, hits[i].artist, hits[i].cid);
+        }
     }
     return fflush(stdout) == EOF ? 1 : 0;
 }
@@ -901,10 +1548,12 @@ int main(int argc, char **argv) {
         for (int i = 0; i < n; i++) puts(list[i]);
         return fflush(stdout) == EOF ? 1 : 0;
     }
-    if (argc == 5 && !strcmp(argv[1], "--cache-lookup"))
-        return cache_lookup_tsv(argv[2], argv[3], argv[4]);
+    if ((argc == 5 || argc == 6) && !strcmp(argv[1], "--cache-lookup"))
+        return cache_lookup_tsv(argv[2], argv[3], argv[4], argc == 6 ? argv[5] : "bili");
     if (argc == 4 && !strcmp(argv[1], "--music-asr-alternate"))
         return music_asr_alternate(argv[2], argv[3]);
+    if (argc == 7 && !strcmp(argv[1], "--asr-normalize"))
+        return cmd_asr_normalize(argv[2], argv[3], argv[4], argv[5], argv[6]);
     if (argc == 4 && !strcmp(argv[1], "--title-sound"))
         return same_title_sound(argv[2], argv[3]) ? 0 : 1;
     if (argc == 3 && !strcmp(argv[1], "--title-hanzi")) {
@@ -939,12 +1588,27 @@ int main(int argc, char **argv) {
                                   .artist = argv[3], .album_bv = parts ? argv[4] : NULL, .rows = rows};
     xz_json_events events = {&p, search_byte, search_token, search_close};
     doc.source = input;
-    if (xz_json_visit(&events, size) || p.code != 1 || !p.data || (p.list_seen && !p.list)) return 1;
+    if (xz_json_visit(&events, size)) return 1;
+    if (p.code == -101) {
+        fprintf(stderr, "AUTH_EXPIRED\n");
+        return 12;
+    }
+    if (p.code != 1 || !p.data || (p.list_seen && !p.list)) return 1;
+    if (!p.album_bv && !p.list_seen && strstr(input, "\"v_voucher\"")) {
+        fprintf(stderr, "V_VOUCHER\n");
+        return 13;
+    }
     int count = p.count;
     if (parts) {
         if (p.scanned < 2) return 0;
         for (int i = 0; i < count; i++) {
-            emit(&rows[i], 0);
+            const char *dot = strchr(rows[i].id, '.');
+            if (dot && dot - rows[i].id == 12 && dot[1]) {
+                printf("bilibili:%.12s\t%d\t哔哩哔哩\t%s\t%s\tfull\t%s\n",
+                       rows[i].id, rows[i].ms, rows[i].title, rows[i].artist, dot + 1);
+            } else {
+                emit(&rows[i], 0);
+            }
             if (*p.requested) break;
         }
         return fflush(stdout) == EOF ? 1 : 0;
@@ -960,7 +1624,7 @@ int main(int argc, char **argv) {
         return fflush(stdout) == EOF ? 1 : 0;
     }
     int chosen[8], n = 0;
-    for (int rank = 0; rank <= 2; rank++) for (int i = 0; i < count && n < 8; i++) {
+    for (int rank = 0; rank <= MAX_TRACK_RANK; rank++) for (int i = 0; i < count && n < 8; i++) {
         if (rows[i].rank != rank) continue;
         int j;
         for (j = 0; j < n; j++) {

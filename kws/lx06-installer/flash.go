@@ -75,6 +75,7 @@ func (a *App) beginFlash(pkgID string, ssh SSHConfig, initApps []InitApp, wipeDa
 	if pkgID == "official-ssh" {
 		stepTotal = 7 // + 烘焙 SSH 配置进镜像（刷机前，无需 IP）
 	}
+	a.work.Add(1)
 	a.flash = &flashState{
 		active:    true,
 		phase:     phaseConnect,
@@ -137,6 +138,24 @@ func (a *App) setFlash(f func(*flashState)) {
 		}
 	}
 	a.flashMu.Unlock()
+}
+
+// Closing before USB identification cancels the wait. Once committed, the
+// worker retains ownership of the device until its normal cleanup returns.
+func (a *App) confirmWindowClose(expected *flashState) bool {
+	a.flashMu.Lock()
+	defer a.flashMu.Unlock()
+	a.drvMu.Lock()
+	defer a.drvMu.Unlock()
+	if a.drvBusy || a.flash != expected {
+		return false
+	}
+	a.closing = true
+	if f := a.flash; f != nil && f.active && f.phase == phaseConnect && !f.wipeDecided && !f.cancelOK {
+		f.cancelOK = true
+		close(f.cancel)
+	}
+	return true
 }
 
 // The native window must check backend state, even if the page is stale.
@@ -236,7 +255,12 @@ func (a *App) runFlash(pkg FwPackage) {
 	// 选项在设备识别前由 UI 决定（等待设备步骤，/api/flash/wipe 或启动参数）。
 	// 此处锁存最终选择：识别完成后用户再改也不影响本次刷机。
 	a.flashMu.Lock()
-	wipeRun := a.flash != nil && a.flash.wipeData
+	if a.flash == nil || a.flash.cancelOK {
+		a.flashMu.Unlock()
+		a.finishFlash(phaseCancel, "已取消等待，未写入设备")
+		return
+	}
+	wipeRun := a.flash.wipeData
 	if a.flash != nil {
 		a.flash.wipeDecided = true
 	}

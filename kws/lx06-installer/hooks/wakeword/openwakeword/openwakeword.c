@@ -794,6 +794,14 @@ int oww_alignment_rescue(const int8_t frames[][96], unsigned count, unsigned lab
     return best[label]+against_ordinary_speech<best[2] &&
            best[label]+against_other_word<best[1-label];
 }
+void oww_alignment_gaps_fast(const int8_t frames[][96], unsigned count, unsigned label,
+                             float *against_other_word, float *against_ordinary_speech)
+{
+    float best[3];
+    alignment_scores(frames,count,6,24,4,best);
+    *against_other_word=best[1-label]-best[label];
+    *against_ordinary_speech=best[2]-best[label];
+}
 #endif
 #endif
 

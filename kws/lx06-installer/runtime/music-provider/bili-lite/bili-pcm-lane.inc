@@ -59,7 +59,7 @@ static int lane_connect(const char *directory)
 
 static int lane_exchange(uint32_t op, const int16_t *pcm, unsigned count)
 {
-    struct lane_packet msg = {.operation = op, .rate = sample_rate, .channels = channels, .count = count};
+    struct lane_packet msg = {.operation = op, .rate = PCM_OUT_RATE, .channels = PCM_OUT_CHANNELS, .count = count};
     if (op == LANE_BEGIN) memcpy(msg.token, lane_token, sizeof(msg.token));
     if (count > sizeof(msg.pcm) / sizeof(*pcm)) return 0;
     if (count) memcpy(msg.pcm, pcm, count * sizeof(*pcm));
@@ -108,8 +108,12 @@ static int lane_write(int dir, const struct lane_packet *msg)
     while (done < wanted) {
         long n = snd_pcm_writei(playback, msg->pcm + done * channels, wanted - done);
         if (n < 0) {
-            if (n == -EPIPE) lane_record_underrun(dir);
-            if (++attempts > 2 || snd_pcm_recover(playback, (int)n, 1) < 0) return 0;
+            int err = (int)n;
+            if (++attempts > 2 || snd_pcm_recover(playback, err, 1) < 0) {
+                if (err == -EPIPE) lane_record_underrun(dir);
+                return 0;
+            }
+            if (err == -EPIPE) lane_record_underrun(dir);
         } else {
             if (!n || (unsigned long)n > wanted - done) return 0;
             done += (unsigned)n;
@@ -241,11 +245,11 @@ static int lane_run(const char *path)
     struct sockaddr_un address;
     int listener = lane_listen(dir, path, &address);
     if (listener < 0) { close(lease); close(dir); return 2; }
-    (void)setpriority(PRIO_PROCESS, 0, -8);
+    elevate_audio_thread();
     int active = -1, pending = -1;
     for (;;) {
         struct pollfd fds[] = {{listener, POLLIN, 0}, {pending, POLLIN, 0}, {active, POLLIN, 0}};
-        int ready = poll(fds, 3, active < 0 ? 4500 : 7000);
+        int ready = poll(fds, 3, active < 0 ? 4500 : 15000);
         if (ready < 0 && errno == EINTR) continue;
         if (ready <= 0) break;
         if (fds[0].revents & POLLIN) {

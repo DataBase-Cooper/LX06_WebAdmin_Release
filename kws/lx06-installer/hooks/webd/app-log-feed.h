@@ -20,8 +20,10 @@ static void h_apps_log_feed(int fd,const char *body) {
   used=(size_t)snprintf(js,cap,"{\"ok\":true,\"entries\":[");
   dir=opendir(APPPERSIST);
   while(dir && (de=readdir(dir))!=NULL && count<64) {
-    char paths[2][560], key[80], prev[160], cursor[160];
+    char paths[2][560], key[80], prev[160], cursor[160], log_name[LX06_LOG_NAME_MAX + 1];
     if(!app_name_safe(de->d_name)) continue;
+    app_file_log_name(de->d_name,log_name);
+    unsigned markers=app_file_marker_flags(de->d_name);
     log_path_for(de->d_name,paths[0],sizeof(paths[0]));
     app_runlog_path(de->d_name,paths[1],sizeof(paths[1]));
     for(int kind=0;kind<2 && count<64;kind++) {
@@ -57,7 +59,7 @@ static void h_apps_log_feed(int fd,const char *body) {
       json_escape(buf+skip,(size_t)got-skip,esc,sizeof(esc));
       json_escape(de->d_name,strlen(de->d_name),name,sizeof(name));
       if(used+strlen(esc)+1024>=cap) break;
-      used+=(size_t)snprintf(js+used,cap-used,"%s{\"key\":\"%s\",\"name\":\"%s\",\"cursor\":\"%s\",\"reset\":%d,\"copy_codes\":%d,\"data\":\"%s\"}",count?",":"",key,name,cursor,reset,!!(app_file_marker_flags(de->d_name)&APP_COPY_CODES),esc);
+      used+=(size_t)snprintf(js+used,cap-used,"%s{\"key\":\"%s\",\"name\":\"%s\"%s%s%s,\"cursor\":\"%s\",\"reset\":%d,\"copy_codes\":%d,\"data\":\"%s\"}",count?",":"",key,name,log_name[0]?",\"log_name\":\"":"",log_name,log_name[0]?"\"":"",cursor,reset,!!(markers&APP_COPY_CODES),esc);
       count++;
     }
   }

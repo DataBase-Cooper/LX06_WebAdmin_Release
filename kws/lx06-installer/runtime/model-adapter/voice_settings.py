@@ -129,6 +129,8 @@ def schema(provider):
                   widget='segments',optionLabels=['Opus（推荐）','PCM']),
             field('DB_PLAYBACK_BUFFER_MS', '起播缓冲', 500, 'number', True,
                   widget='slider', min=100, max=1000, step=50, precision=0, center=500, unit='ms'),
+            switch('DB_WEB_SEARCH', '联网搜索（天气/新闻/百科）', 1),
+            switch('DB_ENABLE_MUSIC', '唱歌能力', 1),
             switch('DB_TRACE_ASR', '识别调试日志（含说话内容）', 0),
         ]
     else:
@@ -170,7 +172,7 @@ def schema(provider):
         result['visibility'].append(dict(target='fields.DB_ECHO_PROTECTION', conditions=['human-mode']))
         result['flow'] = dict(initial='connect',steps=[
             step('connect','连接豆包',['DB_API_KEY'],['verify-key'],
-                 description='输入 API Key，验证通过后自动保存。'),
+                 description='输入 API Key，验证通过后自动保存。获取 API Key：https://console.volcengine.com/speech/new/experience/call'),
             step('configure','对话设置',[f['name'] for f in fields],['save'],
                  description='调低门槛可提高人声灵敏度。增强回声保护需要更持续的人声。')])
     else:

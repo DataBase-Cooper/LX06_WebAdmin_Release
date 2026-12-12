@@ -99,9 +99,13 @@ static void h_oww_status(int fd) {
     closedir(dir);
   }
 #ifdef LX06_OWW_ROM_ONLY
-  char bound[65]="";
+  char bound[65]="", intr[256], bye[256], intr_e[600], bye_e[600];
   lx06_official_bind_read(bound,sizeof(bound));
-  pos+=snprintf(json+pos,sizeof(json)-pos,"],\"official\":%d,\"official_bind\":\"%s\",\"bindable\":[",ww_official_read(),bound);
+  ww_official_words_read("official_interrupt",WW_OFFICIAL_INTERRUPT_DEFAULT,intr,sizeof(intr));
+  ww_official_words_read("official_goodbye",WW_OFFICIAL_GOODBYE_DEFAULT,bye,sizeof(bye));
+  json_escape(intr,strlen(intr),intr_e,sizeof(intr_e));
+  json_escape(bye,strlen(bye),bye_e,sizeof(bye_e));
+  pos+=snprintf(json+pos,sizeof(json)-pos,"],\"official\":%d,\"official_continuous\":%d,\"official_interrupt\":\"%s\",\"official_goodbye\":\"%s\",\"official_bind\":\"%s\",\"bindable\":[",ww_official_read(),ww_official_continuous_read(),intr_e,bye_e,bound);
   dir=opendir(APPPERSIST);
   if (dir) {
     struct dirent *entry;

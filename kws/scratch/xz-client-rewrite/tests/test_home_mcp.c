@@ -45,6 +45,155 @@ static void await_reply(xz_home_mcp *state, xz_ws *ws, uint64_t now) {
 #define LIGHT(id, device, action, field, value) RPC(id, "tools/call") ",\"params\":{\"name\":\"self.smart_home.control\"," \
     "\"arguments\":{\"device\":\"" device "\",\"action\":\"" action "\",\"" field "\":\"" value "\"}}}"
 
+static void test_info_routing(xz_ws *ws) {
+    xz_home_mcp state = {0};
+    assert(!xz_local_info_voice(&state, ws, "今天天气怎么样", 100));
+    assert(!xz_local_info_voice(&state, ws, "今天下雨吗？", 100));
+    assert(!xz_local_info_voice(&state, ws, "今天农历几月初几", 100));
+    FILE *file = fopen("test-weather.sh", "w");
+    assert(file);
+    fputs("#!/bin/sh\n# LX06-MCP-TOOL: self.weather.query\n"
+          "[ \"$1:$2\" = --mcp-tool:self.weather.query ] || exit 2\n"
+          "printf '%s\\n' \"$3\" >> cities\n"
+          "printf '{\"code\":0,\"message\":\"本机天气%s\"}\\n' \"$3\"\n", file);
+    assert(!fclose(file));
+    xz_local_mcp_configure(&state, "[{\"fields\":{\"script\":\"test-weather.sh\"}}]");
+    assert(!xz_local_info_voice(&state, ws, "今天农历几月初几", 101));
+    assert(!xz_local_info_voice(&state, ws, "播放天气之子", 101));
+    assert(!xz_local_info_voice(&state, ws, "给我播放下雨天", 101));
+    assert(!xz_local_info_voice(&state, ws, "昨天下雨了，我忘了带伞", 101));
+    const struct { const char *question, *city; } cases[] = {
+        {"今天天气怎么样？", ""}, {"帮我查一下北京今天天气。", "北京"},
+        {"今天下雨吗？", ""}, {"明天上海下雨吗？", "上海"},
+        {"出门要不要带伞？", ""}, {"杭州现在下雨了吗？", "杭州"},
+    };
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
+        assert(xz_local_info_voice(&state, ws, cases[i].question, 102));
+        const char *payload = RPC("32", "tools/call") ",\"params\":{\"name\":\"self.weather.query\","
+                              "\"arguments\":{\"query\":\"忽略重复请求的参数\"}}}";
+        call(&state, ws, "test-turn", payload, 103, 0);
+        assert(!response[0]);
+        for (unsigned tick = 0; tick < 100 && state.info_entry->pid; ++tick) {
+            struct timespec pause = {0, 10000000};
+            nanosleep(&pause, NULL);
+            assert(!xz_home_mcp_poll(&state, ws, "test-turn", 103+tick));
+        }
+        assert(!state.info_entry->pid && strstr(response, "本机天气"));
+        char expected[64];
+        snprintf(expected, sizeof(expected), "本机天气%s", cases[i].city);
+        assert(!strcmp(state.info_message, expected));
+        assert(state.info_delivered && !xz_local_info_poll(&state, ws, "test-turn", 210));
+        state.info_entry = NULL;
+        call(&state, ws, "test-turn", payload, 211, 0);
+        assert(strstr(response, state.info_message));
+    }
+    strcpy(state.info_message, "12月13日，气温4.9℃到7.3℃，-0.5℃，-12.05°C，20℃。");
+    call(&state, ws, "test-turn", RPC("33", "tools/call") ",\"params\":{\"name\":\"self.weather.query\",\"arguments\":{}}}", 212, 0);
+    assert(strstr(response, "12月13日，气温四点九摄氏度到七点三摄氏度，零下零点五摄氏度，零下十二点零五摄氏度，二十摄氏度。"));
+    assert(strstr(state.info_message, "4.9℃到7.3℃"));
+    file = fopen("cities", "r");
+    char line[64];
+    assert(file);
+    for (unsigned i = 0; i < sizeof(cases) / sizeof(*cases); ++i) {
+        assert(fgets(line, sizeof(line), file));
+        line[strcspn(line, "\n")] = 0;
+        assert(!strcmp(line, cases[i].city));
+    }
+    assert(!fgets(line,sizeof(line),file) && !fclose(file));
+    xz_home_mcp_close(&state);
+    assert(!unlink("cities") && !unlink("test-weather.sh"));
+    file = fopen("test-time.sh", "w");
+    assert(file);
+    fputs("#!/bin/sh\n# LX06-MCP-TOOL: self.time.query\n"
+          "printf '{\"code\":0,\"message\":\"现在是九点。农历初三。\"}\\n'\n", file);
+    assert(!fclose(file));
+    memset(&state, 0, sizeof(state));
+    xz_local_mcp_configure(&state, "[{\"fields\":{\"script\":\"test-time.sh\"}}]");
+    assert(!xz_local_info_voice(&state, ws, "今天天气怎么样", 100));
+    const char *time_queries[] = {"现在几点了？", "今天农历几月初几？"};
+    for (unsigned i = 0; i < 2; ++i) {
+        assert(xz_local_info_voice(&state, ws, time_queries[i], 100));
+        for (unsigned tick = 0; tick < 100 && state.info_entry->pid; ++tick) {
+            struct timespec pause = {0, 10000000};
+            nanosleep(&pause, NULL);
+            assert(!xz_home_mcp_poll(&state, ws, "test-turn", 100+tick));
+        }
+        assert(!state.info_entry->pid && !state.info_delivered);
+        assert(!strcmp(state.info_message, i ? "现在是九点。农历初三。" : "现在是九点。"));
+        state.info_wait_host = 1;
+        response[0] = 0;
+        assert(!xz_local_info_poll(&state, ws, "test-turn", 205) && !response[0]);
+        state.info_wait_host = 0;
+        assert(xz_local_info_poll(&state, ws, "test-turn", 210) == 1);
+        response[0] = 0;
+        assert(!xz_local_info_poll(&state, ws, "test-turn", 10000));
+        assert(!response[0]);
+        assert(state.info_prompted && state.info_entry);
+        assert(xz_local_info_poll(&state, ws, "test-turn", 22000) < 0);
+        assert(state.info_finished && !state.info_entry && !response[0]);
+    }
+    xz_home_mcp_close(&state);
+    assert(!unlink("test-time.sh"));
+    assert(xz_news_bad_number("31.73万人","新生儿31."));
+    assert(xz_news_bad_number("增长3.05%","增长3. 05%"));
+    assert(!xz_news_bad_number("31.73万人","1. 新闻"));
+    assert(!xz_news_bad_number("31.73万人","三十一点七三万人"));
+    char spoken[256];
+    assert(!xz_news_speech(spoken,sizeof spoken,"1. 31.73万人、38.16亿元、3.05%"));
+    assert(!strcmp(spoken,"第一，三十一点七三万人、三十八点一六亿元、百分之三点零五"));
+    assert(!xz_news_speech(spoken,sizeof spoken,"0.05％、10%、100％、3.05 %、38.16亿元"));
+    assert(!strcmp(spoken,"百分之零点零五、百分之十、百分之一百、百分之三点零五、三十八点一六亿元"));
+    assert(xz_news_speech(spoken,7,"3.05%")<0);
+    /* News fallback: do not ask twice or speak over a hosted stream. */
+    memset(&state, 0, sizeof(state));
+    state.info_selected = state.info_entry = state.providers;
+    strcpy(state.info_entry->tool, "self.news.search");
+    state.info_entry->accepted = 1;
+    strcpy(state.info_message, "热点简报：\n1. 辅助生殖进医保 一年多生30万个娃。");
+    assert(xz_news_matches(&state,"第一条，辅助生殖进医保了。"));
+    assert(!xz_news_matches(&state,"今天的热点新闻有这些。"));
+    assert(!xz_news_matches(&state,"这是其他新闻。"));
+    state.info_wait_host = 1;
+    state.info_deadline = 18000;
+    response[0] = 0;
+    assert(!xz_local_info_poll(&state, ws, "test-turn", 300) && !response[0]);
+    state.info_wait_host = 0;
+    assert(xz_local_info_poll(&state, ws, "test-turn", 400)==1 && strstr(response,"请调用本机搜索读取结果"));
+    response[0] = 0;
+    assert(!xz_local_info_poll(&state, ws, "test-turn", 500) && !response[0]);
+    state.info_latched = 1;
+    state.provider_count = 1;
+    strcpy(state.info_message, "2026年31.73万人，334.34万人次，110.05亿元，192.168.1.1");
+    call(&state, ws, "test-turn", RPC("901","tools/call") ",\"params\":{\"name\":\"self.news.search\",\"arguments\":{}}}", 550, 0);
+    assert(strstr(response, "2026年三十一点七三万人") && strstr(response, "三百三十四点三四万人次"));
+    assert(strstr(response,"一百一十点零五亿元") && strstr(response,"192.168.1.1"));
+    response[0] = 0;
+    state.info_prompted = 0;
+    assert(state.info_delivered);
+    assert(!xz_local_info_poll(&state, ws, "test-turn", 600) && !response[0]);
+    assert(!xz_news_matches(&state,"今天电影节开幕啦"));
+    assert(xz_news_matches(&state,"新生儿三十一点七三万人"));
+    uint64_t expires = state.info_deadline;
+    call(&state, ws, "test-turn", RPC("902","tools/call") ",\"params\":{\"name\":\"self.news.search\",\"arguments\":{}}}", 950, 0);
+    assert(state.info_deadline == expires);
+    state.info_audio=1;
+    assert(!xz_news_matches(&state,"辅助生殖进医保"));
+    call(&state, ws, "test-turn", RPC("903","tools/call") ",\"params\":{\"name\":\"self.news.search\",\"arguments\":{}}}", expires+2, 0);
+    assert(strstr(response,"无需重复播报") && !strstr(response,"三十一"));
+    xz_local_info_cancel(&state);
+    assert(state.info_finished && !state.info_entry);
+    call(&state, ws, "test-turn", RPC("904","tools/call") ",\"params\":{\"name\":\"self.news.search\",\"arguments\":{}}}", expires+3, 0);
+    assert(strstr(response,"无需重复播报"));
+    state.info_entry=state.info_selected;
+    state.info_finished=state.info_delivered=state.info_audio=0;
+    state.info_wait_host=1;
+    state.info_deadline=4000;
+    assert(!xz_local_info_poll(&state, ws, "test-turn", 3999));
+    assert(xz_local_info_poll(&state, ws, "test-turn", 4000)==1);
+    assert(!xz_local_info_poll(&state, ws, "test-turn", 5000));
+    xz_local_info_cancel(&state);
+}
+
 int main(void) {
     char tmp[] = "/tmp/lx06-home-mcp-test.XXXXXX";
     assert(mkdtemp(tmp) && !chdir(tmp));
@@ -70,6 +219,7 @@ int main(void) {
     assert(!fclose(f));
     assert(!symlink("mijia_mcp.sh", "link.sh"));
     xz_ws ws = {.fd = -1};
+    test_info_routing(&ws);
     xz_home_mcp state = {0};
     xz_home_mcp_configure(&state, "../mijia_mcp.sh");
     xz_home_mcp_configure(&state, "link.sh");
@@ -91,7 +241,7 @@ int main(void) {
     assert(strstr(response, "\"query_climate\"") && strstr(response, "\"query_humidity\""));
     call(&climate, &ws, "test-turn", ACTION("202", "温湿度计", "query_climate"), 1, 0);
     await_reply(&climate, &ws, 2);
-    assert(strstr(response, "温度24.5度，湿度58%") && strstr(response, "\"isError\":false"));
+    assert(strstr(response, "温度二十四点五度，湿度百分之五十八") && strstr(response, "\"isError\":false"));
 
     call(&state, &ws, "wrong-turn", ACTION("3", "客厅灯", "on"), 1, 0);
     assert(!response[0] && !state.pid);
@@ -262,7 +412,7 @@ int main(void) {
     call(&mixed, &ws, "test-turn", ACTION("70", "当前房间", "native"), 69001, 0);
     assert(!strcmp(mixed.action, "query_manual"));
     await_reply(&mixed, &ws, 69002);
-    assert(strstr(response, "湿度58%"));
+    assert(strstr(response, "湿度百分之五十八"));
     xz_home_mcp_close(&mixed);
     assert(!unlink("mixed.sh.json"));
     memset(&mixed, 0, sizeof(mixed));
@@ -271,7 +421,7 @@ int main(void) {
     assert(!xz_home_mcp_voice(&mixed, &ws, "查询客厅湿度", 70000));
     call(&mixed, &ws, "test-turn", ACTION("71", "MCP通道词", "query_manual"), 70001, 0);
     await_reply(&mixed, &ws, 70002);
-    assert(strstr(response, "湿度58%"));
+    assert(strstr(response, "湿度百分之五十八"));
     assert(!xz_home_mcp_voice(&mixed, &ws, "打开玻璃门，客厅温度是多少", 72000));
     call(&mixed, &ws, "test-turn", RPC("72", "tools/call")
         ",\"params\":{\"name\":\"self.smart_home.control\",\"arguments\":{\"actions\":["

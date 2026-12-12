@@ -76,10 +76,14 @@ int webd_extension_main(int argc,char**argv) {
          * action only; this new action may fetch a fresh catalogue. */
         if(unlinkat(dir,"dynamic.reset",0)&&errno!=ENOENT){free(schema);close(in);close(dir);if(source_fd>=0)close(source_fd);return 0;}
         (void)ext_cache_load(schema,dir);
-        char request[EXT_CAP+1],checked[33];ssize_t n=read(in,request,sizeof(request)-1);
-        if(n<0||n>EXT_CAP){free(schema);close(in);close(dir);if(source_fd>=0)close(source_fd);return 0;}
+        char *request=malloc(EXT_CAP+1),checked[33];
+        if(!request){free(schema);close(in);close(dir);if(source_fd>=0)close(source_fd);return 0;}
+        ssize_t n=read(in,request,EXT_CAP);
+        if(n<0||n>EXT_CAP){free(request);free(schema);close(in);close(dir);if(source_fd>=0)close(source_fd);return 0;}
         request[n]=0;
-        if(memchr(request,0,(size_t)n)||!ext_request(schema,request,checked)||strcmp(checked,action)||lseek(in,0,SEEK_SET)<0) {
+        int req_bad=memchr(request,0,(size_t)n)||!ext_request(schema,request,checked)||strcmp(checked,action)||lseek(in,0,SEEK_SET)<0;
+        free(request);
+        if(req_bad) {
             free(schema);ext_save_state(dir,0,65,"{\"message\":\"扩展参数或模型目录已变化，请重新读取配置\"}");close(in);close(dir);if(source_fd>=0)close(source_fd);return 0;
         }
     }

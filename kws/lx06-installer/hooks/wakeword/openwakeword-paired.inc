@@ -54,7 +54,7 @@ static unsigned oww_joint_choice(const struct oww_word_frame frames[3], unsigned
         unsigned word=words[i];
         if (!(eligible&(1u<<word))) continue;
         const float gate=(float)thresholds[word]/100.f;
-        const float adapt=(gate-.46f)*.12f;
+        const float adapt=fmaxf(0.f,(gate-.60f)*.12f);
         const float current=frames[0].joint[i];
         const float last=count>=2 ? frames[1].joint[i] : 0.f;
         const float earlier=count>=3 ? frames[2].joint[i] : 0.f;
@@ -91,7 +91,37 @@ static unsigned oww_joint_rescue(const struct oww_word_frame frames[3], unsigned
         const float current=frames[0].joint[i];
         const float last=count>=2 ? frames[1].joint[i] : 0.f;
         const float earlier=count>=3 ? frames[2].joint[i] : 0.f;
-        const float support=rules[i].learned+(gate-.46f)*.12f;
+        const float support=rules[i].learned+fmaxf(0.f,(gate-.60f)*.12f);
+        /* V5 4-lane fast-speech & dual-head prefix-guarded fusion (word 0 = nihao_xiaozhi) */
+        if (i==0 && prefix_ages && frames[0].joint[1]<=.15f) {
+            const float ad=fmaxf(0.f,(gate-.60f)*.12f);
+            const float sg=frames[0].evidence.suffix[0]-frames[0].evidence.suffix[1];
+            if (current>=fmaxf(gate,.44f+ad) && raw[0]>=.35f && sg>=0.f) {
+                float gg=0.f, og=0.f;
+                oww_alignment_gaps_fast(aligned,aligned_count,0u,&gg,&og);
+                if ((current>=fmaxf(gate,.88f+ad) && fmaxf(last,earlier)>=.64f && raw[0]>=.35f && sg>=0.f && og>=.022f && gg>=-.08f) ||
+                    (current>=fmaxf(gate,.58f+ad) && fmaxf(last,earlier)>=.36f && raw[0]>=.38f && sg>=.40f && og>=.045f && gg>=-.04f) ||
+                    (current>=fmaxf(gate,.74f+ad) && raw[0]>=.42f && sg>=.60f && og>=.065f && gg>=-.02f) ||
+                    (current>=fmaxf(gate,.44f+ad) && raw[0]>=.38f && frames[0].joint[1]<=.08f && sg>=.50f && og>=.110f && gg>=.040f)) {
+                    *confidence=current;
+                    return 0u;
+                }
+            }
+        }
+        /* V5 fast-speech & dual-head prefix-guarded fusion (word 1 = nihao_guanjia) */
+        if (i==1 && prefix_ages && frames[0].joint[0]<=.12f) {
+            const float ad=fmaxf(0.f,(gate-.60f)*.12f);
+            const float sg=frames[0].evidence.suffix[1]-frames[0].evidence.suffix[0];
+            if (current>=fmaxf(gate,.58f+ad) && raw[1]>=.18f && sg>=.35f) {
+                float gg=0.f, og=0.f;
+                oww_alignment_gaps_fast(aligned,aligned_count,1u,&gg,&og);
+                if ((current>=fmaxf(gate,.74f+ad) && raw[1]>=.18f && sg>=.35f && og>=.028f && gg>=.040f) ||
+                    (current>=fmaxf(gate,.58f+ad) && fmaxf(last,earlier)>=.42f && raw[1]>=.24f && sg>=.55f && og>=.048f && gg>=.045f)) {
+                    *confidence=current;
+                    return OWW_NIHAO_GUANJIA;
+                }
+            }
+        }
         if (current<fmaxf(gate,support) || frames[0].joint[1-i]>.35f || raw[i]<rules[i].original) continue;
         if (rules[i].require_prefix && !prefix_ages) continue;
         if (rules[i].require_repeat && fmaxf(last,earlier)<support-.08f) continue;

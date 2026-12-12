@@ -14,6 +14,9 @@ typedef struct {
     int fd;
     int tls;
     int connected;
+    int http_status;
+    int close_code;
+    char close_reason[128];
     void *ssl_ctx;
     void *ssl;
     char host[256];

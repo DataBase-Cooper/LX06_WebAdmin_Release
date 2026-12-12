@@ -1,4 +1,3 @@
-import os
 import hashlib
 import subprocess
 import tempfile
@@ -21,9 +20,9 @@ def main() -> None:
             "bash", str(ROOT / "scripts" / "package-lx06.sh"),
             "--output", str(output),
             "--client", str(client),
-            "--ssl", str(Path(os.environ.get("LEGACY_LIB_DIR", "/opt/lx06/legacy")) / "sysarm-libssl.so.1.0.0"),
-            "--crypto", str(Path(os.environ.get("LEGACY_LIB_DIR", "/opt/lx06/legacy")) / "sysarm-libcrypto.so.1.0.0"),
-            "--opus", os.environ.get("OPUS_LIBRARY", "/opt/lx06/legacy/libopus.so.0.6.1"),
+            "--ssl", "/mnt/c/root/sysarm-libssl.so.1.0.0",
+            "--crypto", "/mnt/c/root/sysarm-libcrypto.so.1.0.0",
+            "--opus", "/opt/lx06/armhf/libopus.so.0.6.1",
         ]
         subprocess.run(command, check=True, cwd=ROOT)
 

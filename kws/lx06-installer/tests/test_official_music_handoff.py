@@ -76,9 +76,9 @@ static int request(int listener,const char *id,int behavior) {
     }
     if(behavior==NORMAL||behavior==EXPECT_NATIVE||behavior==LOSE_COMMIT_REPLY) {
         int result=or_call(&q);
-        assert(result==0||result==1);
+        assert(result==0||result==1||result==OR_CANCELED_MEDIA);
         if(behavior==EXPECT_NATIVE)assert(!result);
-        _exit(result);
+        _exit(result!=0);
     }
     int fd=socket(AF_UNIX,SOCK_SEQPACKET,0);assert(fd>=0);
     struct sockaddr_un sa={.sun_family=AF_UNIX,.sun_path=OR_SOCKET};
@@ -103,6 +103,21 @@ static int request(int listener,const char *id,int behavior) {
     assert(send(fd,&ack,sizeof(ack),0)==sizeof(ack));
     assert(recv(fd,&r,sizeof(r),0)==sizeof(r)&&r.magic==OR_MAGIC&&!r.blocked);
     close(fd);_exit(0);
+}
+static int media_request(int listener,unsigned action,const char *id) {
+    pid_t child=fork();assert(child>=0);
+    if(!child) {
+        close(listener);
+        struct or_query q={.magic=OR_MAGIC,.action=action};
+        strcpy(q.dialog,id);
+        if(action==OR_MUSIC_CONTROL)strcpy(q.url,"play");
+        int result=or_call(&q);assert(result>=0);
+        _exit(result);
+    }
+    query(listener);
+    int status;
+    assert(waitpid(child,&status,0)==child&&WIFEXITED(status));
+    return WEXITSTATUS(status);
 }
 int main(int argc,char **argv) {
     assert(argc==2);
@@ -197,6 +212,27 @@ int main(int argc,char **argv) {
         assert(request(listener,"fixture-1",LOSE_COMMIT_REPLY)==1);
         close(listener);return 0;
     }
+    if(!strncmp(argv[1],"lease-",6)) {
+        recognize("true");
+        struct music_provider provider;
+        char token[160];
+        struct observation *obs=accept_music("fixture-1",token,&provider,1);
+        assert(obs&&prepare_music(token));
+        int lease=lx06_session_take_idle();
+        assert(lease>=0);
+        int transient=!strcmp(argv[1],"lease-transient");
+        pid_t child=fork();assert(child>=0);
+        if(!child) {
+            if(!strcmp(argv[1],"lease-new-wake"))write_file(OR_NATIVE,"official 3 3\n");
+            if(strcmp(argv[1],"lease-held")){usleep(12000);flock(lease,LOCK_UN);}
+            _exit(0);
+        }
+        assert(commit_music(obs,&provider)==transient);
+        assert(obs->music_claimed==transient&&launches==1);
+        assert((!access(OR_MUSIC_PERMIT,F_OK))==transient);
+        assert(access(OR_MUSIC_PERMIT ".new",F_OK)<0);
+        waitpid(child,NULL,0);close(lease);close(listener);return 0;
+    }
     int log_control=!strcmp(argv[1],"log-control");
     int log_pick=!strcmp(argv[1],"managed-log-pick");
     if(log_control||log_pick) {
@@ -224,11 +260,35 @@ int main(int argc,char **argv) {
         assert(!strcmp(value,launched_token));
         assert(!unlink(OR_MUSIC_PERMIT));
         assert(request(listener,"fixture-1",0)==1 && launches==1);
+        assert(media_request(listener,OR_MEDIA_WITHOUT_DIALOG,"")==!log_control);
+        if(!log_control) {
+            media_claim.until=0;
+            assert(media_request(listener,OR_MEDIA_WITHOUT_DIALOG,"")==0);
+            claim_untagged_media("fixture-1",observations[0].marker);
+            const char next[]="{\"header\":{\"namespace\":\"SpeechRecognizer\","
+                "\"name\":\"RecognizeResult\",\"dialog_id\":\"follow-up\"},\"payload\":{}}";
+            instruction(next,sizeof(next)-1);
+            assert(media_request(listener,OR_MEDIA_WITHOUT_DIALOG,"")==0);
+            claim_untagged_media("fixture-1",observations[0].marker);
+        }
         write_file(OR_NATIVE,"official 2 2\n");
+        assert(media_request(listener,OR_MEDIA_WITHOUT_DIALOG,"")==0);
         assert(request(listener,"fixture-1",0)==1 && launches==1);
         assert(request(listener,"other-dialog",EXPECT_NATIVE)==0);
         observations[0].at-=31000;
-        assert(request(listener,"fixture-1",EXPECT_NATIVE)==0 && launches==1);
+        if(log_control) {
+            assert(request(listener,"fixture-1",EXPECT_NATIVE)==0);
+        } else {
+            assert(request(listener,"fixture-1",NORMAL)==1);
+            assert(media_request(listener,OR_PLAY,"fixture-1")==1);
+            assert(media_request(listener,OR_STOCK_SPEECH,"fixture-1")==OR_CANCELED_MEDIA);
+            assert(media_request(listener,OR_MUSIC_CONTROL,"fixture-1")==1);
+            assert(media_request(listener,OR_PLAY,"other-dialog")==0);
+            dialog_count=0;
+            load_canceled();
+            assert(media_request(listener,OR_PLAY,"fixture-1")==1);
+        }
+        assert(launches==1);
     } else if(!strcmp(argv[1],"managed-keeper-reject")||configured) {
         if(!configured) write_file(OR_MUSIC_SLOT,"a\n");
         else assert(observations[0].music_configured && access(OR_MUSIC_SLOT,F_OK)<0);
@@ -237,8 +297,13 @@ int main(int argc,char **argv) {
         assert(!request(listener,"fixture-1",EXPECT_RESELECT_UNAVAILABLE));
         assert(launches==1 && !observations[0].music_claimed);
         assert(access(OR_MUSIC_PERMIT,F_OK)<0);
-        if(configured) {
+        {
             assert(!strcmp(pending_music.id,"fixture-1"));
+            assert(pending_music.deadline-lk_now_ms()>3000);
+            pending_music.next=0;
+            retry_music();
+            assert(launches==2 && !observations[0].music_claimed);
+            launches=1;
             reject=0;
             pending_music.next=0;
             if(!strcmp(argv[1],"configured-keeper-expired")) {
@@ -271,6 +336,7 @@ int main(int argc,char **argv) {
         assert(!request(listener,"fixture-1",EXPECT_NATIVE));
         assert(launches==(reject||blocked_file||behavior!=EXPECT_NATIVE));
         assert(!observations[0].music_claimed);
+        assert(media_request(listener,OR_PLAY,"fixture-1")==0);
         assert(access(OR_MUSIC_PERMIT ".new",F_OK)<0);
         if(!blocked_file)assert(access(OR_MUSIC_PERMIT,F_OK)<0);
     }
@@ -284,7 +350,7 @@ int main(int argc,char **argv) {
                      'the router validates root peer and file ownership')
 class OfficialMusicHandoff(unittest.TestCase):
     def test_reply_and_permit(self):
-        for case in ('vocabulary', 'configured-switch', 'success', 'slow-keeper', 'bound', 'no-account', 'no-wake', 'other-wake',
+        for case in ('lease-transient','lease-held','lease-new-wake','vocabulary', 'configured-switch', 'success', 'slow-keeper', 'bound', 'no-account', 'no-wake', 'other-wake',
                      'keeper-reject', 'managed-keeper-reject', 'configured-keeper-reject', 'configured-keeper-expired', 'keeper-timeout', 'permit-fails', 'disconnect',
                      'no-ack', 'wake-during-ack', 'commit-fails', 'log-control', 'managed-log-pick',
                      'lost-commit-reply', 'rebind-during-ack', 'absent', 'ambiguous',
@@ -297,6 +363,7 @@ class OfficialMusicHandoff(unittest.TestCase):
                 paths = {'OR_SOCKET': 'sock', 'OR_NATIVE': 'wake', 'OR_LOG': 'log',
                          'OR_APPS': 'apps', 'OR_MUSIC_PERMIT': 'permit', 'OR_MUSIC_READY_DIR': 'accounts',
                          'OR_MUSIC_SLOT': 'slot', 'OR_GATE_PID': 'gate', 'OR_NOTE': 'note',
+                         'OR_CANCELED': 'canceled',
                          'LX06_SCRIPT_POLICY_DIR': 'policy', 'LX06_OFFICIAL_BIND_PATH': 'binding',
                          'LX06_OFFICIAL_SWITCH_PATH': 'switch', 'LX06_SESSION_FILE': 'session',
                          'LX06_SETTINGS_DIR': 'settings'}

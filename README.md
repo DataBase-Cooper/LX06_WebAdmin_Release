@@ -1,6 +1,21 @@
 # LX06 一键刷机与 Web88
 
-当前公开版本 **V20261208.1-rc105**（真机实测通过），适用于小爱音箱 Pro LX06。[GitHub Release](https://github.com/DataBase-Cooper/LX06_WebAdmin_Release/releases/tag/V20261208.1-rc105)
+## V20261212-rc123 源码
+
+适用于小爱音箱 Pro LX06。可直接浏览下表中的源码，也可以用 GitHub 的 **Code → Download ZIP** 下载仓库。此次更新提供源码和 12 个可直接导入 Web88 的配套脚本。下方 rc105 的刷机包和固件仅供旧版使用。
+
+| 模块 | 源码与说明 |
+| --- | --- |
+| Windows 工具 | [一键刷机和设备管理](kws/lx06-installer) · [升级工具](kws/lx06-installer/scripts/archived-release-recipes/rc123/windows) · [小爱-抖音登录工具](kws/lx06-installer/cmd/douyin-login-rc115-ui) |
+| Web88 和设备端 | [管理页面及服务](kws/lx06-installer/hooks/webd) · [运行时与音源](kws/lx06-installer/runtime) · [小智客户端](kws/scratch/xz-client-rewrite) |
+| Web88 脚本 | [12 个配套脚本及校验文件](kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123) · [更新和安装说明](kws/lx06-installer/scripts/examples/user-scripts/V20261212-rc123/使用说明.md) |
+| 构建和校验 | [Windows 编译与测试、固件构建依赖](kws/lx06-installer/scripts/archived-release-recipes/rc123/README.md) · [源码文件清单](source-manifest.json) · [第三方组件](NOTICE.md) |
+
+首次使用请修改设备出厂密码。仅在可信局域网内向自己的音箱同步登录信息。请勿把 Cookie、账号密码或含登录信息的日志发到公开讨论区。
+
+## 历史下载 · V20261208.1-rc105
+
+历史版本 **V20261208.1-rc105**（真机实测通过），适用于小爱音箱 Pro LX06。[GitHub Release](https://github.com/DataBase-Cooper/LX06_WebAdmin_Release/releases/tag/V20261208.1-rc105)
 
 - [Windows 一键刷机包](https://github.com/DataBase-Cooper/LX06_WebAdmin_Release/releases/download/V20261208.1-rc105/LX06Installer-V20261208.1-rc105.zip)
 - [Web88 固件升级包](https://github.com/DataBase-Cooper/LX06_WebAdmin_Release/releases/download/V20261208.1-rc105/V20261208.1-rc105.lx06ota)

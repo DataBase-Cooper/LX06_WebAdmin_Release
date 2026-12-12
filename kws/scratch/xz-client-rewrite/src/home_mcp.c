@@ -15,6 +15,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 #ifndef XZ_HOME_MCP_APPS
@@ -26,6 +27,9 @@
 
 #define HOME_TOOL "self.smart_home.control"
 #define QUERY_TOOL "self.smart_home.query_xiaoai"
+#define WEATHER_TOOL "self.weather.query"
+#define TIME_TOOL "self.time.query"
+#define NEWS_TOOL "self.news.search"
 #define MUSIC_TOOL "self.music.playback"
 #define VOLUME_TOOL "self.audio_speaker.set_volume"
 #define HOME_VOLUME_DECL "\n# LX06-HOME-MCP-VOLUME: 1\n"
@@ -426,6 +430,17 @@ void xz_local_mcp_configure(xz_home_mcp *state, const char *rows) {
             strcpy(entry->script, script);
             strcpy(entry->tool, tool);
             provider_description(head, entry->description);
+            static const char marker[] = "\n# LX06-MCP-CHANNEL-WORDS: ";
+            const char *words = strstr(head, marker);
+            if (words) {
+                words += sizeof(marker) - 1;
+                const char *end = strchr(words, '\n');
+                size_t length = end ? (size_t)(end - words) : sizeof(entry->channel_words);
+                if (length < sizeof(entry->channel_words)) {
+                    memcpy(entry->channel_words, words, length);
+                    entry->channel_words[length] = 0;
+                }
+            }
         }
     }
 }
@@ -453,6 +468,58 @@ static size_t read_provider_settings(const char *provider, char *file, size_t ca
     }
     close(fd);
     return count;
+}
+
+/* Return -1 for older tool scripts without channel settings. Otherwise the
+ * stored list fully replaces the default, including an explicitly empty list. */
+static int channel_match(const xz_mcp_provider *entry, const char *utterance) {
+    if (!entry->channel_words[0]) return -1;
+    char raw[8193], rules[sizeof(entry->channel_words)], text[512];
+    if (!utterance[0] || strlen(utterance) >= sizeof(text)) return 0;
+    size_t bytes = read_provider_settings(entry->script, raw, sizeof(raw));
+    xz_json_doc doc;
+    if (bytes && !xz_json_parse(&doc, raw, bytes) &&
+        xz_json_object_get(&doc, doc.root, "mcp_channel_words") >= 0) {
+        if (xz_json_get_string(&doc, doc.root, "mcp_channel_words", rules, sizeof(rules))) return 0;
+    } else strcpy(rules, entry->channel_words);
+    while (*utterance == ' ' || *utterance == '\t') ++utterance;
+    strcpy(text, utterance);
+    static const char *const punctuation[] = {"。", "？", "！", "，", "、", " ", "?", "!", ".", ","};
+    size_t length = strlen(text);
+    int trimmed;
+    do {
+        trimmed = 0;
+        for (size_t i = 0; i < sizeof(punctuation) / sizeof(*punctuation); ++i) {
+            size_t n = strlen(punctuation[i]);
+            if (n <= length && !strcmp(text + length - n, punctuation[i])) {
+                length -= n;
+                text[length] = 0;
+                trimmed = 1;
+                break;
+            }
+        }
+    } while (trimmed);
+    if (!length) return 0;
+    char *cn;
+    while ((cn = strstr(rules, "，"))) {
+        *cn = ',';
+        memmove(cn + 1, cn + 3, strlen(cn + 3) + 1);
+    }
+    char *save;
+    for (char *rule = strtok_r(rules, ",", &save); rule; rule = strtok_r(NULL, ",", &save)) {
+        while (*rule == ' ' || *rule == '\t') ++rule;
+        size_t n = strlen(rule);
+        while (n && (rule[n - 1] == ' ' || rule[n - 1] == '\t')) rule[--n] = 0;
+        if (!n) continue;
+        if (*rule == '^' && rule[n - 1] == '$') {
+            regex_t expression;
+            if (regcomp(&expression, rule, REG_EXTENDED | REG_NOSUB)) continue;
+            int match = !regexec(&expression, text, 0, NULL, 0);
+            regfree(&expression);
+            if (match) return 1;
+        } else if (xz_text_is_phrase(text, rule)) return 1;
+    }
+    return 0;
 }
 
 /* The gateway learns the user-selected query phrases with the tool list.
@@ -514,7 +581,7 @@ typedef struct {
     size_t start, end;
 } mcp_tool_span;
 
-static int list_tools(const xz_home_mcp *state, xz_ws *ws, const char *session, const char *id,
+static int list_tools(xz_home_mcp *state, xz_ws *ws, const char *session, const char *id,
                       const char *cursor) {
     char result[MCP_TOOL_LIST_CAP];
     mcp_tool_span tools[XZ_MCP_MAX_PROVIDERS + 3];
@@ -572,11 +639,14 @@ static int list_tools(const xz_home_mcp *state, xz_ws *ws, const char *session, 
         else {
             char description[970];
             if (xz_protocol_quote(description, sizeof(description),
+                                  !strcmp(tool, NEWS_TOOL) && *entry->channel_words ?
+                                  "热点新闻、今日新闻、头条和实时资讯请调用本机搜索并播报结果。也用于天气、时间、万年历和资料查询。听到读取结果时获取本轮已查结果。query 填用户原话。" :
                                   entry->description[0] ? entry->description : tool)) goto catalogue_overflow;
             n = snprintf(result + used, sizeof(result) - used,
                          "{\"name\":\"%s\",\"description\":%s,"
-                         "\"inputSchema\":{\"type\":\"object\",\"required\":[\"query\"],"
-                         "\"properties\":{\"query\":{\"type\":\"string\"}}}}", tool, description);
+                         "\"inputSchema\":{\"type\":\"object\",\"required\":[%s],"
+                         "\"properties\":{\"query\":{\"type\":\"string\"}}}}", tool, description,
+                         !strcmp(tool, WEATHER_TOOL) ? "" : "\"query\"");
         }
         if (n < 0 || (size_t)n >= sizeof(result) - used) goto catalogue_overflow;
         used += (size_t)n;
@@ -603,11 +673,22 @@ static int list_tools(const xz_home_mcp *state, xz_ws *ws, const char *session, 
                      next < count ? tools[next].name : "",
                      next < count ? "\"" : "");
         if (n < 0 || (size_t)n >= sizeof(result) - used) goto catalogue_overflow;
-        return send_result(ws, session, id, "result", result);
+        int result_rc = send_result(ws, session, id, "result", result);
+        if (!result_rc) {
+            ++state->catalog_pages; state->more_pages = next < count;
+            for (unsigned j=first;j<next;++j)
+                if (!strcmp(tools[j].name,NEWS_TOOL)) state->news_page=state->catalog_pages;
+        }
+        return result_rc;
     }
     if (used + 3 > sizeof(result)) goto catalogue_overflow;
     memcpy(result + used, "]}", 3);
-    return send_result(ws, session, id, "result", result);
+    int result_rc=send_result(ws,session,id,"result",result);
+    if (!result_rc) {
+        ++state->catalog_pages; state->more_pages=0;
+        if (find_tool(state,NEWS_TOOL)) state->news_page=state->catalog_pages;
+    }
+    return result_rc;
 catalogue_overflow:
     return send_result(ws, session, id, "error",
                        "{\"code\":-32603,\"message\":\"本机工具目录超过长度限制\"}");
@@ -660,6 +741,7 @@ static int start_local(xz_mcp_provider *entry, int socket_fd, const char *action
     int early = play && strstr(head, "\n# LX06-MUSIC-MCP-ASYNC: 1\n");
     int final = play && strstr(head, "\n# LX06-MUSIC-MCP-FINAL: 1\n");
     int local_feedback = final && strstr(head, "\n# LX06-MUSIC-MCP-LOCAL-VOICE: 1\n");
+    int progress = local_feedback && strstr(head, "\n# LX06-MUSIC-MCP-PROGRESS: 1\n");
     int skip_title = music && (!strcmp(action, "next") || !strcmp(action, "previous")) &&
                      strstr(head, "\n# LX06-MUSIC-MCP-SKIP-TITLE: 1\n");
     if (play && !*id && !early) {
@@ -674,17 +756,23 @@ static int start_local(xz_mcp_provider *entry, int socket_fd, const char *action
     snprintf(path, sizeof(path), "/proc/self/fd/%d", script);
     char *const argv[] = {"sh", path, volume ? "--home-mcp-volume" : music ? "--music-mcp" : "--mcp-tool",
                           (char *)(music || volume ? action : tool), (char *)query, NULL};
+    static char *const weather_days[] = {
+        "LX06_WEATHER_DAY=today", "LX06_WEATHER_DAY=tomorrow", "LX06_WEATHER_DAY=day_after"
+    };
     char *const env[] = {"PATH=/usr/bin:/bin", "LD_LIBRARY_PATH=/usr/lib",
                          "LX06_MCP_SESSION=1", stock_reply_env(head),
                          final ? "LX06_MCP_MUSIC_FINAL=1" : "LX06_MCP_MUSIC_FINAL=0",
                          local_feedback ? "LX06_MCP_MUSIC_VOICE=1" : "LX06_MCP_MUSIC_VOICE=0",
-                         skip_title ? "LX06_MCP_SKIP_TITLE=1" : NULL, NULL};
+                         progress ? "LX06_MCP_MUSIC_PROGRESS=1" : "LX06_MCP_MUSIC_PROGRESS=0",
+                         skip_title ? "LX06_MCP_SKIP_TITLE=1" : "LX06_MCP_SKIP_TITLE=0",
+                         !strcmp(entry->tool, WEATHER_TOOL) && entry->weather_day >= 0
+                             ? weather_days[entry->weather_day] : NULL, NULL};
     pid_t pid = start_worker(socket_fd, NULL, &entry->fd, argv, env);
     close(script);
     if (pid < 0) return -1;
     entry->pid = pid;
-    unsigned timeout = volume ? 4000 : 12000;
-    if (music && !strcmp(action, "play")) timeout = 36000;
+    unsigned timeout = volume ? 4000 : !strcmp(entry->tool, WEATHER_TOOL) ? 17000 : 12000;
+    if (music && !strcmp(action, "play")) timeout = progress ? 65000 : 36000;
     if (music && (!strcmp(action, "next") || !strcmp(action, "previous") || !strcmp(action, "replay")))
         timeout = 22000;
     entry->deadline = now + timeout;
@@ -693,6 +781,9 @@ static int start_local(xz_mcp_provider *entry, int socket_fd, const char *action
                                         !strcmp(action, "previous") || !strcmp(action, "mode")));
     entry->early_reply = early && !final;
     entry->local_music_feedback = local_feedback;
+    entry->music_progress_enabled = progress;
+    entry->music_progress_replied = 0;
+    entry->music_progress_text[0] = 0;
     entry->skip_title_enabled = skip_title;
     entry->skip_title_sent = 0;
     entry->skip_title[0] = '\0';
@@ -791,6 +882,8 @@ void xz_local_music_voice(xz_home_mcp *state, xz_ws *ws, const char *text, uint6
     xz_mcp_provider *entry = find_tool(state, MUSIC_TOOL);
     if (!entry) return;
     state->music_voice_query[0] = '\0';
+    state->music_progress[0] = '\0';
+    state->music_progress_spoken = 0;
     entry->voice_request = 0;
     if (entry->pid) return;
     entry->local_music_feedback = 0;
@@ -894,13 +987,446 @@ static void close_local(xz_mcp_provider *entry) {
     entry->pid = 0;
 }
 
+
+/* A configured provider owns these spoken queries before the hosted assistant
+ * can choose its own weather or calendar service. Match the user's transcript,
+ * never a tool marker or a sentence generated by the assistant. */
+static int contains_one(const char *text, const char *const words[]) {
+    for (size_t i = 0; words[i]; ++i)
+        if (strstr(text, words[i])) return 1;
+    return 0;
+}
+
+/* A weather question can omit “天气”. Strip the same question phrases when
+ * extracting its optional city, so a rain question can use the default. */
+static const char *const weather_queries[] = {
+    "天气", "天氣", "气温", "会下雨", "会不会下雨", "下不下雨",
+    "下雨吗", "下雨嘛", "下雨么", "下雨了吗", "下雨了没", "下雨没有",
+    "要带伞", "需要带伞", "要不要带伞", "用不用带伞", "带伞吗",
+    "会下雪", "下雪吗", "冷不冷", "热不热", "几度", "多少度", NULL
+};
+
+static const char *info_intent(const char *text) {
+    static const char *const other[] = {
+        "放一首", "放首", "来一首", "听一首", "播放", "听歌", "故事", "闹钟", "提醒我", "定时",
+        "室内", "客厅", "卧室", "空调", "家里温度", "写一", "翻译", "什么意思", NULL
+    };
+    static const char *const calendar[] = {
+        "几点了", "几点啦", "现在几点", "现在是几点", "现在几时", "现在什么时间",
+        "现在是什么时间", "现在的时间", "当前时间", "当前的时间", "现在时间", "报时",
+        "万年历", "萬年曆", "农历", "阴历", "黄历", "老黄历", "节气", "宜忌", "时辰",
+        "几月几", "几月初", "星期几", "礼拜几", "周几", "今天几号", "今天是几号",
+        "今天多少号", "今天是什么日子", "今天的日期", "什么星座", "什么节日", NULL
+    };
+    if (contains_one(text, other)) return NULL;
+    if (contains_one(text, weather_queries)) return WEATHER_TOOL;
+    if (contains_one(text, calendar)) return TIME_TOOL;
+    return NULL;
+}
+
+static size_t longest_prefix(const char *text, const char *const words[]) {
+    size_t longest = 0;
+    for (size_t i = 0; words[i]; ++i) {
+        size_t size = strlen(words[i]);
+        if (size > longest && !strncmp(text, words[i], size)) longest = size;
+    }
+    return longest;
+}
+
+static void weather_city(const char *text, char city[512]) {
+    static const char *const words[] = {
+        "天气预报", "天气怎么样", "天气怎样", "天气如何", "天气情况", "天气好不好",
+        "今天天气", "今天的天气", "温度", "出门", "外面",
+        "请帮我", "麻烦你", "告诉我", "帮我", "请问", "请用", "请", "给我", "查一下",
+        "查一查", "查询", "查查", "查", "看一下", "看看", "播报", "预报", "想知道",
+        "今天", "今日", "明天", "明日", "后天", "後天", "现在", "最近", "这几天", "未来三天", "未来几天", "未来", "三天", "怎么样", "如何",
+        "多少", "是多少", "本地", "当地", "我这里", "我这儿", "默认城市", "所在地", "本机", "本地工具", "工具", "帮忙", "小智", "一下",
+        "的", "吗", "呢", "呀", "啊", "吧", "？", "，", "。", "！", "?", ",", ".", "!", " ", NULL
+    };
+    char *out = city;
+    while (*text) {
+        size_t skip = longest_prefix(text, weather_queries);
+        size_t filler = longest_prefix(text, words);
+        if (filler > skip) skip = filler;
+        if (skip) text += skip;
+        else *out++ = *text++;
+    }
+    *out = 0;
+}
+
+const char *xz_local_info_voice(xz_home_mcp *state, xz_ws *ws, const char *text, uint64_t now) {
+    if (state->info_entry || strlen(text) >= sizeof(state->channel_utterance)) return NULL;
+    strcpy(state->channel_utterance, text);
+    const char *legacy = info_intent(text);
+    static const char *const local_queries[] = {WEATHER_TOOL, TIME_TOOL, NEWS_TOOL};
+    xz_mcp_provider *entry = NULL;
+    for (size_t i = 0; i < sizeof(local_queries) / sizeof(*local_queries); ++i) {
+        xz_mcp_provider *candidate = find_tool(state, local_queries[i]);
+        if (!candidate) continue;
+        int match = channel_match(candidate, text);
+        if (match > 0 && (!strcmp(candidate->tool, WEATHER_TOOL) || !strcmp(candidate->tool, NEWS_TOOL)) &&
+            (strstr(text, "空调") || strstr(text, "室内") || strstr(text, "客厅") ||
+             strstr(text, "卧室") || strstr(text, "家里温度") || strstr(text, "讲故事") ||
+             strstr(text, "放一首") || strstr(text, "播放"))) match = 0;
+        if (match > 0 || (match < 0 && legacy && !strcmp(legacy, candidate->tool))) {
+            entry = candidate;
+            break;
+        }
+    }
+    if (!entry) return NULL;
+    const char *tool = entry->tool;
+    char city[512];
+    const char *query = text;
+    state->info_weather_day = -1;
+    if (!strcmp(tool, WEATHER_TOOL)) {
+        state->info_weather_day = 0;
+        city[0] = 0;
+        if (legacy && !strcmp(legacy, WEATHER_TOOL)) weather_city(text, city);
+        query = city;
+        if (strstr(text, "未来") || strstr(text, "这几天") || strstr(text, "三天") ||
+            (strstr(text, "今天") && strstr(text, "明天"))) state->info_weather_day = -1;
+        else if (strstr(text, "明天") || strstr(text, "明日")) state->info_weather_day = 1;
+        else if (strstr(text, "后天") || strstr(text, "後天")) state->info_weather_day = 2;
+        entry->weather_day = state->info_weather_day;
+    }
+    state->info_lunar = strstr(text, "农历") || strstr(text, "阴历");
+    static const char *const clock_queries[] = {"几点", "现在几时", "时间", "报时", NULL};
+    static const char *const calendar_topics[] = {"日期", "农历", "阴历", "宜忌", "黄历", "万年历", "时辰", "节气", NULL};
+    state->info_clock_only = (!strcmp(tool, TIME_TOOL) ||
+                              (!strcmp(tool, NEWS_TOOL) && legacy && !strcmp(legacy, TIME_TOOL))) &&
+                             contains_one(text, clock_queries) &&
+                             !contains_one(text, calendar_topics);
+    state->info_latched = 1;
+    state->info_entry = state->info_selected = entry;
+    state->info_delivered = state->info_audio = state->info_finished = 0;
+    /* The merged weather/calendar route owns this utterance from STT.
+     * Its single voice request is driven by provider completion, never timeout. */
+    state->info_local_voice = strcmp(tool, NEWS_TOOL) || legacy;
+    state->info_wait_host = 0;
+    state->news_intro = state->news_logged = state->news_retries = state->news_aborting = 0;
+    state->info_deadline = now + (state->info_local_voice ? 18000 : 8000);
+    state->info_prompted = state->info_skip_sentence = 0;
+    state->info_expected[0] = 0;
+    close_local(entry);
+    entry->accepted = 0;
+    state->info_message[0] = 0;
+    if (start_local(entry, ws->fd, "query", query, "", now))
+        strcpy(state->info_message, "本机查询工具启动失败。");
+    return tool;
+}
+
+void xz_local_info_cancel(xz_home_mcp *state) {
+    if (!state->info_entry) return;
+    close_local(state->info_entry);
+    state->info_entry = NULL;
+    state->info_finished = 1;
+    state->info_audio = 0;
+}
+
+static const char *const forecast_days[] = {"今天", "明天", "后天"};
+
+static const char *forecast_row(const char *message, int day) {
+    time_t when = time(NULL) + (8 * 3600) + day * 86400;
+    struct tm china;
+    if (!gmtime_r(&when, &china)) return NULL;
+    const char *const formats[] = {"%Y-%m-%d", "%Y/%m/%d"};
+    for (unsigned i = 0; i < sizeof(formats) / sizeof(*formats); ++i) {
+        char date[16];
+        if (!strftime(date, sizeof(date), formats[i], &china)) continue;
+        const char *found = strstr(message, date);
+        if (found && !strncmp(found + strlen(date), "：", strlen("："))) return found;
+    }
+    return NULL;
+}
+
+static void select_forecast_day(xz_home_mcp *state) {
+    int day = state->info_weather_day;
+    if (day <= 0) return;
+    const char *row = forecast_row(state->info_message, day);
+    if (!row) return;
+    const char *end = strstr(row, "；");
+    char selected[512];
+    int bytes = end ? (int)(end - row) : (int)strlen(row);
+    int length = snprintf(selected, sizeof(selected), "%s天气（%.*s）", forecast_days[day], bytes, row);
+    if (length > 0 && (size_t)length < sizeof(selected)) strcpy(state->info_message, selected);
+}
+
+static void spoken_number(char out[16], unsigned value, int minutes) {
+    static const char *const digit[] = {"零","一","二","三","四","五","六","七","八","九"};
+    if (value < 10) snprintf(out, 16, "%s%s", minutes && value ? "零" : "", digit[value]);
+    else snprintf(out, 16, "%s十%s", value >= 20 ? digit[value / 10] : "",
+                  value % 10 ? digit[value % 10] : "");
+}
+
+static void short_info_answer(xz_home_mcp *state) {
+    const char *message = state->info_message;
+    if (!state->info_selected->accepted || strstr(message, "未能获取") || strstr(message, "暂时查不到")) {
+        const char *tool = state->info_selected->tool;
+        strcpy(state->info_expected, !strcmp(tool, WEATHER_TOOL) ? "暂时查不到天气" :
+               !strcmp(tool, NEWS_TOOL) ? "暂时查不到结果" : "暂时查不到时间");
+        return;
+    }
+    if (!strcmp(state->info_selected->tool, WEATHER_TOOL)) {
+        int day = state->info_weather_day;
+        if (day < 0) return;
+        const char *row = forecast_row(message, day);
+        const char *start = row ? strstr(row, "：") + strlen("：") : strstr(message, "，");
+        if (!row && start) start += strlen("，");
+        const char *end = start ? strstr(start, "，") : NULL;
+        if (end && end - start <= 24)
+            snprintf(state->info_expected, sizeof(state->info_expected), "%s%.*s",
+                     forecast_days[day], (int)(end - start), start);
+    } else if (state->info_clock_only) {
+        const char *hour = strstr(message, "点");
+        const char *end = hour ? strstr(hour, "分") : NULL;
+        if (!end) return;
+        const char *start = hour;
+        while (start > message && start[-1] >= '0' && start[-1] <= '9') --start;
+        unsigned h, m;
+        if (start < hour && sscanf(start, "%2u点%2u分", &h, &m) == 2 && h < 24 && m < 60) {
+            char hour_cn[16], minute_cn[16];
+            spoken_number(hour_cn, h, 0);
+            spoken_number(minute_cn, m, 1);
+            snprintf(state->info_expected, sizeof(state->info_expected), "%s点%s%s",
+                     hour_cn, m ? minute_cn : "整", m ? "分" : "");
+        }
+    } else if (state->info_lunar) {
+        const char *lunar = strstr(message, "农历");
+        const char *start = lunar ? strstr(lunar, "年") : NULL;
+        if (!start) return;
+        start += strlen("年");
+        const char *end = strstr(start, "，");
+        if (end && end - start <= 24)
+            snprintf(state->info_expected, sizeof(state->info_expected), "农历%.*s", (int)(end - start), start);
+    }
+}
+
+/* Some hosted replies use a built-in news provider instead of calling
+ * self.news.search. Admit only an actual content match, never a date,
+ * a tool marker or the generic introduction "今天的热点新闻". */
+/* A cloud transcript ending in "31." has already been split by the
+ * hosted TTS. Reject it before admitting that sentence's audio. Avoid
+ * treating a list index or an ordinary sentence-ending dot as a decimal. */
+int xz_news_bad_number(const char *facts, const char *sentence) {
+    if (!sentence || *sentence=='%' || !facts || !*facts) return 0;
+    for (const char *p=sentence; *p;) {
+        size_t n=strspn(p,"0123456789");
+        if (!n) { ++p; continue; }
+        if (p[n]=='.' && n<16) {
+            char prefix[20];
+            memcpy(prefix,p,n+1); prefix[n+1]=0;
+            const char *pos=facts;
+            while ((pos=strstr(pos,prefix))) {
+                if ((pos==facts || pos[-1]<'0' || pos[-1]>'9') &&
+                    pos[n+1]>='0' && pos[n+1]<='9') return 1;
+                ++pos;
+            }
+        }
+        p+=n;
+    }
+    return 0;
+}
+
+int xz_news_matches(const xz_home_mcp *state, const char *text) {
+    if (!state->info_selected || !state->info_selected->accepted ||
+        state->info_local_voice || !text || *text=='%' || state->info_finished ||
+        state->info_audio || state->info_wait_host==2) return 0;
+    const char *facts=state->info_message;
+    const char *body=strstr(facts,"\n1. ");
+    if (body) facts=body+4;
+    char rendered[6144];
+    if ((strchr(facts,'.') || strchr(facts,'%') || strstr(facts,"％")) && !xz_news_speech(rendered,sizeof rendered,facts)) facts=rendered;
+    unsigned run=0;
+    unsigned need=state->info_delivered ? 4 : 6;
+    char key[19];
+    for (const unsigned char *q=(const unsigned char *)text; *q;) {
+        if (*q>=0xe4 && *q<=0xe9 && (q[1]&0xc0)==0x80 && (q[2]&0xc0)==0x80) {
+            ++run; q+=3;
+            if (run>=need) {
+                memcpy(key,q-3*need,3*need); key[3*need]=0;
+                if (strstr(facts,key) && !strstr(key,"热点新闻") && !strstr(key,"今日新闻") &&
+                    !strstr(key,"百度热搜") && !strstr(key,"热点简报") &&
+                    !strstr(key,"年全国") && !strstr(key,"最新消息")) return 1;
+            }
+        } else {run=0;++q;}
+    }
+    return 0;
+}
+
+/* Start one local voice request only after both the worker and any
+ * competing hosted synthesis have finished. A joined RPC owns the voice
+ * path and must never be followed by another detect event. */
+int xz_local_info_poll(xz_home_mcp *state, xz_ws *ws, const char *session, uint64_t now) {
+    xz_mcp_provider *entry = state->info_entry;
+    if (!entry || entry->pid) return 0;
+    if (state->news_aborting) {
+        if (now < state->info_deadline) return 0;
+        xz_local_info_cancel(state);
+        return -1;
+    }
+    if (state->info_wait_host && !state->info_delivered) {
+        if (now < state->info_deadline) return 0;
+        if (!state->info_local_voice && state->info_wait_host==1)
+            state->info_wait_host = 0;
+    }
+    if (!state->info_wait_host && (state->info_local_voice || !strcmp(entry->tool, NEWS_TOOL)) &&
+        !state->info_delivered && !state->info_prompted) {
+        char cue[128], json[512];
+        short_info_answer(state);
+        /* detect accepts at most 15 characters. Pass longer facts only as
+         * the result of the selected tool, never as a wake phrase. */
+        size_t chars = 0;
+        for (const unsigned char *c = (const unsigned char *)state->info_expected; *c; ++c)
+            if ((*c & 0xc0) != 0x80) ++chars;
+        if (chars && chars <= 11) snprintf(cue, sizeof(cue), "请只说：%s", state->info_expected);
+        else strcpy(cue, !strcmp(entry->tool, WEATHER_TOOL) ? "请调用本机天气工具" :
+                    !strcmp(entry->tool, NEWS_TOOL) ? "请调用本机搜索读取结果" : "请调用本机万年历");
+        state->info_prompted = 1;
+        if (!xz_protocol_build_detect(json, sizeof(json), session, cue) && !xz_ws_send_text(ws, json)) {
+            state->info_deadline = now + 11000;
+            return 1;
+        }
+    } else if (now < state->info_deadline) return 0;
+    xz_local_info_cancel(state);
+    return -1;
+}
+
 static int send_local_result(xz_ws *ws, const char *session, const char *id,
                              int accepted, const char *detail) {
-    char quoted[3100], result[3200];
+    char quoted[8192], result[8300], voice[4096];
+    if (accepted && strlen(detail)<1900 && (strchr(detail,'.') || strchr(detail,'%') || strstr(detail,"％")) &&
+        !xz_news_speech(voice,sizeof voice,detail)) detail=voice;
     if (xz_protocol_quote(quoted, sizeof(quoted), *detail ? detail : accepted ? "操作成功。" : "本机脚本未完成请求。")) return -1;
     snprintf(result, sizeof(result), "{\"content\":[{\"type\":\"text\",\"text\":%s}],\"isError\":%s}",
              quoted, accepted ? "false" : "true");
     return send_result(ws, session, id, "result", result);
+}
+
+/* Keep decimal facts together when hosted TTS splits on ASCII dots. */
+int xz_news_speech(char *out, size_t cap, const char *text) {
+    static const char digits[] = "零一二三四五六七八九";
+    const char *start = text;
+    size_t used = 0;
+    while (*text) {
+        size_t n = strspn(text, "0123456789");
+        if ((text==start || text[-1]=='\n') && n==1 && text[0]>'0' &&
+            text[1]=='.' && text[2]==' ') {
+            int k=snprintf(out+used,cap-used,"第%.3s，",digits+3*(text[0]-'0'));
+            if (k<0 || (size_t)k>=cap-used) return -1;
+            used += (size_t)k; text+=3; continue;
+        }
+        if (n && (text[n]=='.' || text[n]=='%' || !strncmp(text+n,"％",3)) && (text == start ||
+            (text[-1] != '.' && text[-1] != 'v' && text[-1] != 'V'))) {
+            int decimal = text[n]=='.';
+            const char *fraction = text+n+decimal;
+            size_t m = decimal ? strspn(fraction, "0123456789") : 0;
+            if ((!decimal || m) && !(fraction[m] == '.' && strspn(fraction+m+1, "0123456789"))) {
+                char whole[32];
+                if (n <= 3 && (n == 1 || text[0] != '0')) {
+                    unsigned num = 0;
+                    for (size_t i = 0; i < n; ++i) num = 10*num + (unsigned)(text[i]-'0');
+                    if (num < 100) spoken_number(whole, num, 0);
+                    else {
+                        char rest[16] = "";
+                        if (num%100) spoken_number(rest, num%100, 0);
+                        snprintf(whole, sizeof whole, "%.3s百%s%s%s", digits+3*(num/100),
+                                 num%100 && num%100<10 ? "零" : "",
+                                 num%100>=10 && num%100<20 ? "一" : "", rest);
+                    }
+                } else if (n < sizeof whole) { memcpy(whole,text,n); whole[n]=0; }
+                else return -1;
+                const char *unit=fraction+m;
+                while (*unit==' ') ++unit;
+                int percentage = *unit=='%' ? 1 : !strncmp(unit,"％",3) ? 3 : 0;
+                int k = snprintf(out+used,cap-used,"%s%s%s",percentage?"百分之":"",whole,decimal?"点":"");
+                if (k < 0 || (size_t)k + 3*m >= cap-used) return -1;
+                used += (size_t)k;
+                for (size_t i = 0; i < m; ++i) {
+                    memcpy(out+used,digits+3*(fraction[i]-'0'),3); used += 3;
+                }
+                text = percentage ? unit+percentage : fraction+m;
+                continue;
+            }
+        }
+        if (!n) n = 1;
+        if (used+n >= cap) return -1;
+        memcpy(out+used,text,n); used+=n; text+=n;
+    }
+    out[used] = 0;
+    return 0;
+}
+
+static int send_news_result(xz_ws *ws, const char *session, const char *id,
+                            int accepted, const char *detail) {
+    char answer[6144];
+    static const char instruction[] =
+        "请直接朗读下文，数字一律使用中文汉字，小数保留“点”并逐位读，百分比先读“百分之”。不要使用阿拉伯数字或百分号。\n";
+    const char *facts = *detail ? detail : "暂时无法取得查询结果。";
+    memcpy(answer, instruction, sizeof instruction);
+    if (xz_news_speech(answer+sizeof instruction-1, sizeof answer-sizeof instruction+1, facts))
+        return send_local_result(ws, session, id, accepted, facts);
+    return send_local_result(ws, session, id, accepted, answer);
+}
+
+/* A decimal point can terminate a hosted speech segment. Spell out the
+ * temperature only on the voice path. Keep dates and cached data intact. */
+static int weather_speech(char *out, size_t cap, const char *text) {
+    static const char *const digits[] = {"零","一","二","三","四","五","六","七","八","九"};
+    size_t used = 0;
+    while (*text) {
+        const char *number = text + (*text == '-' || *text == '+');
+        size_t n = strspn(number, "0123456789");
+        if (n && n <= 2) {
+            const char *end = number + n;
+            const char *fraction = NULL;
+            if (*end == '.') {
+                fraction = ++end;
+                end += strspn(end, "0123456789");
+            }
+            const char *unit = end;
+            while (*unit == ' ') ++unit;
+            int celsius = !strncmp(unit, "℃", strlen("℃")) || !strncmp(unit, "°C", strlen("°C"));
+            if (celsius && (!fraction || end > fraction)) {
+                unsigned value = (unsigned)(number[0] - '0');
+                if (n == 2) value = value * 10 + (unsigned)(number[1] - '0');
+                char whole[16];
+                spoken_number(whole, value, 0);
+                int k = snprintf(out + used, cap - used, "%s%s%s",
+                                 *text == '-' ? "零下" : "", whole, fraction ? "点" : "");
+                if (k < 0 || (size_t)k >= cap - used) return -1;
+                used += (size_t)k;
+                for (; fraction && fraction < end; ++fraction) {
+                    const char *d = digits[*fraction - '0'];
+                    if (strlen(d) >= cap - used) return -1;
+                    memcpy(out + used, d, strlen(d));
+                    used += strlen(d);
+                }
+                if (strlen("摄氏度") >= cap - used) return -1;
+                memcpy(out + used, "摄氏度", strlen("摄氏度"));
+                used += strlen("摄氏度");
+                text = unit + strlen("℃");
+                continue;
+            }
+        }
+        if (used + 1 >= cap) return -1;
+        out[used++] = *text++;
+    }
+    out[used] = 0;
+    return 0;
+}
+
+static int send_info_result(xz_home_mcp *state, xz_ws *ws, const char *session, const char *id) {
+    if (!strcmp(state->info_selected->tool, NEWS_TOOL) && !state->info_local_voice)
+        return send_news_result(ws, session, id, state->info_selected->accepted, state->info_message);
+    const char *intent = info_intent(state->channel_utterance);
+    if (strcmp(state->info_selected->tool, WEATHER_TOOL) && (!intent || strcmp(intent, WEATHER_TOOL)))
+        return send_local_result(ws, session, id, state->info_selected->accepted, state->info_message);
+    char answer[4352];
+    static const char instruction[] = "\n原样朗读上述天气，温度保留中文数字和“点”，不要改写成阿拉伯数字，不加建议。";
+    if (weather_speech(answer, sizeof(answer) - sizeof(instruction), state->info_message))
+        return send_local_result(ws, session, id, 0, "天气播报内容过长。");
+    strcat(answer, instruction);
+    return send_local_result(ws, session, id, state->info_selected->accepted, answer);
 }
 
 static int music_preparing(xz_ws *ws, const char *session, const char *id) {
@@ -942,11 +1468,57 @@ static void collect_music_skip_title(xz_mcp_provider *entry) {
     memmove(entry->reply, entry->reply + consumed, entry->used);
 }
 
+static void collect_music_progress(xz_mcp_provider *entry) {
+    static const char prefix[] = "LX06-MUSIC-ANNOUNCE\t";
+    const size_t offset = sizeof(prefix) - 1;
+    if (!entry->music_progress_enabled || entry->music_progress_text[0] || entry->used < offset ||
+        memcmp(entry->reply, prefix, offset)) return;
+    const char *end = memchr(entry->reply + offset, '\n', entry->used - offset);
+    if (!end) return;
+    size_t len = (size_t)(end - entry->reply) - offset;
+    if (len && len < sizeof(entry->music_progress_text) &&
+        !memchr(entry->reply + offset, 0, len) && !memchr(entry->reply + offset, '\r', len) &&
+        !memchr(entry->reply + offset, '\t', len)) {
+        memcpy(entry->music_progress_text, entry->reply + offset, len);
+        entry->music_progress_text[len] = 0;
+    }
+    size_t consumed = offset + len + 1;
+    entry->used -= consumed;
+    memmove(entry->reply, entry->reply + consumed, entry->used);
+}
+
+static int send_music_progress(xz_home_mcp *state, xz_mcp_provider *entry,
+                               xz_ws *ws, const char *session) {
+    if (entry->music_progress_replied || !entry->music_progress_text[0]) return 0;
+    if (!*entry->id && entry->joined_count) {
+        strcpy(entry->id, entry->joined_ids[0]);
+        --entry->joined_count;
+        memmove(entry->joined_ids, entry->joined_ids + 1,
+                entry->joined_count * sizeof(entry->joined_ids[0]));
+    }
+    if (!*entry->id) return 0;
+    char prompt[520];
+    int bytes = snprintf(prompt, sizeof(prompt),
+        "设备正在并行搜索。请立即只说这一句，不要查歌或追加别的回复：%s", entry->music_progress_text);
+    if (bytes <= 0 || (size_t)bytes >= sizeof(prompt)) return -1;
+    if (send_local_result(ws, session, entry->id, 1, prompt)) return -1;
+    entry->music_progress_replied = 1;
+    strcpy(state->music_progress, entry->music_progress_text);
+    state->music_progress_spoken = 0;
+    return 0;
+}
+
 static int poll_local(xz_home_mcp *state, xz_mcp_provider *entry, xz_ws *ws,
                       const char *session, uint64_t now) {
     if (!entry->pid) return 0;
-    ssize_t bytes = read(entry->fd, entry->reply + entry->used, sizeof(entry->reply) - entry->used);
+    int local_info = state->info_entry == entry;
+    int news = !strcmp(entry->tool, NEWS_TOOL);
+    char *wire = local_info ? state->info_wire : news ? state->news_wire : entry->reply;
+    size_t capacity = local_info ? sizeof(state->info_wire) : news ? sizeof(state->news_wire) : sizeof(entry->reply);
+    ssize_t bytes = read(entry->fd, wire + entry->used, capacity - entry->used);
     if (bytes > 0) entry->used += (size_t)bytes;
+    collect_music_progress(entry);
+    if (send_music_progress(state, entry, ws, session)) return -1;
     collect_music_skip_title(entry);
     if (send_music_skip_title(entry, ws, session)) return -1;
     int status;
@@ -955,21 +1527,42 @@ static int poll_local(xz_home_mcp *state, xz_mcp_provider *entry, xz_ws *ws,
     if (done < 0 && errno == EINTR) return 0;
     int accepted = 0, catalog_miss = 0, handoff = entry->handoff;
     char detail[512] = "", notice[sizeof(state->music_notice)] = "";
+    char news_detail[sizeof(state->info_message)] = "";
     char artist[sizeof(state->music_notice_artist)] = "";
     if (done > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 0) {
-        bytes = read(entry->fd, entry->reply + entry->used, sizeof(entry->reply) - entry->used);
+        bytes = read(entry->fd, wire + entry->used, capacity - entry->used);
         if (bytes > 0) entry->used += (size_t)bytes;
+        collect_music_progress(entry);
         collect_music_skip_title(entry);
         xz_json_doc doc;
         int code;
-        if (entry->used < sizeof(entry->reply) && !xz_json_parse(&doc, entry->reply, entry->used) &&
+        if (entry->used < capacity && !xz_json_parse(&doc, wire, entry->used) &&
             !xz_json_get_int(&doc, doc.root, "code", &code)) {
             accepted = code == 0;
             int end_dialog;
-            if (accepted && !strcmp(entry->tool, MUSIC_TOOL) &&
-                !xz_json_get_int(&doc, doc.root, "end_dialog", &end_dialog) &&
-                (end_dialog == 0 || end_dialog == 1)) handoff = end_dialog;
-            (void)xz_json_get_string(&doc, doc.root, "message", detail, sizeof(detail));
+            if (accepted && !xz_json_get_int(&doc, doc.root, "end_dialog", &end_dialog) &&
+                (end_dialog == 0 || end_dialog == 1)) {
+                if (end_dialog && !strcmp(entry->tool, "self.story.playback")) {
+                    /* The story player has already acquired playback. Drain no
+                     * extra cloud confirmation over the opening sentence. */
+                    char msg[512];
+                    if (!xz_json_get_string(&doc, doc.root, "message", msg, sizeof(msg)) &&
+                        (strstr(msg, "播放《") || strstr(msg, "开始讲《") || strstr(msg, "已播放") || strstr(msg, "已切换")))
+                        state->music_handoff = XZ_MUSIC_HANDOFF_READY;
+                    else state->home_handoff = 1;
+                } else if (!strcmp(entry->tool, MUSIC_TOOL)) handoff = end_dialog;
+                else if (end_dialog == 1) {
+                    state->home_handoff = 1;
+                    state->home_handoff_had_ack = 0;
+                }
+            }
+            if (local_info) {
+                if (xz_json_get_string(&doc, doc.root, "message", state->info_message, sizeof(state->info_message)))
+                    state->info_message[0] = 0;
+            } else if (news) {
+                if (xz_json_get_string(&doc, doc.root, "message", news_detail, sizeof(news_detail)))
+                    news_detail[0] = 0;
+            } else (void)xz_json_get_string(&doc, doc.root, "message", detail, sizeof(detail));
             if (entry->local_music_feedback) {
                 (void)xz_json_get_string(&doc, doc.root, "speech", notice, sizeof(notice));
                 if (accepted)
@@ -984,6 +1577,26 @@ static int poll_local(xz_home_mcp *state, xz_mcp_provider *entry, xz_ws *ws,
         close(entry->fd);
         entry->pid = 0;
     } else close_local(entry);
+    if (local_info) {
+        if (accepted && !strcmp(entry->tool, WEATHER_TOOL)) select_forecast_day(state);
+        if (accepted && state->info_clock_only) {
+            char *end = strstr(state->info_message, "。");
+            if (end) end[strlen("。")] = 0;
+        }
+        entry->accepted = accepted && state->info_message[0];
+        if (!entry->accepted && !state->info_message[0])
+            strcpy(state->info_message, "本机没有返回查询结果。");
+        if (*entry->id) { state->info_delivered = 1; state->info_deadline = entry->accepted ? now + 12000 : now; }
+        if (*entry->id && send_info_result(state, ws, session, entry->id))
+            return -1;
+        for (unsigned i = 0; i < entry->joined_count; ++i)
+            if (send_info_result(state, ws, session, entry->joined_ids[i])) return -1;
+        return 0;
+    }
+    if (news) {
+        entry->accepted = accepted && *news_detail;
+        return *entry->id ? send_news_result(ws, session, entry->id, entry->accepted, news_detail) : 0;
+    }
     if (catalog_miss && entry->early_reply && entry->voice_request && *entry->music_retry_query) {
         char query[257], id[96];
         strcpy(query, entry->music_retry_query);
@@ -996,17 +1609,19 @@ static int poll_local(xz_home_mcp *state, xz_mcp_provider *entry, xz_ws *ws,
             return 0;
         }
     }
+    if (accepted && entry->music_progress_replied) notice[0] = 0;
     if (entry->local_music_feedback && *notice && !strpbrk(notice, "\n\r\t")) {
         strcpy(state->music_notice, notice);
         strcpy(state->music_notice_artist, artist);
-        state->music_notice_uses_tool = *entry->id || entry->joined_count;
+        state->music_notice_uses_tool = (*entry->id && !entry->music_progress_replied) || entry->joined_count;
+        state->music_notice_after_progress = entry->music_progress_replied;
     }
     if (accepted && handoff) {
         /* Without a matching tool call, the hosted response has no access
          * to the local result and can report a false miss. */
         int direct = entry->voice_request && !*entry->id &&
             (!strcmp(entry->command, "play") || !strcmp(entry->command, "mode"));
-        state->music_handoff = direct && !*state->music_notice
+        state->music_handoff = direct && !*state->music_notice && !entry->music_progress_replied
             ? XZ_MUSIC_HANDOFF_READY : XZ_MUSIC_HANDOFF_DRAIN_REPLY;
     }
     entry->accepted = accepted;
@@ -1016,7 +1631,8 @@ static int poll_local(xz_home_mcp *state, xz_mcp_provider *entry, xz_ws *ws,
     if (entry->early_reply || entry->skip_title_sent) return 0;
     const int handled = accepted || *notice;
     if (*notice) strcpy(entry->result_message, notice);
-    if (*entry->id && send_local_result(ws, session, entry->id, handled, entry->result_message)) return -1;
+    if (*entry->id && !entry->music_progress_replied &&
+        send_local_result(ws, session, entry->id, handled, entry->result_message)) return -1;
     for (unsigned i = 0; i < entry->joined_count; ++i)
         if (send_local_result(ws, session, entry->joined_ids[i], handled, entry->result_message)) return -1;
     return 0;
@@ -1214,6 +1830,7 @@ static int start_request(xz_home_mcp *state, int socket_fd, char *action,
     state->forward_ack = parallel && *id && !needs_result &&
                         strstr(head, "\n# LX06-HOME-MCP-ASYNC-RECEIPT: 1\n");
     state->accepted = 0;
+    state->home_end_dialog = 0;
     state->adapter_code = -1;
     state->result_message[0] = '\0';
     state->joined_count = 0;
@@ -1743,10 +2360,43 @@ int xz_home_mcp_request(xz_home_mcp *state, xz_ws *ws, const char *session,
     if (strspn(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") == strlen(name))
         strcpy(state->last_tool, name);
     xz_mcp_provider *entry = find_tool(state, name);
+    if (state->info_latched) {
+        if (state->info_finished || state->info_audio)
+            return send_result(ws, session, id, "error", "{\"code\":-32000,\"message\":\"本轮已处理，无需重复播报\"}");
+        if (entry && entry == state->info_selected) {
+            if (entry == state->info_entry && entry->pid) {
+                if (!*entry->id) { strcpy(entry->id, id); return 0; }
+                if (!strcmp(entry->id, id)) return 0;
+                for (unsigned i = 0; i < entry->joined_count; ++i)
+                    if (!strcmp(entry->joined_ids[i], id)) return 0;
+                if (entry->joined_count < 3) {
+                    strcpy(entry->joined_ids[entry->joined_count++], id);
+                    return 0;
+                }
+            } else {
+                if (!state->info_delivered) state->info_deadline = entry->accepted ? now + 12000 : now;
+                state->info_delivered = 1;
+                return send_info_result(state, ws, session, id);
+            }
+        }
+        return send_result(ws, session, id, "error", "{\"code\":-32000,\"message\":\"本轮由本机查询处理\"}");
+    }
     if (closing == XZ_MCP_ONLY_MUSIC_RESULT &&
         (!entry || strcmp(name, MUSIC_TOOL)))
         return send_result(ws, session, id, "error", "{\"code\":-32000,\"message\":\"等待用户的新指令\"}");
     if (entry) {
+        if (*state->channel_utterance && !channel_match(entry, state->channel_utterance))
+            return send_result(ws, session, id, "error",
+                               "{\"code\":-32000,\"message\":\"本轮原话未匹配本机 MCP 通道词\"}");
+        entry->weather_day = -1;
+        if (!strcmp(name, WEATHER_TOOL)) {
+            char day[32];
+            if (!xz_json_get_string(&doc, args, "day", day, sizeof(day))) {
+                if (!strcmp(day, "today")) entry->weather_day = 0;
+                else if (!strcmp(day, "tomorrow")) entry->weather_day = 1;
+                else if (!strcmp(day, "day_after")) entry->weather_day = 2;
+            }
+        }
         char query[257] = "", command[16] = "";
         int valid = 1;
         if (!strcmp(name, VOLUME_TOOL)) {
@@ -1767,7 +2417,11 @@ int xz_home_mcp_request(xz_home_mcp *state, xz_ws *ws, const char *session,
                      !strcmp(command, "next") || !strcmp(command, "previous") ||
                      !strcmp(command, "replay") || !strcmp(command, "resume") || !strcmp(command, "mode"));
         }
-        if (strcmp(name, VOLUME_TOOL) && strcmp(command, "stop") && strcmp(command, "next") &&
+        if (!strcmp(name, WEATHER_TOOL)) {
+            if (xz_json_object_get(&doc, args, "query") >= 0)
+                valid = !xz_json_get_string(&doc, args, "query", query, sizeof(query)) &&
+                        !strpbrk(query, "\r\n\t");
+        } else if (strcmp(name, VOLUME_TOOL) && strcmp(command, "stop") && strcmp(command, "next") &&
             strcmp(command, "previous") && strcmp(command, "replay"))
             valid = valid && !xz_json_get_string(&doc, args, "query", query, sizeof(query)) &&
                     *query && !strpbrk(query, "\r\n\t");
@@ -1792,7 +2446,7 @@ int xz_home_mcp_request(xz_home_mcp *state, xz_ws *ws, const char *session,
         if (!closing && (!strcmp(name, VOLUME_TOOL) || !strcmp(name, MUSIC_TOOL)) &&
             *entry->id && !strcmp(entry->id, id)) {
             if (entry->pid) return 0;
-            if ((entry->early_reply || entry->skip_title_sent) &&
+            if ((entry->early_reply || entry->skip_title_sent || entry->music_progress_replied) &&
                 entry->completed_at && now - entry->completed_at <= 8000) return 0;
             if (entry->completed_at && now - entry->completed_at <= 8000)
                 return send_local_result(ws, session, id, entry->accepted ||
@@ -2078,6 +2732,10 @@ int xz_home_mcp_poll(xz_home_mcp *state, xz_ws *ws, const char *session, uint64_
                                              sizeof(state->result_message));
                     if (!strcmp(field, "query_message") && *state->result_message)
                         accepted = 1;
+                    int end_dialog = 0;
+                    if (accepted && !xz_json_get_int(&doc, doc.root, "end_dialog", &end_dialog) &&
+                        end_dialog == 1)
+                        state->home_end_dialog = 1;
                 }
             }
         }
@@ -2112,5 +2770,13 @@ int xz_home_mcp_poll(xz_home_mcp *state, xz_ws *ws, const char *session, uint64_
     for (unsigned i = 0; i < state->joined_count; i++)
         if (action_result(state, ws, session, state->joined_ids[i])) return -1;
     state->results_sent++;
+    if (state->home_end_dialog) {
+        state->home_end_dialog = 0;
+        if (state->accepted) {
+            state->home_handoff = 1;
+            state->home_handoff_had_ack = state->ack_drained &&
+                !home_needs_result(state, state->action, state->value);
+        }
+    }
     return 0;
 }

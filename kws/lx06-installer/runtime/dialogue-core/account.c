@@ -83,7 +83,7 @@ struct dc_account {
     int sealed_fd, sealed_requested;
     uint64_t sealed_epoch;
     pid_t pid;
-    int output_fd, input_fd, eof, protocol_done, successful, invalidated;
+    int output_fd, input_fd, eof, protocol_done, successful, invalidated, end_dialog;
     uint64_t deadline, first_delta, pending_since, next_sequence;
     size_t input_at, input_len, line_len, read_at, read_len, answer_len, phrase_at;
     char input[DC_ACCOUNT_WIRE_CAP], line[DC_ACCOUNT_LINE_CAP];
@@ -215,7 +215,7 @@ static int json_literal(struct json_cursor *c, const char *value) {
 }
 static int parse_line(const char *line, size_t length, dc_account_event *event) {
     struct json_cursor c = {(const unsigned char *)line, length, 0};
-    char key[9]; size_t key_length;
+    char key[16]; size_t key_length;
     if (memchr(line, 0, length) || json_byte(&c, '{') ||
         json_string(&c, key, sizeof key, &key_length) || json_byte(&c, ':')) return -1;
     if (!strcmp(key, "delta")) {
@@ -223,6 +223,10 @@ static int parse_line(const char *line, size_t length, dc_account_event *event) 
         if (json_string(&c, event->text, sizeof event->text, &event->length)) return -1;
     } else if (!strcmp(key, "done")) {
         event->type = DC_ACCOUNT_DONE; json_space(&c);
+        if (c.at < c.n && c.s[c.at] == '1') { if (json_literal(&c, "1")) return -1; }
+        else if (json_literal(&c, "true")) return -1;
+    } else if (!strcmp(key, "end_dialog")) {
+        event->type = DC_ACCOUNT_END_DIALOG; json_space(&c);
         if (c.at < c.n && c.s[c.at] == '1') { if (json_literal(&c, "1")) return -1; }
         else if (json_literal(&c, "true")) return -1;
     } else if (!strcmp(key, "error") || !strcmp(key, "message")) {
@@ -398,6 +402,7 @@ int dc_account_start(dc_account *a, dc_tag tag, const char *question,
             setrlimit(RLIMIT_CORE, &cores) || dup2(in[0], STDIN_FILENO) < 0 ||
             dup2(out[1], STDOUT_FILENO) < 0) _exit(126);
         close(in[0]); close(in[1]); close(out[0]); close(out[1]);
+        setenv("LX06_ACCOUNT_END_DIALOG", "1", 1);
         if (a->sealed_fd >= 0) {
             char path[64];
             if (fcntl(a->sealed_fd, F_SETFD, 0)) _exit(126);
@@ -408,7 +413,7 @@ int dc_account_start(dc_account *a, dc_tag tag, const char *question,
     }
     close(in[0]); close(out[1]); setpgid(pid, pid);
     a->pid = pid; a->input_fd = in[1]; a->output_fd = out[0]; a->tag = tag;
-    a->deadline = now + ACCOUNT_TIMEOUT_MS; a->eof = a->protocol_done = a->successful = a->invalidated = 0;
+    a->deadline = now + ACCOUNT_TIMEOUT_MS; a->eof = a->protocol_done = a->successful = a->invalidated = a->end_dialog = 0;
     a->first_delta = a->pending_since = 0; a->next_sequence = 1;
     a->line_len = a->read_at = a->read_len = a->answer_len = a->phrase_at = 0;
     a->answer[0] = 0; memcpy(a->question, question, qn + 1);
@@ -421,6 +426,13 @@ int dc_account_drained(const dc_account *a) {
     return !a || ((!a->pid || a->protocol_done) && a->phrase_at == a->answer_len);
 }
 unsigned dc_account_history_count(const dc_account *a) { return a ? a->history_count : 0; }
+const char *dc_account_last_answer(const dc_account *a) {
+    if (!a) return "";
+    /* A silent media handoff has no reply. Do not log the previous turn. */
+    if (a->answer[0] || (a->successful && a->end_dialog)) return a->answer;
+    if (a->history_count) return a->history[a->history_count - 1].answer;
+    return "";
+}
 size_t dc_account_storage_bytes(void) { return sizeof(dc_account); }
 int dc_account_cancel(dc_account *a, dc_tag tag, uint64_t now) {
     if (!a || a->invalidated || !same_reply(a->tag, tag)) return 0;
@@ -485,6 +497,7 @@ int dc_account_poll(dc_account *a, uint64_t now, dc_account_event *event) {
                 return emit_error(a, now, event, DC_ACCOUNT_ERR_PROTOCOL);
             a->line_len = 0; event->tag = a->tag; event->at_ms = now;
             if (event->type == DC_ACCOUNT_ERROR) return emit_error(a, now, event, event->error);
+            if (event->type == DC_ACCOUNT_END_DIALOG) { a->end_dialog = 1; continue; }
             if (event->type == DC_ACCOUNT_DONE) { a->protocol_done = 1; continue; }
             if (event->length) {
                 if (a->answer_len + event->length >= sizeof a->answer)
@@ -498,7 +511,7 @@ int dc_account_poll(dc_account *a, uint64_t now, dc_account_event *event) {
         }
     }
     if (a->eof) {
-        if (a->line_len || !a->protocol_done || !a->answer_len)
+        if (a->line_len || !a->protocol_done || (!a->answer_len && !a->end_dialog))
             return emit_error(a, now, event, DC_ACCOUNT_ERR_PROTOCOL);
         /* Peek without reaping: a failure still needs an owned-group cancel.
          * Its unreaped leader prevents a delayed kill from reaching PID reuse. */
@@ -512,41 +525,153 @@ int dc_account_poll(dc_account *a, uint64_t now, dc_account_event *event) {
         if (waitpid(a->pid, NULL, WNOHANG) != a->pid)
             return emit_error(a, now, event, DC_ACCOUNT_ERR_IO);
         a->pid = 0; close_io(a); a->successful = 1;
-        commit_history(a); event->type = DC_ACCOUNT_DONE; event->tag = a->tag; event->at_ms = now;
+        if (a->answer_len) commit_history(a);
+        event->type = DC_ACCOUNT_DONE; event->tag = a->tag; event->at_ms = now;
+        event->end_dialog = a->end_dialog;
         return 1;
     }
     return 0;
 }
-/* Find sentence punctuation only at decoded UTF-8 boundaries. */
-static size_t sentence_boundary(const char *s, size_t n, int first) {
-    size_t last = 0;
-    for (size_t i = 0; i < n; ++i) {
-        unsigned ch = (unsigned char)s[i];
-        if (ch < 128 && (strchr(".!?;\n", (int)ch) || (first && i >= 18 && ch == ',')))
-            last = i + 1;
-        if (i + 3 <= n && (!memcmp(s + i, "。", 3) || !memcmp(s + i, "？", 3) ||
-            !memcmp(s + i, "！", 3) || (first && i >= 18 && !memcmp(s + i, "，", 3)))) {
-            last = i + 3; if (first) break;
+static int ascii_digit(char ch) { return ch >= '0' && ch <= '9'; }
+
+/* A streaming chunk may stop at "31", "31." or "31.7". Retain a
+ * bounded numeric suffix across both the latency and byte cutoffs. */
+static size_t number_safe_cut(const char *s, size_t n, size_t available, int finished) {
+    if (!n || (n == available && finished)) return n;
+    if (n < available && !ascii_digit(s[n]) && s[n] != '.') return n;
+    size_t i = n;
+    while (i && (ascii_digit(s[i-1]) || s[i-1] == '.')) --i;
+    if (i && s[i-1] == '-') --i;
+    return n - i < 64 ? i : n;
+}
+
+/* Render only the speech copy. Preserve the original answer and history.
+ * Leave dotted identifiers (IP addresses, version numbers) unchanged. */
+static size_t spoken_numbers(char *out, const char *s, size_t *consumed) {
+    static const char digits[] = "零一二三四五六七八九";
+    const size_t cap = DC_ACCOUNT_PHRASE_CAP - 1;
+    size_t i = 0, used = 0, n = *consumed;
+    while (i < n) {
+        size_t start = i, dot = i;
+        if (s[dot] == '-' && dot + 1 < n && ascii_digit(s[dot+1])) ++dot;
+        size_t integer = dot;
+        while (dot < n && ascii_digit(s[dot])) ++dot;
+        if (dot > integer && dot + 1 < n && s[dot] == '.' && ascii_digit(s[dot+1])) {
+            size_t end = dot + 1;
+            while (end < n && ascii_digit(s[end])) ++end;
+            if ((!i || (s[i-1] != '.' && s[i-1] != 'v' && s[i-1] != 'V')) &&
+                !(end + 1 < n && s[end] == '.' && ascii_digit(s[end+1])) &&
+                end - start < 64) {
+                size_t count = dot - integer;
+                int tens = count == 2 && s[integer] != '0';
+                size_t whole = count == 1 ? 3 : tens ?
+                    3u * (1 + (s[integer] != '1') + (s[integer+1] != '0')) : count;
+                size_t need = (integer > start ? 3 : 0) + whole + 3 * (end - dot);
+                if (used + need > cap) break;
+                if (integer > start) { memcpy(out+used, "负", 3); used += 3; }
+                if (count == 1 || tens) {
+                    if (tens) {
+                        if (s[integer] != '1') {
+                            memcpy(out+used, digits + 3*(s[integer]-'0'), 3); used += 3;
+                        }
+                        memcpy(out+used, "十", 3); used += 3;
+                    }
+                    if (!tens || s[dot-1] != '0') {
+                        memcpy(out+used, digits + 3*(s[dot-1]-'0'), 3); used += 3;
+                    }
+                } else { memcpy(out+used, s+integer, count); used += count; }
+                memcpy(out+used, "点", 3); used += 3;
+                for (i = dot+1; i < end; ++i) {
+                    memcpy(out+used, digits + 3*(s[i]-'0'), 3); used += 3;
+                }
+                continue;
+            }
         }
+        if (dot > integer) {
+            i = dot;
+            while (i < n && (s[i] == '.' || ascii_digit(s[i]))) ++i;
+        } else {
+            ++i;
+            while (i < n && ((unsigned char)s[i] & 0xc0) == 0x80) ++i;
+        }
+        if (used + i - start > cap) { i = start; break; }
+        memcpy(out+used, s+start, i-start); used += i-start;
     }
-    return last;
+    *consumed = i; out[used] = 0;
+    return used;
+}
+
+/* Prefer punctuation. A stream packet, the first 72 bytes or expiry of
+ * a short timer alone is never evidence that a phrase has ended. */
+static size_t speech_cut(const char *s, size_t n, int first, int final, int full, int waited) {
+    size_t stop = 0, pause = 0, phrase = 0, space = 0;
+    const size_t target = first ? 72 : 144;
+    static const char *const connectors[] = {
+        "然后", "接下来", "与此同时", "同时", "但是", "不过", "因此", "所以",
+        "另外", "以及", "并且", "而且", "其中", "如果", "因为", "最后", "接着",
+        "从而", "还可以", "为了", "比如", "例如", "也就是说", NULL
+    };
+    for (size_t i = 0; i < n; ++i) {
+        unsigned char ch = (unsigned char)s[i];
+        if ((ch & 0xc0) == 0x80) continue;
+        int left = i && ascii_digit(s[i-1]);
+        int right = i+1 < n && ascii_digit(s[i+1]);
+        if (ch < 128) {
+            if (ch == '.' && left && (right || i+1 == n || s[i+1] == ' ')) continue;
+            if (strchr(".!?;\n", ch)) stop = i+1;
+            if (i >= 18 && (ch == ',' || ch == ':') && !(left && (right || i+1 == n)))
+                pause = i+1;
+            if (ch == ' ' && i >= 36 && !left) space = i+1;
+        } else if (i+3 <= n) {
+            if (!memcmp(s+i,"。",3) || !memcmp(s+i,"！",3) ||
+                !memcmp(s+i,"？",3) || !memcmp(s+i,"；",3)) stop = i+3;
+            if (i >= 18 && (!memcmp(s+i,"，",3) || !memcmp(s+i,"：",3) ||
+                (i >= target && !memcmp(s+i,"、",3)))) pause = i+3;
+            if (i >= 36 && i+6 <= n) {
+                for (size_t j = 0; connectors[j]; ++j) {
+                    size_t len = strlen(connectors[j]);
+                    if (i+len <= n && !memcmp(s+i,connectors[j],len)) { phrase = i; break; }
+                }
+            }
+        }
+        if (stop && (first || stop >= target)) break;
+        if (first && pause >= target) break;
+    }
+    if (stop) {
+        while (stop+3 <= n && (!memcmp(s+stop,"”",3) || !memcmp(s+stop,"’",3) ||
+               !memcmp(s+stop,"！",3) || !memcmp(s+stop,"？",3) || !memcmp(s+stop,"）",3)))
+            stop += 3;
+        return stop;
+    }
+    if (final && n < 150) return n;
+    if (pause && (first || waited || n >= target)) return pause;
+    if (n >= target || full) {
+        if (phrase) return phrase;
+        if (space) return space;
+    }
+    return final || full ? n : 0;
 }
 int dc_account_phrase(dc_account *a, uint64_t now, dc_account_event *event) {
     if (!a || !event) { errno = EINVAL; return -1; }
     if (a->phrase_at >= a->answer_len) return 0;
     size_t available = a->answer_len - a->phrase_at;
-    size_t limit = a->phrase_at ? 240 : 72;
     const char *s = a->answer + a->phrase_at;
-    size_t n = utf8_cut(s, available, limit), boundary = sentence_boundary(s, n, !a->phrase_at);
-    if (boundary) n = boundary;
-    else if (!a->protocol_done && !a->successful && available < limit &&
-             !(available >= 18 && now >= a->pending_since && now - a->pending_since >= 250)) return 0;
+    int done = a->protocol_done || a->successful;
+    size_t cap = DC_ACCOUNT_PHRASE_CAP - 1;
+    size_t n = utf8_cut(s, available, cap);
+    /* Reserve space for expanded decimals before selecting a pause. */
+    if (memchr(s, '.', n)) {
+        char scratch[DC_ACCOUNT_PHRASE_CAP];
+        spoken_numbers(scratch, s, &n);
+    }
+    int full = n < available || n == cap;
+    int waited = now >= a->pending_since && now - a->pending_since >= 500;
+    n = speech_cut(s, n, !a->phrase_at, done && n == available, full, waited);
+    n = number_safe_cut(s, n, available, done);
     if (!n) return 0;
     memset(event, 0, sizeof *event); event->type = DC_ACCOUNT_PHRASE; event->tag = a->tag;
     event->at_ms = now; event->segment_sequence = a->next_sequence++;
-    event->length = n; memcpy(event->text, s, n); event->text[n] = 0; a->phrase_at += n;
-    /* The next unconsumed suffix is already available; give only newly sparse
-     * text a fresh 250 ms wait. Never use a two-second smooth-mode delay. */
-    if (a->phrase_at == a->answer_len) a->pending_since = 0;
+    event->length = spoken_numbers(event->text, s, &n); a->phrase_at += n;
+    a->pending_since = a->phrase_at == a->answer_len ? 0 : now;
     return 1;
 }
